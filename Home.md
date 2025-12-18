@@ -1,1 +1,313 @@
-Welcome to the nftban wiki!
+# NFTBan Documentation
+
+**Version:** 1.0.0-beta | **Release:** December 2025
+
+> First major release - Production tested, community feedback welcome!
+
+---
+
+## 🎯 What is NFTBan?
+
+NFTBan is a comprehensive Linux firewall management tool that simplifies nftables configuration and provides intelligent protection against network threats. It features:
+
+- **Native nftables integration** - Direct kernel-level firewall control
+- **Intelligent log monitoring** - Built-in module for detecting login anomalies and suspicious patterns
+- **Threat intelligence feeds** - Automatic blocking of known malicious IPs
+- **Geographic blocking (GeoBan)** - Block/allow traffic by country
+- **Port scan detection** - Automatic detection and blocking of reconnaissance attempts
+- **DDoS protection** - Rate limiting and flood protection
+- **Suricata IDS integration** - Optional deep packet inspection (Mode 2)
+- **Prometheus metrics** - Full observability (Mode 2)
+
+---
+
+## 📦 Two Installation Modes
+
+NFTBan supports two deployment modes depending on your server resources:
+
+### 🖥️ Mode 1: CLI-Only (Low-End Servers)
+**For:** VPS, small servers, minimal resource usage
+
+**Includes:**
+- ✅ NFTables firewall with nftban table
+- ✅ Login monitoring module (detects failed SSH, service anomalies)
+- ✅ Login alerts via email
+- ✅ Threat feeds (bash processing)
+- ✅ Portscan detection
+- ✅ DDoS protection rules
+- ✅ Geographic blocking
+- ✅ Complete CLI (43 commands)
+- ❌ No Web GUI
+- ❌ No Prometheus metrics
+- ❌ No Go binaries
+
+**Resources:** ~50MB RAM, minimal CPU
+
+👉 **[Installation Guide: CLI-Only Mode](Mode-1-CLI-Only-Installation)**
+
+---
+
+### 🚀 Mode 2: GUI + Prometheus (Full Featured)
+**For:** Production servers, monitoring infrastructure
+
+**Includes:**
+- ✅ Everything from Mode 1
+- ✅ **Web GUI** (Go HTTP server on port 3940)
+- ✅ **Prometheus metrics** exporter
+- ✅ **nftban-core** binary (unified Go backend for feeds, geoip, sync)
+- ✅ **nftban-api-server** (REST API)
+- ✅ **Suricata IDS** integration (deep packet inspection)
+- ✅ Grafana dashboards support
+- ✅ Advanced statistics
+
+**Resources:** ~200MB RAM, moderate CPU
+
+👉 **[Installation Guide: GUI + Prometheus Mode](Mode-2-GUI-Prometheus-Installation)**
+
+---
+
+## 📚 Documentation Index
+
+### 🚀 Getting Started
+- **[Mode 1: CLI-Only Installation](Mode-1-CLI-Only-Installation)** - Lightweight setup
+- **[Mode 2: GUI + Prometheus Installation](Mode-2-GUI-Prometheus-Installation)** - Full setup
+- **[Choosing Your Mode](Choosing-Installation-Mode)** - Which one is right for you?
+
+### 🔧 Configuration
+- **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
+- **[Dependencies Reference](Dependencies-Reference)** - All package dependencies by profile
+- **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
+- **[Go Build Requirements](Go-Build-Requirements)** - Building Go components
+- **[Groups and Permissions](Groups-and-Permissions)** - Security model
+
+### 🔐 Binary Verification
+- **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
+- **[Distribution Strategy](../architecture/DISTRIBUTION_STRATEGY.md)** - How binaries are distributed
+
+### 📊 CLI & Commands
+- **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command reference
+- **[Debug & Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace and smoke tests
+- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
+
+### 🔐 Security
+- **[Security Architecture](Security-Architecture)** - System design and hardening
+- **[Groups and Permissions](Groups-and-Permissions)** - Access control model
+
+### 🐛 Troubleshooting
+- **[Debug & Troubleshooting Guide](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace, smoke tests
+- **[Common Issues](Troubleshooting)** - Solutions to common problems
+
+---
+
+## 🚀 Quick Start
+
+### New Installation
+
+**Option A: CLI-Only (Lightweight)**
+```bash
+# Install NFTBan CLI-only
+nftban setup --mode cli
+```
+
+**Option B: GUI + Prometheus (Full)**
+```bash
+# Install NFTBan with GUI
+nftban setup --mode gui
+```
+
+### After Installation
+
+```bash
+# Check system status
+nftban status
+
+# Run health check
+nftban health summary
+
+# Apply a security profile
+nftban profile apply standard
+
+# Enable login monitoring
+nftban login enable
+
+# Enable threat feeds
+nftban feeds enable
+```
+
+---
+
+## 🔧 Central Configuration
+
+NFTBan uses a central configuration file that all scripts source for consistency:
+
+**Main Config:** `/etc/nftban/nftban.conf`
+
+```bash
+# Key settings
+NFTBAN_VERSION="1.0.0"
+NFTBAN_LOG_LEVEL="INFO"
+NFTBAN_DEBUG_TRACE="false"
+
+# Feature toggles
+NFTBAN_LOGIN_MONITOR_ENABLED="false"
+NFTBAN_FEEDS_ENABLED="false"
+NFTBAN_GEOIP_ENABLED="false"
+NFTBAN_DDOS_ENABLED="false"
+NFTBAN_PORTSCAN_ENABLED="false"
+
+# Paths (DO NOT MODIFY)
+NFTBAN_BIN="/usr/bin/nftban"
+NFTBAN_LIB_DIR="/usr/lib/nftban"
+NFTBAN_CONFIG_DIR="/etc/nftban"
+NFTBAN_DATA_DIR="/var/lib/nftban"
+NFTBAN_LOG_DIR="/var/log/nftban"
+```
+
+👉 **[Full Configuration Reference](Configuration-Reference)**
+
+---
+
+## 📁 Directory Structure (FHS Compliant)
+
+```
+/usr/bin/nftban                 # Main CLI entry point
+/usr/lib/nftban/                # Libraries and modules
+├── bin/                        # Go binaries (Mode 2)
+├── cli/                        # CLI command handlers
+├── core/                       # Core modules
+├── helpers/                    # Helper scripts
+└── tests/                      # Test suites
+
+/etc/nftban/                    # Configuration (root:nftban 750)
+├── nftban.conf                 # Central config
+├── conf.d/                     # Module configs
+├── whitelist.d/                # Whitelist files
+├── blacklist.d/                # Blacklist files
+└── distros/                    # Distro-specific configs
+
+/var/lib/nftban/                # Runtime data (nftban:nftban 750)
+├── geoip/                      # GeoIP databases
+├── reports/                    # Generated reports
+├── metrics/                    # Statistics data
+└── exports/                    # User exports
+
+/var/log/nftban/                # Log files (nftban:nftban 750)
+├── nftban.log                  # Main log
+├── login-monitor.log           # Login monitoring events
+├── bans.log                    # Ban/unban actions
+└── debug_trace.log             # Debug trace (when enabled)
+
+/var/cache/nftban/              # Cache files
+/run/nftban/                    # Runtime (PIDs, sockets)
+```
+
+👉 **[FHS Compliance Details](FHS-Compliance)**
+
+---
+
+## 🛡️ Protection Modules
+
+### Login Monitoring
+NFTBan includes a built-in log monitoring module that analyzes authentication logs to detect:
+- Failed SSH login attempts
+- Brute force patterns
+- Service authentication failures
+- Suspicious login behavior
+
+```bash
+nftban login status     # Check status
+nftban login enable     # Enable monitoring
+nftban login test       # Test detection
+```
+
+### Threat Feeds
+Automatic blocking of known malicious IPs from threat intelligence sources:
+- FireHOL Level 1-3
+- Emerging Threats
+- Spamhaus DROP/EDROP
+- And more...
+
+```bash
+nftban feeds list       # List available feeds
+nftban feeds enable     # Enable feeds
+nftban feeds update     # Update now
+```
+
+### Port Scan Detection
+Automatic detection and blocking of port scanning attempts:
+
+```bash
+nftban portscan status  # Check status
+nftban portscan enable  # Enable detection
+```
+
+### DDoS Protection
+Rate limiting and flood protection:
+
+```bash
+nftban ddos status      # Check status
+nftban ddos enable      # Enable protection
+```
+
+### Geographic Blocking
+Block or allow traffic by country:
+
+```bash
+nftban geoban list      # List blocked countries
+nftban geoban block CN  # Block country
+nftban geoip lookup IP  # Lookup IP location
+```
+
+---
+
+## 🔬 Debug & Troubleshooting
+
+NFTBan v1.0 includes comprehensive debug tools:
+
+```bash
+# Enable debug trace
+nftban debug enable
+
+# Run smoke tests
+nftban smoke quick          # Quick test (3 commands)
+nftban smoke run            # Standard test (~20 commands)
+nftban smoke all            # Comprehensive test (ALL 43 commands)
+
+# Check for stuck scripts
+nftban smoke check
+
+# View recent trace entries
+nftban smoke trace recent 50
+
+# Full debug dump
+nftban debug dump all
+```
+
+👉 **[Debug & Troubleshooting Guide](CLI-Commands-Reference#-debug--troubleshooting)**
+
+---
+
+## 🆘 Need Help?
+
+1. **Check [CLI Commands Reference](CLI-Commands-Reference)** - Complete command list
+2. **Run health check:** `nftban health summary`
+3. **Run smoke test:** `nftban smoke quick`
+4. **Check debug trace:** `nftban debug trace orphans`
+5. **View logs:** `nftban debug logs main 100`
+
+---
+
+## 📜 License
+
+Mozilla Public License 2.0 (MPL-2.0)
+Copyright © 2024–2026 NFTBAN Project
+
+Website: https://nftban.com
+
+---
+
+**Next Steps:**
+- 🔹 [Choose Your Installation Mode](Choosing-Installation-Mode)
+- 🔹 [Mode 1: CLI-Only Setup](Mode-1-CLI-Only-Installation)
+- 🔹 [Mode 2: GUI + Prometheus Setup](Mode-2-GUI-Prometheus-Installation)
+- 🔹 [CLI Commands Reference](CLI-Commands-Reference)
