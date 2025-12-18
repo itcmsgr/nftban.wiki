@@ -341,7 +341,7 @@ nftban smoke run
 # Quick test (core commands only)
 nftban smoke quick
 
-# Comprehensive test (all 43 commands)
+# Comprehensive test (all 44 commands)
 nftban smoke all
 ```
 
@@ -410,7 +410,7 @@ export NFTBAN_LOG_LEVEL=DEBUG
 ├── cmd_health.sh           # nftban health
 ├── cmd_feeds.sh            # nftban feeds
 ├── cmd_geoban.sh           # nftban geoban
-└── ... (43 total)
+└── ... (44 total)
 ```
 
 ### Command Naming Convention

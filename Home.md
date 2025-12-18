@@ -36,7 +36,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - ✅ Portscan detection
 - ✅ DDoS protection rules
 - ✅ Geographic blocking
-- ✅ Complete CLI (43 commands)
+- ✅ Complete CLI (44 commands)
 - ❌ No Web GUI
 - ❌ No Prometheus metrics
 - ❌ No Go binaries
@@ -55,7 +55,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - ✅ **Web GUI** (Go HTTP server on port 3940)
 - ✅ **Prometheus metrics** exporter
 - ✅ **nftban-core** binary (unified Go backend for feeds, geoip, sync)
-- ✅ **nftban-api-server** (REST API)
+- ✅ **nftban-ui** (Web GUI with REST API)
 - ✅ **Suricata IDS** integration (deep packet inspection)
 - ✅ Grafana dashboards support
 - ✅ Advanced statistics
@@ -271,7 +271,7 @@ nftban debug enable
 # Run smoke tests
 nftban smoke quick          # Quick test (3 commands)
 nftban smoke run            # Standard test (~20 commands)
-nftban smoke all            # Comprehensive test (ALL 43 commands)
+nftban smoke all            # Comprehensive test (ALL 44 commands)
 
 # Check for stuck scripts
 nftban smoke check
