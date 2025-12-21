@@ -41,7 +41,9 @@
 - SMTP for email alerts (optional)
 
 ### Optional Requirements
-- Prometheus server (for metrics collection)
+- **Metrics Backend** (choose ONE):
+  - Prometheus server (traditional)
+  - VictoriaMetrics (recommended - 10x compression, faster queries)
 - Grafana (for dashboards)
 - Reverse proxy (nginx/apache) for HTTPS to GUI
 
@@ -52,7 +54,7 @@ See **[Dependencies Reference](Dependencies-Reference)** for complete list.
 **Full mode packages needed:**
 - Core: nftables, curl, jq, bash, systemd
 - IDS: suricata, suricata-update
-- Monitoring: prometheus, node_exporter
+- Monitoring: prometheus OR victoriametrics, node_exporter
 - GUI: golang, gcc, pam-devel, polkit
 
 ---
@@ -456,7 +458,34 @@ Access: `http://YOUR_SERVER:3940/config`
 
 ---
 
-## 📊 Prometheus Metrics
+## 📊 Metrics Backend (Prometheus or VictoriaMetrics)
+
+NFTBan supports two metrics backends. Choose ONE:
+
+| Feature | Prometheus | VictoriaMetrics |
+|---------|------------|-----------------|
+| **Compression** | Standard | 10x better |
+| **Query Speed** | Good | 20x faster |
+| **Memory Usage** | Higher | Lower |
+| **Default Port** | 9090 | 8428 |
+| **Web UI** | Basic | Built-in VMUI |
+| **Recommendation** | Traditional | **Recommended** |
+
+### Enable Metrics via CLI
+
+```bash
+# Option 1: Prometheus (traditional)
+nftban metrics enable --backend prometheus
+
+# Option 2: VictoriaMetrics (recommended)
+nftban metrics enable --backend victoriametrics
+
+# Check status
+nftban metrics status
+
+# Disable metrics
+nftban metrics disable
+```
 
 ### Available Metrics
 
@@ -543,9 +572,64 @@ sum(nftban_set_size{set=~"geoban_.*"})
 histogram_quantile(0.95, nftban_exporter_duration_seconds)
 ```
 
+### VictoriaMetrics Configuration
+
+VictoriaMetrics is installed automatically when you run:
+
+```bash
+nftban metrics enable --backend victoriametrics
+```
+
+**What gets installed:**
+- VictoriaMetrics binary: `/usr/local/bin/victoria-metrics-prod`
+- Service: `victoriametrics.service`
+- Config: `/etc/victoriametrics/scrape.yml`
+- Data: `/var/lib/victoriametrics`
+- Port: 8428
+
+**Access VictoriaMetrics:**
+
+```bash
+# Web UI (VMUI)
+http://YOUR_SERVER:8428/vmui
+
+# Query API (Prometheus-compatible)
+http://YOUR_SERVER:8428/api/v1/query?query=nftban_blocks_total
+
+# Health check
+curl http://localhost:8428/health
+```
+
+**VictoriaMetrics scrape config** (`/etc/victoriametrics/scrape.yml`):
+
+```yaml
+scrape_configs:
+  - job_name: 'node'
+    static_configs:
+      - targets: ['localhost:9100']
+
+  - job_name: 'nftban'
+    static_configs:
+      - targets: ['localhost:9100']
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'nftban_.*'
+        action: keep
+```
+
+**VictoriaMetrics Benefits:**
+- 10x better compression than Prometheus
+- 20x faster queries on large datasets
+- Lower memory footprint
+- Built-in VMUI web interface
+- Drop-in Prometheus replacement (same query language)
+- 12-month default retention
+
 ---
 
 ## 📈 Grafana Dashboard
+
+> **Note:** Grafana works with both Prometheus and VictoriaMetrics. VictoriaMetrics is 100% Prometheus-compatible for queries.
 
 ### Import Dashboard
 
@@ -559,7 +643,9 @@ curl -o /tmp/nftban-dashboard.json \
    - Go to Grafana UI
    - Click "+" → "Import"
    - Upload `nftban-dashboard.json`
-   - Select Prometheus data source
+   - Select data source:
+     - **Prometheus**: `http://localhost:9090`
+     - **VictoriaMetrics**: `http://localhost:8428` (use Prometheus type)
 
 ### Dashboard Panels
 
