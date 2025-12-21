@@ -121,6 +121,8 @@ sudo nftban wizard
 
 **Authentication:** PAM (system users)
 
+> **⚠️ SECURITY: Root login is BLOCKED by design.** The authentication daemon explicitly rejects root login attempts. This is a security hardening measure - use a regular user account in the `nftban` group instead.
+
 Users in the `nftban` group can:
 - View dashboard (statistics, graphs)
 - Ban/unban IPs
