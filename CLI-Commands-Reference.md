@@ -392,7 +392,7 @@ The login monitor automatically detects and protects against brute-force attacks
 | **Panel** | DirectAdmin |
 
 **Ban Threshold:**
-- **Default:** 5 failed attempts in 5 minutes = Auto-ban
+- **Default:** 10 failed attempts in 5 minutes = Auto-ban
 - Same threshold for all services (simple approach)
 
 ```bash
@@ -416,7 +416,7 @@ nftban login test
 
 ```bash
 # Threshold settings
-LOGIN_FAIL_THRESHOLD=5      # Failed attempts before ban
+LOGIN_FAIL_THRESHOLD=10     # Failed attempts before ban
 LOGIN_FAIL_WINDOW=300       # Time window (5 minutes)
 
 # Per-service override (optional)
