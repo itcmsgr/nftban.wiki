@@ -377,15 +377,51 @@ nftban geoban list
 
 ### Login Monitor
 
+The login monitor automatically detects and protects against brute-force attacks on multiple services.
+
+**Monitored Services (auto-detected):**
+
+| Category | Services |
+|----------|----------|
+| **System** | SSH, SU, SUDO |
+| **Email MTA** | Postfix, Exim |
+| **Email IMAP/POP** | Dovecot |
+| **Webmail** | Roundcube |
+| **CMS** | WordPress (wp-login + xmlrpc) |
+| **FTP** | Pure-FTPd, vsftpd, ProFTPD |
+| **Panel** | DirectAdmin |
+
+**Ban Threshold:**
+- **Default:** 5 failed attempts in 5 minutes = Auto-ban
+- Same threshold for all services (simple approach)
+
 ```bash
-# Enable login monitoring
+# Enable login monitoring (auto-detects services)
 sudo nftban login enable
+
+# Check status (shows detected services)
+nftban login status
 
 # Disable login monitoring
 sudo nftban login disable
 
-# Show login status
-nftban login status
+# View logs
+nftban login logs 100
+
+# Test alert email
+nftban login test
+```
+
+**Configuration** (`/etc/nftban/conf.d/login_alert.conf`):
+
+```bash
+# Threshold settings
+LOGIN_FAIL_THRESHOLD=5      # Failed attempts before ban
+LOGIN_FAIL_WINDOW=300       # Time window (5 minutes)
+
+# Per-service override (optional)
+LOGIN_SERVICE_SSH_FAIL_THRESHOLD=3        # Stricter for SSH
+LOGIN_SERVICE_WORDPRESS_FAIL_THRESHOLD=10 # More lenient for WP
 ```
 
 ---
