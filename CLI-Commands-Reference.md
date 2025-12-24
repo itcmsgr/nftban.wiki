@@ -32,6 +32,8 @@ FIREWALL & SECURITY:
   profile          Apply security profile (basic, standard, advanced)
   panel            Web hosting panel integration (DirectAdmin)
   permissions      Audit & enforce file permissions
+  port             Port management (add, remove, block, unblock)
+  cloudflare       Cloudflare integration (enable, disable, update)
 
 PROTECTION MODULES:
   ddos             DDoS protection (SYN flood, rate limiting)
@@ -61,6 +63,10 @@ DEBUG & TESTING:
   setup            Initial system setup
   wizard           Interactive setup wizard
   menu             Interactive TUI menu
+
+UTILITY:
+  module           Module inventory and validation
+  fhs              FHS compliance reporting
 ```
 
 ---
