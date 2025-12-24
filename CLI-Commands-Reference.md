@@ -99,6 +99,18 @@ sudo dnf install -y epel-release && sudo dnf config-manager --set-enabled crb
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el10-x86_64.rpm
 sudo dnf install -y nftban-el10-x86_64.rpm && sudo nftban enable
 
+# Fedora 42
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-fc42-x86_64.rpm
+sudo dnf install -y nftban-fc42-x86_64.rpm && sudo nftban enable
+
+# Fedora 43
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-fc43-x86_64.rpm
+sudo dnf install -y nftban-fc43-x86_64.rpm && sudo nftban enable
+
+# Ubuntu 22.04
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu22.04-amd64.deb
+sudo dpkg -i nftban-ubuntu22.04-amd64.deb && sudo apt-get install -f -y && sudo nftban enable
+
 # Ubuntu 24.04
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu24.04-amd64.deb
 sudo dpkg -i nftban-ubuntu24.04-amd64.deb && sudo apt-get install -f -y && sudo nftban enable
