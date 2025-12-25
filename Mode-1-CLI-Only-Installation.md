@@ -1,6 +1,6 @@
 # Mode 1: CLI-Only Installation
 
-**Lightweight NFTBan installation for low-end servers**
+**Lightweight NFTBan installation for low resource servers**
 
 **Version:** 1.0.0 | **Date:** December 2025
 
@@ -9,12 +9,13 @@
 ## 🎯 What This Mode Includes
 
 ✅ **Core Protection:**
+- **nftban-core** binary (ban, unban, geoip, feeds operations)
 - NFTables firewall with nftban table
 - Login monitoring module (detects failed SSH, brute force attempts)
 - Login alerts via email
 - Portscan detection and automatic banning
 - DDoS protection rules
-- Threat feed blocking (bash scripts)
+- Threat feed blocking
 - Geographic blocking (GeoBan)
 
 ✅ **Management:**
@@ -25,9 +26,8 @@
 - Security profiles for automated setup
 
 ❌ **NOT Included:**
-- Web GUI
+- Web GUI (nftban-ui)
 - Prometheus metrics
-- Go binaries (nftban-core, nftban-ui)
 - Suricata IDS integration
 - Grafana dashboards
 
@@ -514,11 +514,11 @@ nftban gui enable
 ```
 
 This will:
-- ✅ Keep all existing configuration
-- ✅ Install Go binaries (nftban-core, nftban-ui)
+- ✅ Keep all existing configuration (including nftban-core)
+- ✅ Install nftban-ui binary (Web GUI)
 - ✅ Enable Prometheus metrics
 - ✅ Start web GUI on port 3940
-- ✅ Enable Suricata integration (if available)
+- ✅ Enable Suricata IDS integration (if available)
 
 ---
 

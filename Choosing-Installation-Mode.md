@@ -15,26 +15,27 @@ Use this guide to select the right installation mode for your infrastructure.
 | Feature | Mode 1: CLI-Only | Mode 2: GUI + Prometheus |
 |---------|------------------|--------------------------|
 | **NFTables Firewall** | ✅ Yes | ✅ Yes |
-| **Fail2ban Integration** | ✅ Yes | ✅ Yes |
-| **Login Alerts** | ✅ Yes (bash) | ✅ Yes (bash) |
-| **Threat Feeds** | ✅ Yes (bash) | ✅ Yes (Go optimized) |
+| **nftban-core Binary** | ✅ Yes (ban, unban, geoip, feeds) | ✅ Yes |
+| **Login Monitoring** | ✅ Yes | ✅ Yes |
+| **Login Alerts** | ✅ Yes (email) | ✅ Yes (email) |
+| **Threat Feeds** | ✅ Yes | ✅ Yes |
 | **Portscan Detection** | ✅ Yes | ✅ Yes |
 | **DDoS Protection** | ✅ Yes | ✅ Yes |
-| **Geoban** | ✅ Yes (basic) | ✅ Yes (Go GeoIP) |
-| **Web GUI** | ❌ No | ✅ Yes |
+| **Geographic Blocking** | ✅ Yes | ✅ Yes |
+| **Web GUI** | ❌ No | ✅ Yes (nftban-ui) |
 | **Prometheus Metrics** | ❌ No | ✅ Yes |
 | **Grafana Dashboards** | ❌ No | ✅ Yes |
-| **Go Binaries** | ❌ No | ✅ Yes (3 daemons) |
+| **Suricata IDS** | ❌ No | ✅ Yes |
 | **RAM Usage** | ~50MB | ~200MB |
 | **CPU Usage** | Minimal | Moderate |
 | **Disk Space** | ~100MB | ~500MB |
 
 ---
 
-## 🖥️ Mode 1: CLI-Only
+## 🖥️ Mode 1: CLI-Only (Low Resources)
 
 **Choose this if:**
-- ✅ You have a low-end VPS (1GB RAM or less)
+- ✅ You have limited resources (1GB RAM or less)
 - ✅ You want minimal resource usage
 - ✅ You prefer command-line management
 - ✅ You don't need monitoring dashboards
@@ -42,21 +43,22 @@ Use this guide to select the right installation mode for your infrastructure.
 - ✅ You want maximum performance with minimal overhead
 
 **What you get:**
+- **nftban-core** binary (ban, unban, geoip, feeds operations)
 - NFTables firewall with all protection features
-- Fail2ban integration for service protection
-- Login alerts via email (bash scripts)
-- Threat feed blocking (bash processing)
+- Login monitoring module (detects failed logins, brute force)
+- Login alerts via email
+- Threat feed blocking
 - Portscan detection and banning
 - DDoS protection rules
-- Basic geoban support
+- Geographic blocking (GeoBan)
 - Complete CLI commands (`nftban` command)
 - JSON export capability
 
 **What you DON'T get:**
-- No web interface
+- No web interface (nftban-ui)
 - No Prometheus metrics
 - No Grafana dashboards
-- No Go binaries (nftban-geoip, nftban-feeds, nftban-ui)
+- No Suricata IDS integration
 - No advanced statistics UI
 
 **Typical Use Cases:**
@@ -80,12 +82,13 @@ Use this guide to select the right installation mode for your infrastructure.
 - ✅ You need advanced reporting and statistics
 
 **What you get (everything from Mode 1 PLUS):**
-- **Web GUI** (Go HTTP server on port 3940)
+- **Web GUI** (nftban-ui binary - Go HTTP server on port 3940)
   - Visual dashboard
   - Real-time statistics
   - Configuration management
   - Log viewer
   - Block/unblock interface
+  - REST API for automation
 
 - **Prometheus Metrics** (port 9090)
   - 50+ metrics exposed
@@ -94,10 +97,10 @@ Use this guide to select the right installation mode for your infrastructure.
   - Performance metrics
   - Feed health tracking
 
-- **3 Go Binaries/Services:**
-  1. **nftban-geoip** - Fast GeoIP lookups
-  2. **nftban-feeds** - Optimized threat feed processing
-  3. **nftban-ui** - HTTP daemon for web interface
+- **Suricata IDS Integration**
+  - Deep packet inspection
+  - Advanced threat detection
+  - IDS-based scoring and banning
 
 - **Grafana Support**
   - Pre-built dashboards
@@ -149,14 +152,15 @@ curl -sSL https://install.nftban.com/upgrade-to-gui | bash
 
 ### Downgrade from Mode 2 → Mode 1
 ```bash
-# Stop and disable GUI services
-systemctl stop nftban-ui nftban-feeds nftban-geoip
-systemctl disable nftban-ui nftban-feeds nftban-geoip
+# Disable GUI and Suricata
+nftban gui disable
 
-# Uninstall Go binaries (optional)
-rm -f /usr/local/bin/nftban-{ui,feeds,geoip}
-
-# Your firewall continues working with bash scripts
+# This will:
+# - Stop nftban-ui service
+# - Disable Suricata IDS
+# - Disable Prometheus metrics
+# - Keep nftban-core (still needed for CLI operations)
+# - Your firewall continues working normally
 ```
 
 ---
@@ -205,25 +209,24 @@ Mode 2 adds:
 
 ### Threat Feed Processing
 
-**Mode 1 (Bash):**
-- Processing time: ~5-10 seconds per feed
-- Memory usage: 20-30 MB during processing
-- Method: grep, awk, nft commands
-
-**Mode 2 (Go):**
+**Both Modes (nftban-core):**
 - Processing time: ~1-2 seconds per feed
 - Memory usage: 10-15 MB during processing
-- Method: Compiled binary with optimized parsing
+- Method: Go binary with optimized parsing
+- Same performance in both modes
 
 ### GeoIP Lookups
 
-**Mode 1 (Bash):**
-- Lookup time: ~100-500ms per IP
-- Method: External geoiplookup command
-
-**Mode 2 (Go):**
+**Both Modes (nftban-core):**
 - Lookup time: ~1-5ms per IP
-- Method: In-memory MaxMind database
+- Method: In-memory MaxMind database (nftban-core)
+- Same performance in both modes
+
+### Difference
+
+The main difference is **not performance**, but **features**:
+- Mode 1: CLI-only management
+- Mode 2: + Web GUI + Prometheus + Suricata IDS
 
 ---
 

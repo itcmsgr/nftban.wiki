@@ -1,18 +1,21 @@
 # Go Build Requirements
 
-**Building the 3 Go components for NFTBan Mode 2**
+**Building the Go components for NFTBan**
 
 ---
 
 ## 🎯 Overview
 
-NFTBan Mode 2 (GUI + Prometheus) requires **3 Go binaries** to be compiled and installed:
+NFTBan requires **2 Go binaries**:
 
-1. **nftban-ui** - Web GUI HTTPS server (port **3940**)
-2. **nftban-feeds** - Optimized threat feed parser
-3. **nftban-geoip** - Fast GeoIP lookup tool
+**Mode 1 (CLI-Only):**
+1. **nftban-core** - Core operations (ban, unban, geoip, feeds)
 
-All binaries are located in `/home/gituser/github/nftban-dev/cmd/`
+**Mode 2 (GUI + Prometheus):**
+1. **nftban-core** - (same as Mode 1)
+2. **nftban-ui** - Web GUI HTTP server (port **3940**)
+
+All binaries are located in `/home/gituser/github/nftban/cmd/`
 
 ---
 
@@ -59,15 +62,47 @@ apt-get install -y gcc libpam0g-dev
 
 ---
 
-## 🏗️ Component 1: nftban-ui (Web GUI)
+## 🏗️ Component 1: nftban-core (Core Operations)
 
-**Purpose:** HTTPS web interface for NFTBan management
+**Purpose:** Core functionality - ban, unban, geoip lookups, feed processing
 
-**Source:** `/home/gituser/github/nftban-dev/cmd/nftban-ui/main.go`
+**Source:** `/home/gituser/github/nftban/cmd/nftban-core/`
 
-**Version:** 0.6.1
+**Version:** 1.0.x
 
-**Port:** **18443** (HTTPS only, configurable)
+**Type:** CLI tool (no daemon)
+
+### Features
+
+- **Ban/Unban operations** - Add/remove IPs from blacklist
+- **GeoIP lookups** - Fast in-memory MaxMind database
+- **Feed processing** - Optimized threat feed parsing
+- **IP validation** - IPv4/IPv6 support
+- **Set management** - nftables set operations
+
+### Build Command
+
+```bash
+cd /home/gituser/github/nftban
+
+# Build nftban-core
+go build -o /usr/lib/nftban/bin/nftban-core ./cmd/nftban-core
+
+# Verify binary
+/usr/lib/nftban/bin/nftban-core --version
+```
+
+---
+
+## 🏗️ Component 2: nftban-ui (Web GUI)
+
+**Purpose:** HTTP web interface for NFTBan management
+
+**Source:** `/home/gituser/github/nftban/cmd/nftban-ui/`
+
+**Version:** 1.0.x
+
+**Port:** **3940** (HTTP, configurable)
 
 ### Features
 
@@ -82,14 +117,13 @@ apt-get install -y gcc libpam0g-dev
 ### Build Command
 
 ```bash
-cd /home/gituser/github/nftban-dev
+cd /home/gituser/github/nftban
 
 # Build nftban-ui
 go build -o /usr/sbin/nftban-ui ./cmd/nftban-ui
 
 # Verify binary
 /usr/sbin/nftban-ui --version
-# Output: nftban-ui v0.6.1 (git dev, build unknown)
 ```
 
 ### Build with Metadata (Production)
@@ -251,23 +285,17 @@ passwd your_username
 
 ---
 
-## 🏗️ Component 2: nftban-feeds (Feed Parser)
+## 📊 Summary Table
 
-**Purpose:** Fast threat feed parser (20-50x faster than bash)
+| Component | Type | Location | Purpose | Required For |
+|-----------|------|----------|---------|--------------|
+| **nftban-core** | CLI Tool | `/usr/lib/nftban/bin/` | Ban, unban, geoip, feeds | Mode 1 & 2 |
+| **nftban-ui** | Service | `/usr/sbin/` | Web GUI (port 3940) | Mode 2 only |
 
-**Source:** `/home/gituser/github/nftban-dev/cmd/nftban-feeds/main.go`
-
-**Version:** 0.6.0
-
-**Type:** CLI tool (stdin/stdout)
-
-### Features
-
-- **High performance** (Go vs bash: ~20-50x faster for 10,000+ lines)
-- **Deduplication** (automatic)
-- **Validation** (IP and CIDR)
-- **Comment filtering** (skips # lines)
-- **Memory efficient** (streaming parser)
+**Key Points:**
+- **nftban-core** is ALWAYS required (both modes)
+- **nftban-ui** is ONLY for Mode 2 (GUI + Prometheus)
+- All geoip and feed operations are in nftban-core (no separate binaries)
 
 ### Build Command
 

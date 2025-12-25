@@ -6,20 +6,20 @@
 
 ## 🎯 What This Mode Includes
 
-✅ **Everything from Mode 1 PLUS:**
-- Web GUI (Go HTTP server on port 3940)
+✅ **Everything from Mode 1 (including nftban-core) PLUS:**
+- **nftban-ui** binary - Web GUI HTTP daemon (port 3940)
 - Prometheus metrics exporter (port 9090)
 - Grafana dashboard support
-- 3 Go binaries/services:
-  1. **nftban-ui** - Web interface HTTP daemon
-  2. **nftban-feeds** - Optimized threat feed processor
-  3. **nftban-geoip** - Fast GeoIP lookup service
+- Suricata IDS integration (deep packet inspection)
+- REST API for automation
+- Advanced statistics and reporting
 
-✅ **Enhanced Performance:**
-- Feed processing: 5-10x faster (Go vs bash)
-- GeoIP lookups: 100x faster (in-memory database)
-- Real-time statistics dashboard
-- Advanced reporting capabilities
+✅ **Additional Features:**
+- Visual dashboard with real-time statistics
+- Web-based configuration management
+- Log viewer and search
+- Block/unblock interface
+- Grafana pre-built dashboards
 
 ---
 
@@ -96,10 +96,11 @@ go version
 ```
 
 **What the installer does:**
-1. ✅ Installs all Mode 1 components (NFTables, Fail2ban, etc.)
-2. ✅ Builds 3 Go binaries (nftban-ui, nftban-feeds, nftban-geoip)
-3. ✅ Installs Prometheus exporters
-4. ✅ Sets up systemd services for Go daemons
+1. ✅ Installs all Mode 1 components (including nftban-core)
+2. ✅ Builds nftban-ui Go binary (Web GUI)
+3. ✅ Installs Prometheus/VictoriaMetrics (metrics backend)
+4. ✅ Installs Suricata IDS (optional)
+5. ✅ Sets up systemd services for GUI daemon
 5. ✅ Configures web GUI on port 3940
 6. ✅ Enables metrics collection
 7. ✅ Downloads GeoIP database
@@ -108,15 +109,20 @@ go version
 ### Step 4: Verify Go Services
 
 ```bash
-# Check all 3 Go services
+# Check GUI service
 systemctl status nftban-ui
-systemctl status nftban-feeds
-systemctl status nftban-geoip
+
+# Check Suricata IDS (if enabled)
+systemctl status suricata
+
+# Check metrics backend
+systemctl status prometheus
+# OR
+systemctl status victoriametrics
 
 # Check service logs
 journalctl -u nftban-ui -f
-journalctl -u nftban-feeds -f
-journalctl -u nftban-geoip -f
+journalctl -u suricata -f
 ```
 
 ### Step 5: Access Web GUI
@@ -176,55 +182,54 @@ go build -o /usr/local/bin/nftban-ui ./cmd/ui
 - Log viewer
 - Configuration editor
 
-#### 2. nftban-feeds (Threat Feed Processor)
+#### 2. Suricata IDS (Optional Deep Packet Inspection)
 
-**Purpose:** Fast, optimized threat feed downloading and processing
+**Purpose:** Advanced threat detection with deep packet inspection
 
-**Source:** `/usr/src/nftban/cmd/feeds/`
+**Package:** `suricata`
 
-**Build:**
-```bash
-cd /usr/src/nftban
-go build -o /usr/local/bin/nftban-feeds ./cmd/feeds
-```
-
-**Service:** `nftban-feeds.service`
+**Service:** `suricata.service`
 
 **Features:**
-- Concurrent feed downloads
-- Efficient IP parsing
-- Deduplication
-- Automatic retries
-- Feed health monitoring
-- 5-10x faster than bash scripts
+- Real-time packet inspection
+- Protocol analysis
+- Threat signature matching
+- Automatic rule updates
+- Integration with nftban for auto-banning
 
-**Performance:**
-- Bash: ~5-10 seconds per feed
-- Go: ~1-2 seconds per feed
+**Configuration:** `/etc/nftban/conf.d/suricata.conf`
 
-#### 3. nftban-geoip (GeoIP Lookup Service)
-
-**Purpose:** Fast GeoIP lookups for country-based blocking
-
-**Source:** `/usr/src/nftban/cmd/geoip/`
-
-**Build:**
 ```bash
-cd /usr/src/nftban
-go build -o /usr/local/bin/nftban-geoip ./cmd/geoip
+# Enable Suricata integration
+NFTBAN_SURICATA_ENABLED="true"
+NFTBAN_SURICATA_BAN_THRESHOLD="100"
+NFTBAN_SURICATA_SCORE_DECAY="3600"
 ```
 
-**Service:** `nftban-geoip.service`
+#### 3. Metrics Backend (Prometheus or VictoriaMetrics)
 
-**Features:**
-- In-memory MaxMind GeoIP database
-- HTTP API for lookups
-- Batch lookup support
-- 100x faster than external commands
+**Choose ONE:**
 
-**Performance:**
-- Bash (geoiplookup): ~100-500ms per IP
-- Go (in-memory): ~1-5ms per IP
+**Option A: Prometheus** (Traditional)
+- Port: 9090
+- Service: `prometheus.service`
+- Data retention: 15 days default
+- Industry standard, wide ecosystem
+
+**Option B: VictoriaMetrics** (Recommended)
+- Port: 8428
+- Service: `victoriametrics.service`
+- Data retention: 12 months default
+- 10x compression vs Prometheus
+- 20x faster queries
+- Drop-in Prometheus replacement
+
+**Switch backends:**
+```bash
+nftban metrics backend victoriametrics
+# OR
+nftban metrics backend prometheus
+```
 
 ---
 
@@ -232,20 +237,20 @@ go build -o /usr/local/bin/nftban-geoip ./cmd/geoip
 
 ```
 /etc/nftban/
-├── ui.conf                     # Web GUI configuration
-├── geoip.conf                  # GeoIP service config
-└── prometheus.conf             # Metrics configuration
+├── nftban.conf                 # Central config (GUI_ENABLED, METRICS_BACKEND)
+└── conf.d/
+    └── suricata/               # Suricata IDS config (Mode 2)
+        └── main.conf
 
-/usr/local/bin/                 # Go binaries
-├── nftban-ui                   # Web GUI daemon
-├── nftban-feeds                # Feed processor
-└── nftban-geoip                # GeoIP service
+/usr/lib/nftban/bin/            # Go binaries
+├── nftban-core                 # Core operations (ban, unban, geoip, feeds)
+└── nftban-ui                   # Web GUI daemon
 
-/usr/lib/nftban/exporters/      # Prometheus exporters
-├── nftban_prometheus_exporter.sh
-├── nftban_feeds_exporter.sh
-├── nftban_ddos_exporter.sh
-└── nftban_login_exporter.sh
+/usr/sbin/                      # System binaries
+└── nftban-ui                   # Web GUI HTTP server
+
+/usr/libexec/                   # Helper binaries
+└── nftban-ui-auth              # PAM authentication helper
 
 /var/lib/node_exporter/         # Prometheus textfile collector
 └── textfile_collector/
@@ -780,20 +785,18 @@ ls -la /usr/local/bin/nftban-*
 
 # Check service files
 systemctl cat nftban-ui
-systemctl cat nftban-feeds
-systemctl cat nftban-geoip
+systemctl cat suricata
 
 # Check for port conflicts
 ss -tlnp | grep -E '3940|9091'
 
 # Rebuild binaries
 cd /usr/src/nftban
-go build -o /usr/local/bin/nftban-ui ./cmd/ui
-go build -o /usr/local/bin/nftban-feeds ./cmd/feeds
-go build -o /usr/local/bin/nftban-geoip ./cmd/geoip
+go build -o /usr/lib/nftban/bin/nftban-core ./cmd/nftban-core
+go build -o /usr/sbin/nftban-ui ./cmd/nftban-ui
 
 # Restart services
-systemctl restart nftban-ui nftban-feeds nftban-geoip
+systemctl restart nftban-ui
 ```
 
 ### Prometheus Metrics Not Updating
@@ -818,10 +821,7 @@ journalctl -u nftban-metrics-exporter.service -n 50
 ### GeoIP Lookups Failing
 
 ```bash
-# Check service
-systemctl status nftban-geoip
-
-# Check database exists
+# GeoIP is part of nftban-core, check database exists
 ls -la /var/lib/nftban/geoip/*.mmdb
 
 # Download database manually
@@ -849,8 +849,8 @@ FEEDS_CONCURRENT_DOWNLOADS="10" # Default: 5
 
 # Use SSD for GeoIP database
 # Move to SSD mount if available
-mv /var/lib/nftban/geoip /mnt/ssd/nftban-geoip
-ln -s /mnt/ssd/nftban-geoip /var/lib/nftban/geoip
+mv /var/lib/nftban/geoip /mnt/ssd/nftban-geoip-data
+ln -s /mnt/ssd/nftban-geoip-data /var/lib/nftban/geoip
 ```
 
 ### Memory Optimization
