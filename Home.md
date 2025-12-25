@@ -30,16 +30,17 @@ NFTBan supports two deployment modes depending on your server resources:
 
 **Includes:**
 - ✅ NFTables firewall with nftban table
+- ✅ **nftban-core** binary (core Go operations: ban, unban, geoip, feeds)
 - ✅ Login monitoring module (detects failed SSH, service anomalies)
 - ✅ Login alerts via email
-- ✅ Threat feeds (bash processing)
+- ✅ Threat feeds processing
 - ✅ Portscan detection
 - ✅ DDoS protection rules
 - ✅ Geographic blocking
 - ✅ Complete CLI (44 commands)
 - ❌ No Web GUI
 - ❌ No Prometheus metrics
-- ❌ No Go binaries
+- ❌ No Suricata IDS
 
 **Resources:** ~50MB RAM, minimal CPU
 
@@ -51,14 +52,13 @@ NFTBan supports two deployment modes depending on your server resources:
 **For:** Production servers, monitoring infrastructure
 
 **Includes:**
-- ✅ Everything from Mode 1
-- ✅ **Web GUI** (Go HTTP server on port 3940)
+- ✅ Everything from Mode 1 (including nftban-core)
+- ✅ **Web GUI** (nftban-ui Go HTTP server on port 3940)
 - ✅ **Prometheus metrics** exporter
-- ✅ **nftban-core** binary (unified Go backend for feeds, geoip, sync)
-- ✅ **nftban-ui** (Web GUI with REST API)
 - ✅ **Suricata IDS** integration (deep packet inspection)
 - ✅ Grafana dashboards support
-- ✅ Advanced statistics
+- ✅ Advanced statistics and reporting
+- ✅ REST API for automation
 
 **Resources:** ~200MB RAM, moderate CPU
 
@@ -172,7 +172,7 @@ NFTBAN_LOG_DIR="/var/log/nftban"
 ```
 /usr/bin/nftban                 # Main CLI entry point
 /usr/lib/nftban/                # Libraries and modules
-├── bin/                        # Go binaries (Mode 2)
+├── bin/                        # Go binaries (nftban-core, nftban-ui)
 ├── cli/                        # CLI command handlers
 ├── core/                       # Core modules
 ├── helpers/                    # Helper scripts
