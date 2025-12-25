@@ -317,21 +317,105 @@ NFTBAN_DISTRO_CONF_DIR="/etc/nftban/distros"
 
 ## 📁 Module Configuration Files
 
-Additional module-specific configuration is stored in `/etc/nftban/conf.d/`:
+Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized subdirectories:
 
-### Login Monitor (`/etc/nftban/conf.d/login_monitor.conf`)
+```
+/etc/nftban/conf.d/
+├── banner.conf               # Banner customization
+├── mail.conf                 # Email alert configuration
+├── ddos/                     # DDoS protection configs
+│   ├── main.conf             # Main DDoS settings
+│   ├── classic.conf          # Classic nftables mode
+│   └── suricata.conf         # Suricata IDS mode
+├── portscan/                 # Port scan detection configs
+│   ├── main.conf             # Main portscan settings
+│   ├── classic.conf          # Classic nftables mode
+│   └── suricata.conf         # Suricata IDS mode
+├── login/                    # Login monitoring configs
+│   ├── main.conf             # Main login settings
+│   ├── services.conf         # Per-service configuration
+│   ├── classic.conf          # Classic mode
+│   └── suricata.conf         # Suricata mode
+└── panels/                   # Control panel configs
+    └── directadmin/          # DirectAdmin panel
+        └── main.conf         # Panel configuration
+```
 
+### DDoS Protection (`/etc/nftban/conf.d/ddos/`)
+
+**Main Config** (`main.conf`):
 ```bash
-# Login monitoring settings
-LOGIN_MONITOR_ENABLED="false"
-LOGIN_MONITOR_LOG="/var/log/nftban/login-monitor.log"
-LOGIN_MONITOR_MAX_FAILURES="5"
-LOGIN_MONITOR_BAN_TIME="3600"
-LOGIN_MONITOR_SCAN_INTERVAL="60"
+# DDoS protection master settings
+DDOS_ENABLED="true"
+DDOS_MODE="auto"  # auto, classic, suricata, hybrid
+```
 
-# Alert settings
-LOGIN_ALERT_ENABLED="false"
-LOGIN_ALERT_EMAIL="root@localhost"
+**Classic Mode** (`classic.conf`):
+```bash
+# nftables-based DDoS protection
+DDOS_SYN_LIMIT="100/second"
+DDOS_ICMP_LIMIT="10/second"
+DDOS_CONNECTION_LIMIT="100"
+```
+
+### Port Scan Detection (`/etc/nftban/conf.d/portscan/`)
+
+**Main Config** (`main.conf`):
+```bash
+# Port scan detection settings
+PORTSCAN_ENABLED="true"
+PORTSCAN_MODE="auto"  # auto, classic, suricata, hybrid
+```
+
+**Classic Mode** (`classic.conf`):
+```bash
+# nftables-based port scan detection
+PORTSCAN_THRESHOLD="20"
+PORTSCAN_BAN_TIME="7200"
+PORTSCAN_WHITELIST=""
+```
+
+### Login Monitoring (`/etc/nftban/conf.d/login/`)
+
+**Main Config** (`main.conf`):
+```bash
+# Login monitoring master settings
+LOGIN_ENABLED="true"
+LOGIN_MODE="auto"  # auto, classic, suricata
+```
+
+**Services Config** (`services.conf`):
+```bash
+# Per-service login monitoring (SSH, FTP, IMAP, etc.)
+LOGIN_SERVICE_SSH_ENABLED="true"
+LOGIN_SERVICE_SSH_FAIL_THRESHOLD="5"
+LOGIN_SERVICE_SSH_FAIL_WINDOW="300"
+
+LOGIN_SERVICE_DIRECTADMIN_ENABLED="true"
+LOGIN_SERVICE_DIRECTADMIN_LOG="/var/log/directadmin/login.log"
+```
+
+### Control Panels (`/etc/nftban/conf.d/panels/`)
+
+**DirectAdmin** (`directadmin/main.conf`):
+```bash
+# DirectAdmin panel configuration
+NFTBAN_DIRECTADMIN_PATH="/usr/local/directadmin"
+NFTBAN_DIRECTADMIN_PANEL_PORT="2222"
+
+# Firewall ports
+NFTBAN_DIRECTADMIN_TCP_IN="20,21,22,25,53,80,110,143,443,465,587,993,995,2222,35000-35999"
+NFTBAN_DIRECTADMIN_TCP_OUT="20,21,22,25,53,80,110,113,143,443,465,587,993,995,2222"
+
+# CloudFlare integration (required for licensing)
+NFTBAN_DIRECTADMIN_AUTO_CLOUDFLARE="ASK"
+```
+
+**Future Panels:**
+```
+panels/cpanel/main.conf       # cPanel configuration
+panels/plesk/main.conf        # Plesk configuration
+panels/ispconfig/main.conf    # ISPConfig configuration
 ```
 
 ### Feeds (`/etc/nftban/conf.d/feeds.conf`)
@@ -344,33 +428,6 @@ FEEDS_TIMEOUT="300"
 
 # Enabled feeds (comma-separated)
 ENABLED_FEEDS="FIREHOL_LEVEL1"
-```
-
-### Port Scan (`/etc/nftban/conf.d/portscan.conf`)
-
-```bash
-# Port scan detection
-PORTSCAN_THRESHOLD="20"
-PORTSCAN_BAN_TIME="7200"
-PORTSCAN_WHITELIST=""
-```
-
-### DDoS (`/etc/nftban/conf.d/ddos.conf`)
-
-```bash
-# DDoS protection
-DDOS_SYN_LIMIT="100/second"
-DDOS_ICMP_LIMIT="10/second"
-DDOS_CONNECTION_LIMIT="100"
-```
-
-### GeoBan (`/etc/nftban/conf.d/geoban.conf`)
-
-```bash
-# Geographic blocking
-GEOBAN_BLOCKED_COUNTRIES=""
-GEOBAN_ALLOWED_COUNTRIES=""
-GEOBAN_DEFAULT_ACTION="drop"
 ```
 
 ---

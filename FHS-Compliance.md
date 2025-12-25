@@ -35,6 +35,11 @@ NFTBan follows the Linux Filesystem Hierarchy Standard (FHS) for consistent and 
 | `/etc/nftban/` | 750 | root:nftban | Configuration directory |
 | `/etc/nftban/nftban.conf` | 640 | root:nftban | Central configuration file |
 | `/etc/nftban/conf.d/` | 750 | root:nftban | Module configurations |
+| `/etc/nftban/conf.d/ddos/` | 750 | root:nftban | DDoS protection configuration |
+| `/etc/nftban/conf.d/portscan/` | 750 | root:nftban | Port scan detection configuration |
+| `/etc/nftban/conf.d/login/` | 750 | root:nftban | Login monitoring configuration |
+| `/etc/nftban/conf.d/panels/` | 750 | root:nftban | Control panel configurations |
+| `/etc/nftban/conf.d/panels/directadmin/` | 750 | root:nftban | DirectAdmin panel configuration |
 | `/etc/nftban/whitelist.d/` | 750 | root:nftban | Whitelist files |
 | `/etc/nftban/blacklist.d/` | 750 | root:nftban | Blacklist files |
 | `/etc/nftban/feeds.d/` | 750 | root:nftban | Feed configurations |
