@@ -42,6 +42,14 @@
 - **CPU:** Any x86_64 processor
 - **Root access**
 
+### ⚠️ Important: Firewall Conflicts
+NFTBan uses nftables and **cannot coexist** with other firewall systems. Before installing:
+- **Disable firewalld** if running (RHEL/CentOS/Fedora)
+- **Disable iptables service** if running
+- **Disable ufw** if running (Ubuntu/Debian)
+
+👉 **[See Firewall Conflict Detection Guide](FIREWALL_CONFLICT_DETECTION)** for automatic detection and migration instructions.
+
 ### Network Requirements
 - Outbound HTTPS (443) for feed updates
 - SSH access for management

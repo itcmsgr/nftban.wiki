@@ -4,37 +4,74 @@
 
 ---
 
-## The Two Groups
+## The Three Groups
 
-NFTBan v1.0 uses a **simplified 2-group model** for access control:
+NFTBan v1.0 uses a **3-group security model** for access control:
 
 | Group | Purpose | Members | Permissions |
 |-------|---------|---------|-------------|
-| **nftban** | All NFTBan operators | Admins, CLI users, Web UI users, `nftban` system user | Manage services, read configs, access GUI |
+| **nftban** | System daemon group | **NONE** (daemon only) | File ownership for `/var/lib/nftban`, `/var/log/nftban` |
+| **nftban-cli** | CLI & Web GUI operators | Admins, operators, GUI users | Manage services, read configs, access GUI |
 | **nftban-auditors** | Read-only audit | Security auditors | Read logs & reports only, no modifications |
+
+> **CRITICAL:** The `nftban` group should have **NO human users**. It's for daemon file ownership only. Human users go in `nftban-cli`.
 
 ---
 
-## Group 1: `nftban` (Operators)
+## Group 1: `nftban` (Daemon Only - NO HUMANS!)
 
-**Purpose:** All NFTBan operators - CLI, Web UI, and service management
+**Purpose:** System daemon group for file ownership
 
 **Members:**
 ```bash
 $ getent group nftban
-nftban:x:988:nftban,admin,webuser,operator
+nftban:x:994:
+```
+
+**Who should be in this group:**
+- **NOBODY** - This group is for file ownership only
+- The `nftban` system user owns files via this group
+- **DO NOT** add human users to this group
+
+**Correct vs Incorrect:**
+```bash
+# ❌ WRONG - Human user in daemon group
+nftban:x:994:myavoulvou
+
+# ✅ CORRECT - Empty (daemon only)
+nftban:x:994:
+```
+
+**File Ownership:**
+```bash
+# This group owns daemon data directories
+drwxr-x---. 5 nftban nftban /var/lib/nftban/
+drwxr-x---. 2 nftban nftban /var/log/nftban/
+drwxr-x---. 2 nftban nftban /var/cache/nftban/
+```
+
+---
+
+## Group 2: `nftban-cli` (CLI & Web GUI Operators)
+
+**Purpose:** Human operators - CLI commands and Web GUI access
+
+**Members:**
+```bash
+$ getent group nftban-cli
+nftban-cli:x:993:myavoulvou,admin,operator
 ```
 
 **Who should be in this group:**
 - System administrators managing firewalls
 - Operators using CLI commands (`nftban ban`, `nftban stats`, etc.)
 - Users accessing the Web GUI
-- The `nftban` system user (service daemon)
+- **NOT** the `nftban` system user (that's in the `nftban` daemon group)
 
 **How to add users:**
 ```bash
-# Add user to nftban group
-sudo usermod -aG nftban username
+# Add user to nftban-cli group
+sudo usermod -aG nftban-cli username
 
 # Verify membership
 id username
@@ -60,7 +97,7 @@ id username
 
 ### Polkit Authorization
 
-Members of the `nftban` group can:
+Members of the `nftban-cli` group can:
 
 ```bash
 # Manage NFTBan services (NO sudo needed!)
@@ -80,7 +117,7 @@ pkexec /usr/libexec/nftban-auth-helper
 ### CLI Commands (No Polkit needed)
 
 ```bash
-# These commands work as regular user in nftban group:
+# These commands work as regular user in nftban-cli group:
 nftban status
 nftban stats
 nftban list
@@ -119,11 +156,11 @@ sudo nftban wizard
 
 **URL:** `https://SERVER:3940`
 
-**Authentication:** PAM (system users)
+**Authentication:** PAM (system users in `nftban-cli` group)
 
-> **⚠️ SECURITY: Root login is BLOCKED by design.** The authentication daemon explicitly rejects root login attempts. This is a security hardening measure - use a regular user account in the `nftban` group instead.
+> **⚠️ SECURITY: Root login is BLOCKED by design.** The authentication daemon explicitly rejects root login attempts. This is a security hardening measure - use a regular user account in the `nftban-cli` group instead.
 
-Users in the `nftban` group can:
+Users in the `nftban-cli` group can:
 - View dashboard (statistics, graphs)
 - Ban/unban IPs
 - Manage whitelist
@@ -134,7 +171,7 @@ Users in the `nftban` group can:
 
 ---
 
-## Group 2: `nftban-auditors` (Read-Only)
+## Group 3: `nftban-auditors` (Read-Only)
 
 **Purpose:** Security auditors with read-only access
 
@@ -317,38 +354,33 @@ NFTBan uses multiple Polkit rules for granular access:
 
 ## Security Notes
 
-### Why Simplified to 2 Groups?
+### Why 3 Groups?
 
-**Previous model (4 groups) - Overly complex:**
+**NFTBan v1.0 uses a clean 3-group model:**
 ```bash
-nftban          # System daemon
-nftban-cli      # CLI operators
-nftban-web      # Web UI users
-nftban-auditors # Read-only
-```
-
-**New model (2 groups) - Simple and practical:**
-```bash
-nftban          # All operators (CLI + Web + Services)
+nftban          # Daemon only (file ownership, NO human users)
+nftban-cli      # CLI and Web GUI operators
 nftban-auditors # Read-only auditing
 ```
 
 **Rationale:**
-- CLI users and Web UI users need the same permissions
-- Service management is needed for both CLI and Web operations
-- Single group is easier to manage and audit
-- Auditors remain separate for compliance requirements
+- **Separation:** Daemon group (`nftban`) is separate from human users (`nftban-cli`)
+- **Unified access:** CLI and Web GUI users need identical permissions - single group
+- **Security:** No human users in daemon group prevents accidental privilege escalation
+- **Compliance:** Auditors remain separate for regulatory requirements
+- **Retired:** Old `nftban-web` group merged into `nftban-cli` (unified operator access)
 
 ### Attack Scenarios
 
-**Scenario 1: Compromised nftban user**
-- Can read configs (but configs are readable anyway)
+**Scenario 1: Compromised nftban-cli user**
+- Can read configs (640 root:nftban, group read via supplementary access)
 - Can view logs (monitoring data only)
 - Can restart services (limited to nftban-*)
 - Can access Web GUI (if credentials known)
 - **Cannot** modify code (owned by root)
 - **Cannot** modify configs (owned by root, read-only)
 - **Cannot** manage other services (sshd, httpd, etc.)
+- **Cannot** write to daemon data directories (owned by nftban:nftban)
 
 **Scenario 2: Compromised nftban-auditors user**
 - Can read logs and reports
@@ -365,19 +397,25 @@ nftban-auditors # Read-only auditing
 If upgrading from NFTBan v0.x with the old 4-group model:
 
 ```bash
-# Users in old nftban-cli group should join nftban:
-for user in $(getent group nftban-cli | cut -d: -f4 | tr ',' ' '); do
-    sudo usermod -aG nftban "$user"
-done
+# Users in old nftban-web group should join nftban-cli:
+if getent group nftban-web >/dev/null 2>&1; then
+    for user in $(getent group nftban-web | cut -d: -f4 | tr ',' ' '); do
+        sudo usermod -aG nftban-cli "$user"
+    done
+    # Delete retired nftban-web group after migration
+    sudo groupdel nftban-web
+fi
 
-# Users in old nftban-web group should join nftban:
-for user in $(getent group nftban-web | cut -d: -f4 | tr ',' ' '); do
-    sudo usermod -aG nftban "$user"
+# Remove human users from nftban daemon group (if any)
+# The nftban group should be empty (daemon only)
+for user in $(getent group nftban | cut -d: -f4 | tr ',' ' '); do
+    if [[ "$user" != "nftban" ]]; then
+        echo "Removing $user from nftban daemon group..."
+        sudo gpasswd -d "$user" nftban
+        # Add to nftban-cli instead
+        sudo usermod -aG nftban-cli "$user"
+    fi
 done
-
-# Old groups can be removed after migration:
-# sudo groupdel nftban-cli
-# sudo groupdel nftban-web
 ```
 
 ---

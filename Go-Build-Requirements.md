@@ -159,7 +159,7 @@ SESSION_TIMEOUT=60
 # Security
 IP_WHITELIST_FILE=/etc/nftban/ui-whitelist.conf
 AUDIT_LOG_FILE=/var/log/nftban/ui-access.log
-REQUIRED_GROUP=nftban-web
+REQUIRED_GROUP=nftban-cli  # Web GUI requires nftban-cli group
 BLOCK_ROOT_LOGIN=true
 MAX_LOGIN_ATTEMPTS=5
 LOCKOUT_DURATION=15
@@ -263,24 +263,22 @@ journalctl -u nftban-ui -f
 https://YOUR_SERVER_IP:3940
 
 # Default login: use system PAM users (e.g., your regular user account)
-# User must be in 'nftban-web' group
+# User must be in 'nftban-cli' group
 ```
 
 ### Create Web Users
 
 ```bash
-# Create dedicated web user (optional)
-useradd -r -s /sbin/nologin -d /var/lib/nftban nftban-webadmin
+# Add users to nftban-cli group for Web GUI access
+sudo usermod -aG nftban-cli your_username
 
-# Create group for web access
-groupadd nftban-web
+# Verify membership
+id your_username
 
-# Add users to web group
-usermod -aG nftban-web your_username
-usermod -aG nftban-web nftban-webadmin
-
-# Set password
+# Set password if not already set
 passwd your_username
+
+# User must log out and back in for group to take effect
 ```
 
 ---

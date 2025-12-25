@@ -33,6 +33,14 @@
 - **Root access**
 - **Go 1.21+** (for building binaries)
 
+### ⚠️ Important: Firewall Conflicts
+NFTBan uses nftables and **cannot coexist** with other firewall systems. Before installing:
+- **Disable firewalld** if running (RHEL/CentOS/Fedora)
+- **Disable iptables service** if running
+- **Disable ufw** if running (Ubuntu/Debian)
+
+👉 **[See Firewall Conflict Detection Guide](FIREWALL_CONFLICT_DETECTION)** for automatic detection and migration instructions.
+
 ### Network Requirements
 - Outbound HTTPS (443) for feed updates
 - SSH access for management
@@ -361,9 +369,9 @@ nftban whitelist list
 
 **Why this is required:**
 - The Web GUI on port 3940 is protected by nftables firewall rules
-- Only whitelisted IPs can access the HTTPS interface
+- Only whitelisted IPs can access the HTTP interface
 - This prevents unauthorized access even if credentials are compromised
-- Members of the `nftban-web` group (GID 986) need whitelisted IPs
+- Members of the `nftban-cli` group need whitelisted IPs
 
 **Additional Firewall Configuration:**
 

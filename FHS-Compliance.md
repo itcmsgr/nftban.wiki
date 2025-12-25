@@ -131,9 +131,8 @@ NFTBAN_DISTRO_CONF_DIR="/etc/nftban/distros"
 
 | Group | Purpose |
 |-------|---------|
-| `nftban` | System daemon group - owns runtime data |
-| `nftban-cli` | CLI administrators - read configs, manage via CLI |
-| `nftban-web` | Web GUI users - access GUI via PAM |
+| `nftban` | System daemon group - file ownership **ONLY** (no human users) |
+| `nftban-cli` | CLI and Web GUI operators - manage via CLI and GUI |
 | `nftban-auditors` | Read-only auditors - read logs and reports |
 
 👉 **[Groups and Permissions Guide](Groups-and-Permissions)**

@@ -4,6 +4,19 @@
 
 ---
 
+## ⚠️ Before You Begin
+
+**Important:** NFTBan uses nftables and cannot coexist with other firewall systems.
+
+Before installing, you must disable any conflicting firewalls:
+- **firewalld** (RHEL/CentOS/Fedora)
+- **iptables service** (legacy systems)
+- **ufw** (Ubuntu/Debian)
+
+👉 **[See Firewall Conflict Detection Guide](FIREWALL_CONFLICT_DETECTION)** - Automatic detection and safe migration instructions.
+
+---
+
 ## 🤔 Which Mode Should I Choose?
 
 Use this guide to select the right installation mode for your infrastructure.
