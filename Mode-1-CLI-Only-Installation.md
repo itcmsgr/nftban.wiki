@@ -48,7 +48,7 @@ NFTBan uses nftables and **cannot coexist** with other firewall systems. Before 
 - **Disable iptables service** if running
 - **Disable ufw** if running (Ubuntu/Debian)
 
-👉 **[See Firewall Conflict Detection Guide](FIREWALL_CONFLICT_DETECTION)** for automatic detection and migration instructions.
+👉 **[See Firewall Conflict Detection Guide](Firewall-Conflict-Detection)** for automatic detection and migration instructions.
 
 ### Network Requirements
 - Outbound HTTPS (443) for feed updates

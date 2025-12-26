@@ -424,7 +424,7 @@ Home.md                                     | +1 line (link)
 
 This work builds on the firewall conflict detection implementation:
 
-- **[FIREWALL_CONFLICT_DETECTION.md](FIREWALL_CONFLICT_DETECTION)** - Firewall migration
+- **[Firewall-Conflict-Detection.md](Firewall-Conflict-Detection)** - Firewall migration
 - Both RPM and DEB packages check for conflicts **before** repository setup
 
 ---

@@ -154,7 +154,7 @@ Before installation, NFTBan checks for conflicting firewalls:
 
 **Action Required:** All conflicting firewalls must be disabled before installation.
 
-👉 See **[Firewall Conflict Detection](FIREWALL_CONFLICT_DETECTION)** for automatic detection and migration.
+👉 See **[Firewall Conflict Detection](Firewall-Conflict-Detection)** for automatic detection and migration.
 
 ---
 
@@ -345,7 +345,7 @@ sudo systemctl disable firewalld
 sudo dnf reinstall nftban
 ```
 
-👉 See **[Firewall Conflict Detection](FIREWALL_CONFLICT_DETECTION)**
+👉 See **[Firewall Conflict Detection](Firewall-Conflict-Detection)**
 
 ---
 
@@ -481,7 +481,7 @@ nft list tables
 
 ## 📚 Related Documentation
 
-- **[Firewall Conflict Detection](FIREWALL_CONFLICT_DETECTION)** - Automatic conflict detection and migration
+- **[Firewall Conflict Detection](Firewall-Conflict-Detection)** - Automatic conflict detection and migration
 - **[Dependencies Reference](Dependencies-Reference)** - Complete dependency list by profile
 - **[Mode 1: CLI-Only Installation](Mode-1-CLI-Only-Installation)** - Lightweight setup
 - **[Mode 2: GUI + Prometheus Installation](Mode-2-GUI-Prometheus-Installation)** - Full setup

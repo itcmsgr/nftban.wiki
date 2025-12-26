@@ -13,7 +13,7 @@ Before installing, you must disable any conflicting firewalls:
 - **iptables service** (legacy systems)
 - **ufw** (Ubuntu/Debian)
 
-👉 **[See Firewall Conflict Detection Guide](FIREWALL_CONFLICT_DETECTION)** - Automatic detection and safe migration instructions.
+👉 **[See Firewall Conflict Detection Guide](Firewall-Conflict-Detection)** - Automatic detection and safe migration instructions.
 
 ---
 

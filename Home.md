@@ -72,7 +72,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Mode 1: CLI-Only Installation](Mode-1-CLI-Only-Installation)** - Lightweight setup
 - **[Mode 2: GUI + Prometheus Installation](Mode-2-GUI-Prometheus-Installation)** - Full setup
 - **[Choosing Your Mode](Choosing-Installation-Mode)** - Which one is right for you?
-- **[Firewall Conflict Detection](FIREWALL_CONFLICT_DETECTION)** - Prerequisites and firewall migration
+- **[Firewall Conflict Detection](Firewall-Conflict-Detection)** - Prerequisites and firewall migration
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
