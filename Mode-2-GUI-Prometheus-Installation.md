@@ -57,7 +57,7 @@ NFTBan uses nftables and **cannot coexist** with other firewall systems. Before 
 
 ### Package Dependencies
 
-See **[Dependencies Reference](Dependencies-Reference)** for complete list.
+See **[Installation Prerequisites](Installation-Prerequisites)** for complete list.
 
 **Full mode packages needed:**
 - Core: nftables, curl, jq, bash, systemd
