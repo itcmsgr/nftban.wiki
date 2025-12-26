@@ -76,8 +76,9 @@ NFTBan supports two deployment modes depending on your server resources:
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
-- **[Installation Prerequisites](Installation-Prerequisites)** - System requirements, dependencies, EPEL/CRB setup
+- **[Package Prerequisites and Repositories](Package-Prerequisites-and-Repositories)** - System requirements, dependencies, EPEL/CRB setup
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
+- **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
 - **[Go Build Requirements](Go-Build-Requirements)** - Building Go components
 - **[Groups and Permissions](Groups-and-Permissions)** - Security model
 
