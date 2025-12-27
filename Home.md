@@ -81,6 +81,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
 - **[Go Build Requirements](Go-Build-Requirements)** - Building Go components
 - **[Groups and Permissions](Groups-and-Permissions)** - Security model
+- **[GeoIP Database Guide](GeoIP-Database-Guide)** - Geographic blocking, database options, auto-updates
 
 ### 🔐 Binary Verification
 - **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
