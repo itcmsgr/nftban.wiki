@@ -18,7 +18,7 @@ NFTBan's security architecture is built on **three revolutionary principles**:
 
 ### 2. **Polkit Integration** - No Sudo, No Setuid
 - **Group-based authorization** (not sudoers)
-- **Scoped permissions**: only nftables + fail2ban services
+- **Scoped permissions**: only NFTBan and Suricata services
 - **No root escalation**: users NEVER get root shell
 - **Audit trail**: all actions logged by systemd
 
@@ -247,7 +247,7 @@ nftban ALL=(root) NOPASSWD: /bin/systemctl restart nftables
 
 ### The NFTBan Way (Polkit)
 
-**Polkit Rule:** `/usr/share/polkit-1/rules.d/50-nftban-auth.rules`
+**Polkit Rule:** `/etc/polkit-1/rules.d/50-nftban-auth.rules`
 
 ```javascript
 // NFTBan Auth Helper - Polkit Authorization Rule
@@ -352,8 +352,8 @@ vi /usr/lib/nftban/core/firewall.sh
 ├──────────────────────────────────────────────────────────────┤
 │                                                               │
 │  What attacker CAN do:                                        │
-│  ✅ Stop/start nftables.service                               │
-│  ✅ Stop/start fail2ban.service                               │
+│  ✅ Stop/start nftban-* services                              │
+│  ✅ Stop/start suricata.service                               │
 │  ✅ Read /etc/nftban/*.conf (group read)                      │
 │                                                               │
 │  What attacker CANNOT do:                                     │
@@ -573,10 +573,10 @@ View with: firefox '/var/lib/nftban/reports/fhs_20251119_143022.html'
 ## 📚 Additional Resources
 
 - **FHS Auto-Heal Implementation:** Check `/usr/lib/nftban/core/nftban_fhs_spec.sh`
-- **Polkit Rules:** Check `/usr/share/polkit-1/rules.d/50-nftban-auth.rules`
-- **Permission Architecture:** See docs in `/home/gituser/github/nftban-dev/archive/docs-2025-11-05/docs/architecture/`
-- **CLI Commands:** [CLI-Commands](CLI-Commands)
-- **Troubleshooting:** [Troubleshooting](Troubleshooting)
+- **Polkit Rules:** Check `/etc/polkit-1/rules.d/50-nftban-auth.rules` and `60-nftban-services.rules`
+- **Security Operations:** [Security-Operations-Guide](Security-Operations-Guide) - Hardening and operations
+- **CLI Commands:** [CLI-Commands-Reference](CLI-Commands-Reference)
+- **Groups and Permissions:** [Groups-and-Permissions](Groups-and-Permissions)
 
 ---
 

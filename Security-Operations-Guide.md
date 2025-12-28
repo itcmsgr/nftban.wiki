@@ -1,0 +1,1262 @@
+# NFTBan Security Operations Guide
+
+**Complete Security Hardening and Operations Manual for NFTBan v1.0+**
+
+This comprehensive guide covers security operations, hardening, monitoring, and emergency procedures for NFTBan deployments.
+
+---
+
+## 📋 Table of Contents
+
+- [Security Advisories](#security-advisories)
+- [Initial Security Setup](#initial-security-setup)
+- [SSH Hardening](#ssh-hardening)
+- [Firewall Hardening](#firewall-hardening)
+- [DDoS Protection Configuration](#ddos-protection-configuration)
+- [Threat Feed Management](#threat-feed-management)
+- [Geo-Blocking Configuration](#geo-blocking-configuration)
+- [Monitoring and Alerting](#monitoring-and-alerting)
+- [Regular Maintenance](#regular-maintenance)
+- [Backup and Recovery](#backup-and-recovery)
+- [Common Security Mistakes](#common-security-mistakes)
+- [Emergency Procedures](#emergency-procedures)
+- [Compliance and Auditing](#compliance-and-auditing)
+- [Security Hardening Checklist](#security-hardening-checklist)
+
+---
+
+## 🚨 Security Advisories
+
+### CVE-2024-NFTBAN-001 - Rule Order Bypass (FIXED in v0.32.6)
+
+**Severity:** HIGH
+**Affected Versions:** v0.32.5 and earlier
+**Fixed in:** v0.32.6 (2025-11-05)
+
+**Issue:** Blacklist checks ran AFTER port allow rules, allowing blacklisted IPs to bypass firewall and access SSH/services.
+
+**Impact:**
+- Blacklisted attackers could access SSH (port 22)
+- Blacklisted IPs could reach all allowed services
+- Threat feeds were ineffective against open ports
+
+**Root Cause:**
+```nft
+# VULNERABLE (v0.32.5):
+tcp dport @tcp_ports accept    ← Port 22 accepted FIRST
+ip saddr @blacklist_v4 drop    ← NEVER REACHED!
+```
+
+**Fix (v0.32.6):**
+```nft
+# SECURE (v0.32.6+):
+ip saddr @blacklist_v4 counter drop    ← Check blacklist FIRST
+tcp dport @tcp_ports counter accept    ← Then allow ports
+```
+
+**Recommended Action:**
+- ✅ v1.0+ has this fix built-in
+- Verify fix: `nftban firewall check`
+- Validate rule order: `nft list chain inet nftban_main input`
+
+---
+
+## Initial Security Setup
+
+### First Steps After Installation
+
+**Critical first actions:**
+
+1. **Whitelist your management IP** - Before enabling any rules, add your IP to whitelist to prevent lockout
+   ```bash
+   nftban whitelist add $(curl -s ifconfig.me) "My management IP"
+   ```
+
+2. **Document console access** - Know how to access your server's console (VNC/IPMI/provider panel)
+
+3. **Review default configuration** - Understand what ports will be open and what will be blocked
+   ```bash
+   nftban config show
+   nftban firewall status
+   ```
+
+4. **Test with dry-run** - See what rules will be generated before applying
+   ```bash
+   nftban firewall check
+   ```
+
+5. **Use commit-confirm** - Always apply with the safety system enabled (default in v1.0)
+
+6. **Keep SSH open** - Don't close your session until rules are confirmed
+
+**Consider backup access:**
+- Configure alternate SSH port (e.g., 2222) as fallback
+- Test backup port before relying on it
+- Document all access methods
+
+### Defense in Depth Strategy
+
+Never rely on a single security layer:
+
+```
+Layer 1: Network Firewall (nftables) → NFTBan
+    ↓
+Layer 2: Intrusion Detection (Suricata IDS) → Real-time monitoring
+    ↓
+Layer 3: SSH Hardening (keys, port changes, rate limits)
+    ↓
+Layer 4: Service Hardening (minimal services, least privilege)
+    ↓
+Layer 5: Monitoring & Alerting (health checks, reports)
+    ↓
+Layer 6: Regular Updates & Patches
+```
+
+---
+
+## SSH Hardening
+
+### Disable Password Authentication
+
+**Use SSH keys only** - This is one of the most important security measures.
+
+**Key security settings in `/etc/ssh/sshd_config`:**
+
+**Authentication:**
+```conf
+PasswordAuthentication no              # Disable password login
+ChallengeResponseAuthentication no     # Disable challenge-response
+PermitRootLogin no                     # Prevent root login entirely
+AllowUsers admin developer             # Restrict to specific usernames only
+MaxAuthTries 3                         # Limit authentication attempts
+```
+
+**Cryptography:**
+```conf
+# Use only modern key exchange
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org
+
+# Use only strong ciphers
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com
+
+# Use only strong MACs
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+```
+
+**Timeouts and limits:**
+```conf
+LoginGraceTime 30s                     # Short grace period for login
+ClientAliveInterval 300                # Check client every 5 minutes
+ClientAliveCountMax 2                  # Drop after 2 failed checks
+```
+
+**Disable unnecessary features:**
+```conf
+X11Forwarding no                       # Disable X11
+PermitTunnel no                        # Disable tunneling
+AllowAgentForwarding no                # Disable agent forwarding
+AllowTcpForwarding no                  # Disable TCP forwarding
+```
+
+**Before changing SSH configuration:**
+1. Generate ED25519 SSH key pair locally: `ssh-keygen -t ed25519`
+2. Copy public key to server: `ssh-copy-id user@server`
+3. Test key-based login in a NEW session
+4. Only then disable password authentication
+5. Always test configuration: `sshd -t`
+6. Keep current session open until new session works
+
+**Additional hardening:**
+- Enable two-factor authentication (2FA/TOTP)
+- Change default SSH port (reduces automated attack noise)
+- Limit source IPs with `AllowUsers user@specific.ip.address`
+- Use Suricata IDS to detect SSH brute-force attempts
+
+### Change Default SSH Port
+
+Changing the SSH port reduces automated attack noise but is NOT a security measure by itself.
+
+**Before changing:**
+1. Whitelist your IP in NFTBan first
+2. Have console access available as backup
+3. Choose a port between 1024-65535 (avoid well-known ports)
+4. Document the new port securely
+
+**Changes required:**
+1. **NFTBan configuration** - Add new port to allowed ports in `/etc/nftban/conf.d/firewall.conf`
+2. **SSH daemon** - Update `/etc/ssh/sshd_config` with `Port` directive
+3. **Suricata rules** - Update SSH monitoring rules (if customized)
+4. **SELinux** (if enabled) - Update SSH port policy: `semanage port -a -t ssh_port_t -p tcp 2222`
+
+**Testing procedure:**
+1. Apply NFTBan rules with new port
+2. Restart SSH daemon: `systemctl restart sshd`
+3. Test connection in NEW terminal before closing current session
+4. Only close original session after confirming new port works
+
+**Pros:**
+- Reduces log noise from automated scanners
+- Makes casual port scans less likely to find SSH
+- Compliance with some security policies
+
+**Cons:**
+- Not a substitute for proper SSH hardening
+- May cause confusion for legitimate users
+- Requires coordination when multiple admins access server
+
+---
+
+## Firewall Hardening
+
+### Strict Default Policy
+
+NFTBan implements **deny-by-default** - all traffic is dropped unless explicitly allowed.
+
+**Why this matters:**
+- **Fail-safe** - Services installed later don't automatically become accessible
+- **Minimal attack surface** - Only explicitly allowed services are reachable
+- **Compliance** - Meets security frameworks requiring default-deny policies
+- **Visibility** - Forces conscious decision for each open port
+
+**Verification:**
+```bash
+nftban firewall status
+nft list table inet nftban_main
+```
+
+### Minimize Open Ports
+
+**Principle: Only open what you need**
+
+**Common minimal configurations:**
+- **Web server** - Ports 22 (SSH), 80 (HTTP), 443 (HTTPS)
+- **Database server** - Port 22 (SSH) only - databases bind to localhost
+- **Mail server** - Ports 22, 25 (SMTP), 143 (IMAP), 993 (IMAPS), 587 (submission)
+- **Minimal server** - Port 22 (SSH) only
+
+**Audit procedure:**
+```bash
+# List configured allowed ports
+nftban firewall status
+
+# Check what services are actually listening
+ss -tlnp
+
+# Identify discrepancies and close unused ports
+```
+
+**Service binding examples:**
+- **MySQL/PostgreSQL** - Bind to 127.0.0.1 if only local apps need access
+- **Redis/Memcached** - Bind to localhost unless cluster setup
+- **Development servers** - Never expose debug/development ports externally
+
+### Connection Tracking Optimization
+
+Linux kernel connection tracking (conntrack) needs tuning for high-traffic servers.
+
+**Create `/etc/sysctl.d/99-nftban-network.conf`:**
+
+```conf
+# Connection tracking
+net.netfilter.nf_conntrack_max = 262144
+net.netfilter.nf_conntrack_tcp_timeout_established = 432000
+
+# SYN flood protection (CRITICAL for DDoS protection)
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.tcp_synack_retries = 2
+net.ipv4.tcp_syn_retries = 2
+
+# Routing security (prevent MITM and spoofing)
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv6.conf.all.accept_source_route = 0
+net.ipv4.conf.all.rp_filter = 1
+
+# Connection cleanup (faster recovery)
+net.ipv4.tcp_fin_timeout = 30
+net.ipv4.tcp_tw_reuse = 1
+```
+
+**Apply changes:**
+```bash
+sysctl -p /etc/sysctl.d/99-nftban-network.conf
+```
+
+---
+
+## DDoS Protection Configuration
+
+NFTBan v1.0 includes comprehensive DDoS protection with multiple components.
+
+### Enable DDoS Protection
+
+```bash
+# Edit DDoS configuration
+vi /etc/nftban/conf.d/ddos.conf
+
+# Enable DDoS protection
+NFTBAN_DDOS_ENABLED="true"
+
+# Apply configuration
+nftban config reload
+nftban firewall apply
+```
+
+### Configure Protection Levels
+
+**Edit `/etc/nftban/conf.d/ddos.conf`:**
+
+```bash
+# SYN flood protection
+DDOS_SYN_RATE="25/second"
+DDOS_SYN_BURST="50"
+
+# Connection limits per service
+DDOS_SSH_CONN_LIMIT="5"
+DDOS_HTTP_CONN_LIMIT="100"
+DDOS_HTTPS_CONN_LIMIT="100"
+
+# New connection rate limits
+DDOS_NEW_CONN_RATE="50/second"
+DDOS_NEW_CONN_BURST="100"
+
+# ICMP rate limiting (ping protection)
+DDOS_ICMP_RATE="10/second"
+DDOS_ICMP_BURST="20"
+```
+
+### Monitor DDoS Events
+
+```bash
+# View DDoS blocks in real-time
+nftban firewall stats --live
+
+# Check DDoS metrics
+nftban metrics show ddos
+
+# Review logs
+journalctl -u nftban-core -f | grep -i ddos
+```
+
+---
+
+## Threat Feed Management
+
+NFTBan v1.0 includes high-performance Go-based threat feed processor.
+
+### Enable Threat Feeds
+
+```bash
+# Enable feeds
+vi /etc/nftban/nftban.conf
+# Set: NFTBAN_FEEDS_ENABLED="true"
+
+# Configure feeds
+vi /etc/nftban/conf.d/feeds.conf
+
+# Start feed service
+systemctl enable --now nftban-core-feeds.timer
+
+# Trigger immediate update
+nftban feeds update
+```
+
+### Available Feed Sources
+
+**Default feeds (pre-configured):**
+- **Spamhaus DROP/EDROP** - Known spam/attack sources
+- **Emerging Threats** - Compromised IPs
+- **Abuse.ch Feodo** - Botnet C&C servers
+- **Abuse.ch SSL Blacklist** - Malicious SSL certificates
+
+**Add custom feeds:**
+```bash
+nftban feeds add custom-feed https://example.com/blacklist.txt "Description"
+```
+
+### Feed Monitoring
+
+```bash
+# Check feed status
+nftban feeds status
+
+# List all feeds
+nftban feeds list
+
+# View feed statistics
+nftban feeds stats
+
+# Manual update
+nftban feeds update
+
+# View feed logs
+journalctl -u nftban-core-feeds
+```
+
+---
+
+## Geo-Blocking Configuration
+
+NFTBan v1.0 includes GeoIP-based country filtering using MaxMind databases.
+
+### Setup Requirements
+
+1. **Obtain MaxMind license key** from https://www.maxmind.com/en/geolite2/signup (free tier available)
+
+2. **Store license key securely:**
+   ```bash
+   vi /etc/nftban/nftban.conf
+   # Set: NFTBAN_GEOIP_LICENSE_KEY="your_key_here"
+   ```
+
+3. **Enable GeoIP:**
+   ```bash
+   vi /etc/nftban/nftban.conf
+   # Set: NFTBAN_GEOIP_ENABLED="true"
+   ```
+
+4. **Download GeoIP database:**
+   ```bash
+   nftban geoip update
+   ```
+
+### Configure Geo-Blocking Rules
+
+**Block specific countries from SSH:**
+```bash
+# Block countries from accessing SSH
+nftban geoip block CN RU KP --service ssh --reason "High attack volume"
+
+# Allow only specific countries to SSH
+nftban geoip allow-only US CA GB --service ssh
+```
+
+**Global blocking:**
+```bash
+# Block countries from all services
+nftban geoip block CN RU KP --all-services
+```
+
+### Verify Geo-Blocking
+
+```bash
+# Check geo-blocking status
+nftban geoip status
+
+# List blocked countries
+nftban geoip list blocked
+
+# View statistics
+nftban geoip stats
+```
+
+---
+
+## Monitoring and Alerting
+
+### Health Checks and Auto-Repair
+
+NFTBan v1.0 includes comprehensive automated health monitoring.
+
+**Enable automated health checks:**
+```bash
+# Enable daily health check timer (runs at 03:00)
+systemctl enable --now nftban-health.timer
+
+# Check timer status
+systemctl status nftban-health.timer
+
+# View health check schedule
+systemctl list-timers nftban-health.timer
+```
+
+**Manual health checks:**
+```bash
+# Quick health check
+nftban health check
+
+# Detailed health report
+nftban health check --verbose
+
+# Auto-repair issues
+nftban health fix all
+
+# As root (fixes everything)
+sudo nftban health fix all
+```
+
+**What health checks monitor:**
+- Binary dependencies (nft, systemctl, jq, curl, etc.)
+- FHS path structure (all required directories exist)
+- File permissions (ownership and modes)
+- System configuration (UID/GID validation)
+- Service status (systemd services available)
+- Module availability (core modules present)
+
+### Statistics and Reporting
+
+**Generate reports:**
+```bash
+# Daily statistics summary
+nftban stats report
+
+# Full statistics with breakdown
+nftban stats show --detailed
+
+# Export to JSON
+nftban stats export --format json > /tmp/nftban-stats.json
+
+# Export to CSV
+nftban stats export --format csv > /tmp/nftban-stats.csv
+
+# HTML report with charts
+nftban stats report --format html --output /var/lib/nftban/reports/
+```
+
+### Email Alerts Configuration
+
+**Configure email reports:**
+```bash
+# Edit stats configuration
+vi /etc/nftban/conf.d/stats.conf
+
+# Enable email reports
+STATS_EMAIL_ENABLED="true"
+STATS_EMAIL_RECIPIENTS="admin@example.com security@example.com"
+STATS_EMAIL_FORMAT="html"
+
+# Schedule daily reports at 08:00
+STATS_DAILY_TIME="08:00"
+```
+
+**Test email delivery:**
+```bash
+# Send test report
+nftban stats mail-test admin@example.com
+```
+
+### Automated Reporting
+
+**Schedule automated reports via systemd timer:**
+
+The reports are automatically scheduled via systemd timers when you configure them in `/etc/nftban/conf.d/stats.conf`.
+
+**Check report schedule:**
+```bash
+systemctl list-timers | grep nftban
+```
+
+---
+
+## Regular Maintenance
+
+### Weekly Security Checklist
+
+**Essential weekly tasks:**
+
+```bash
+# 1. Health check - verify system integrity
+nftban health check
+
+# 2. Ban statistics - review ban activity and patterns
+nftban list banned --stats
+
+# 3. Service status - confirm services running
+systemctl status nftban-core nftban-suricata
+
+# 4. Feed updates - verify threat feeds are current
+nftban feeds status
+
+# 5. Whitelist review - audit whitelisted IPs
+nftban whitelist list
+
+# 6. Disk space - check log file sizes
+df -h /var/log/nftban
+
+# 7. System updates - review and apply security patches
+dnf check-update      # RHEL/Rocky/Alma
+apt list --upgradable # Debian/Ubuntu
+```
+
+**Automate weekly checks:**
+```bash
+# Create weekly check script
+cat > /usr/local/bin/nftban-weekly-check.sh << 'EOF'
+#!/bin/bash
+{
+    echo "=== NFTBan Weekly Security Check ==="
+    echo "Date: $(date)"
+    echo ""
+    nftban health check
+    echo ""
+    nftban list banned --stats
+    echo ""
+    nftban feeds status
+    echo ""
+    df -h /var/log/nftban
+} | mail -s "NFTBan Weekly Check $(hostname)" admin@example.com
+EOF
+
+chmod +x /usr/local/bin/nftban-weekly-check.sh
+
+# Schedule for Sunday mornings
+echo "0 8 * * 0 /usr/local/bin/nftban-weekly-check.sh" | crontab -
+```
+
+### Update Schedule
+
+**Weekly:**
+- System security patches
+- Package updates
+- Configuration review
+
+**Automatic (via systemd timers):**
+- Threat feed updates (every 6 hours)
+- Health checks (daily at 03:00)
+- GeoIP database updates (monthly)
+- Statistics collection (continuous)
+
+**Monthly:**
+- Full system upgrades
+- Configuration backup review
+- Access control audit
+- Review banned IPs (clear old entries)
+
+**Quarterly:**
+- Security policy review
+- Whitelist/blacklist audit
+- Performance optimization
+- Capacity planning
+
+### Log Rotation
+
+NFTBan generates logs in `/var/log/nftban/` that need rotation.
+
+**Configuration in `/etc/logrotate.d/nftban`:**
+
+```conf
+/var/log/nftban/*.log {
+    daily
+    rotate 30
+    compress
+    delaycompress
+    notifempty
+    missingok
+    create 0640 nftban nftban
+    sharedscripts
+    postrotate
+        /usr/bin/systemctl reload rsyslog > /dev/null 2>&1 || true
+    endscript
+}
+```
+
+**Key files rotated:**
+- `/var/log/nftban/nftban-actions.log` - Ban/unban actions
+- `/var/log/nftban/bans.log` - Ban history
+- `/var/log/nftban/portscan.log` - Port scan detections
+- `/var/log/nftban/suricata/eve.json` - Suricata events
+
+---
+
+## Backup and Recovery
+
+### What To Backup
+
+**Critical NFTBan files:**
+
+```bash
+# Configuration
+/etc/nftban/                          # All configuration files
+/etc/nftban/nftban.conf               # Main configuration
+/etc/nftban/conf.d/                   # Module configurations
+
+# State and data
+/var/lib/nftban/                      # All state data
+/var/lib/nftban/geoip/                # GeoIP database
+/var/lib/nftban/feeds/                # Threat feeds
+/var/lib/nftban/whitelist/            # Whitelist entries
+/var/lib/nftban/reports/              # Generated reports
+
+# System integration
+/etc/systemd/system/nftban-*.service  # NFTBan systemd units
+/etc/systemd/system/nftban-*.timer    # NFTBan timers
+/etc/polkit-1/rules.d/50-nftban-*.rules  # Polkit rules
+```
+
+**Backup script example:**
+
+```bash
+#!/bin/bash
+# Save as /usr/local/bin/nftban-backup.sh
+
+BACKUP_DIR="/backup/nftban"
+DATE=$(date +%Y%m%d_%H%M%S)
+BACKUP_FILE="$BACKUP_DIR/nftban-backup-$DATE.tar.gz"
+
+# Create backup directory
+mkdir -p "$BACKUP_DIR"
+
+# Create backup
+tar czf "$BACKUP_FILE" \
+    /etc/nftban/ \
+    /var/lib/nftban/ \
+    /etc/systemd/system/nftban-* \
+    /etc/polkit-1/rules.d/*nftban* \
+    2>/dev/null
+
+# Verify backup
+if [ -f "$BACKUP_FILE" ]; then
+    echo "✓ Backup created: $BACKUP_FILE"
+    echo "  Size: $(du -h "$BACKUP_FILE" | cut -f1)"
+
+    # Keep only last 30 days
+    find "$BACKUP_DIR" -name "nftban-backup-*.tar.gz" -mtime +30 -delete
+else
+    echo "✗ Backup failed!"
+    exit 1
+fi
+```
+
+**Schedule daily backups:**
+```bash
+chmod +x /usr/local/bin/nftban-backup.sh
+echo "0 2 * * * /usr/local/bin/nftban-backup.sh" | crontab -
+```
+
+### Restore Procedures
+
+**Standard restore process:**
+
+```bash
+# 1. Stop NFTBan services
+systemctl stop nftban-core nftban-suricata
+
+# 2. Extract backup
+cd /
+tar xzf /backup/nftban/nftban-backup-20250101_020000.tar.gz
+
+# 3. Verify file permissions
+nftban health fix all
+
+# 4. Reload systemd
+systemctl daemon-reload
+
+# 5. Restart services
+systemctl start nftban-core nftban-suricata
+
+# 6. Verify functionality
+nftban health check
+nftban firewall status
+```
+
+**Common restore scenarios:**
+
+**Configuration corruption:**
+```bash
+# Restore /etc/nftban/ only
+tar xzf backup.tar.gz etc/nftban/
+nftban config reload
+```
+
+**State loss:**
+```bash
+# Restore /var/lib/nftban/ only
+tar xzf backup.tar.gz var/lib/nftban/
+chown -R nftban:nftban /var/lib/nftban
+systemctl restart nftban-core
+```
+
+### Disaster Recovery Plan
+
+**Essential documentation (store securely offline):**
+
+**Access information:**
+- Console access URL and credentials
+- Root password location (encrypted)
+- SSH key backup location
+- Emergency contact information
+
+**Recovery procedures:**
+```bash
+# 1. Lockout recovery - via console
+nftban whitelist add <your-ip> "Emergency access"
+
+# 2. Service failure - restart
+systemctl restart nftban-core nftban-suricata
+
+# 3. Configuration corruption - restore from backup
+cd / && tar xzf /backup/nftban/latest.tar.gz etc/nftban/
+
+# 4. Complete system failure - rebuild and restore
+# (Full rebuild procedure documented separately)
+```
+
+**Recovery objectives:**
+- **RTO (Recovery Time Objective):** < 1 hour for critical services
+- **RPO (Recovery Point Objective):** < 24 hours (daily backups)
+- **Priority order:** SSH access → Firewall → Monitoring → Services
+
+---
+
+## Common Security Mistakes
+
+### ❌ Mistake 1: Not Whitelisting Your Own IP
+
+**Problem:** Locking yourself out after enabling strict rules.
+
+**Solution:**
+```bash
+# Always whitelist first!
+nftban whitelist add $(curl -s ifconfig.me) "My management IP"
+```
+
+### ❌ Mistake 2: Too Aggressive DDoS Settings
+
+**Problem:** Blocking legitimate users.
+
+**Solution:**
+```bash
+# Start with moderate settings in /etc/nftban/conf.d/ddos.conf
+DDOS_SSH_CONN_LIMIT="10"     # Not too restrictive
+DDOS_SYN_RATE="50/second"    # Allow legitimate traffic bursts
+```
+
+### ❌ Mistake 3: Not Monitoring Logs
+
+**Problem:** Missing security incidents.
+
+**Solution:**
+```bash
+# Set up daily reports
+vi /etc/nftban/conf.d/stats.conf
+STATS_EMAIL_ENABLED="true"
+STATS_DAILY_TIME="08:00"
+
+# Enable automated health checks
+systemctl enable --now nftban-health.timer
+```
+
+### ❌ Mistake 4: Ignoring Updates
+
+**Problem:** Running outdated, vulnerable software.
+
+**Solution:**
+```bash
+# Enable automatic security updates (RHEL/Rocky/Alma)
+dnf install dnf-automatic
+systemctl enable --now dnf-automatic.timer
+
+# Or for Debian/Ubuntu
+apt install unattended-upgrades
+dpkg-reconfigure -plow unattended-upgrades
+```
+
+### ❌ Mistake 5: Single Point of Failure
+
+**Problem:** Relying only on firewall.
+
+**Solution:**
+- Use SSH keys + 2FA
+- Regular backups (automated)
+- Monitoring and alerting
+- Update all software regularly
+- Minimize attack surface
+- Defense in depth strategy
+
+### ❌ Mistake 6: Not Testing Backups
+
+**Problem:** Backup exists but restore doesn't work.
+
+**Solution:**
+```bash
+# Test restore quarterly
+tar xzf /backup/nftban/latest.tar.gz -C /tmp/restore-test/
+# Verify all critical files present
+```
+
+---
+
+## Emergency Procedures
+
+### Lockout Recovery
+
+**Symptoms:** Cannot SSH to server after applying firewall rules.
+
+**Recovery options (in order of preference):**
+
+**1. Console access (BEST):**
+```bash
+# Log in via hosting provider's console (VNC/IPMI)
+# Whitelist your IP
+nftban whitelist add YOUR.IP.ADDRESS "Emergency access"
+
+# Verify and retest SSH
+nftban firewall status
+```
+
+**2. Emergency flush (LAST RESORT):**
+```bash
+# Via console only - leaves server unprotected!
+nft flush table inet nftban_main
+
+# Then immediately whitelist and reapply
+nftban whitelist add YOUR.IP.ADDRESS "Management IP"
+nftban firewall apply
+```
+
+**Prevention:**
+- Always whitelist management IPs before making changes
+- Keep console access credentials documented and accessible
+- Test rules in another terminal before confirming
+- Use NFTBan's built-in safety features
+
+### Under Active Attack
+
+**Signs of active attack:**
+- Flood of failed login attempts in logs
+- High CPU usage from authentication processes
+- Network saturation
+- Many IPs attempting connections
+- Suricata IDS alerts
+
+**Immediate response:**
+
+```bash
+# 1. Check current attack pattern
+journalctl -u nftban-suricata -n 100 | grep alert
+
+# 2. View current bans
+nftban list banned --recent
+
+# 3. Emergency ban entire subnet if needed
+nftban ban 192.168.1.0/24 "Emergency: Active attack"
+
+# 4. Enable geo-blocking if attack from specific countries
+nftban geoip block CN RU --service ssh --reason "Active attack"
+
+# 5. Tighten DDoS limits temporarily
+vi /etc/nftban/conf.d/ddos.conf
+# Reduce DDOS_SSH_CONN_LIMIT to 3
+nftban firewall apply
+
+# 6. Monitor in real-time
+nftban firewall stats --live
+```
+
+**Post-attack analysis:**
+```bash
+# Analyze attack patterns
+nftban stats show --detailed
+
+# Review Suricata alerts
+journalctl -u nftban-suricata --since "1 hour ago" | grep alert
+
+# Generate incident report
+nftban stats report --format html --output /tmp/attack-report.html
+
+# Document for future prevention
+```
+
+**Contact provider for DDoS mitigation if:**
+- Attack exceeds your bandwidth capacity
+- Volumetric attack (Gbps-level flooding)
+- Application-layer attacks overwhelming resources
+
+### Service Recovery
+
+**Symptoms:** NFTBan or Suricata services not working correctly.
+
+**Diagnostic steps:**
+
+```bash
+# 1. Health check - identify specific issues
+nftban health check --verbose
+
+# 2. Check service status
+systemctl status nftban-core nftban-suricata
+
+# 3. Review logs for errors
+journalctl -u nftban-core -n 100
+journalctl -u nftban-suricata -n 100
+
+# 4. Verify firewall rules loaded
+nft list table inet nftban_main
+
+# 5. Check configuration syntax
+nftban config check
+```
+
+**Recovery actions:**
+
+```bash
+# Auto-repair common issues
+nftban health fix all
+
+# Restart services
+systemctl restart nftban-core nftban-suricata
+
+# Reload firewall rules
+nftban firewall apply
+
+# If configuration corrupted, restore from backup
+tar xzf /backup/nftban/latest.tar.gz etc/nftban/
+nftban config reload
+systemctl restart nftban-core
+```
+
+---
+
+## Compliance and Auditing
+
+### Logging for Compliance
+
+**Enable comprehensive logging with auditd:**
+
+```bash
+# Install auditd (if required for compliance)
+dnf install audit      # RHEL/Rocky/Alma
+apt install auditd     # Debian/Ubuntu
+
+systemctl enable --now auditd
+```
+
+**Add NFTBan audit rules in `/etc/audit/rules.d/nftban.rules`:**
+
+```conf
+# Monitor NFTBan configuration changes
+-w /etc/nftban/ -p wa -k nftban_config
+
+# Monitor Suricata configuration
+-w /etc/suricata/ -p wa -k suricata_config
+
+# Monitor firewall changes
+-w /usr/sbin/nft -p x -k nftables_exec
+-w /usr/bin/nftban -p x -k nftban_exec
+
+# Monitor systemd service changes
+-w /etc/systemd/system/nftban-core.service -p wa -k nftban_service
+```
+
+**Load audit rules:**
+```bash
+augenrules --load
+systemctl restart auditd
+```
+
+### Audit Trail
+
+**Generate audit report:**
+
+```bash
+#!/bin/bash
+# Save as /usr/local/bin/nftban-audit-report.sh
+
+echo "=== NFTBan Security Audit Report ==="
+echo "Generated: $(date)"
+echo ""
+
+echo "=== Configuration Changes (Last 30 days) ==="
+ausearch -k nftban_config -ts recent | grep -v "type=CONFIG_CHANGE" || echo "No changes"
+
+echo ""
+echo "=== Ban Statistics ==="
+nftban list banned --stats
+
+echo ""
+echo "=== Most Banned IPs (Last 7 days) ==="
+journalctl -u nftban-core --since "7 days ago" | grep "Banned" | \
+    awk '{print $NF}' | sort | uniq -c | sort -rn | head -20
+
+echo ""
+echo "=== Suricata Alerts Summary ==="
+journalctl -u nftban-suricata --since "7 days ago" | grep alert | \
+    wc -l | xargs echo "Total alerts:"
+
+echo ""
+echo "=== Health Check Status ==="
+nftban health check
+
+echo ""
+echo "=== Feed Update Status ==="
+nftban feeds status
+```
+
+**Make executable and schedule:**
+```bash
+chmod +x /usr/local/bin/nftban-audit-report.sh
+
+# Weekly audit report
+echo "0 9 * * 1 /usr/local/bin/nftban-audit-report.sh | mail -s 'NFTBan Audit Report' compliance@example.com" | crontab -
+```
+
+### Retention Policies
+
+**Configure log retention based on compliance requirements:**
+
+**Example for PCI DSS (requires 1 year retention):**
+
+```conf
+# /etc/logrotate.d/nftban
+/var/log/nftban/*.log {
+    daily
+    rotate 365        # Keep 1 year
+    compress
+    delaycompress
+    notifempty
+    missingok
+    create 0640 nftban nftban
+    sharedscripts
+}
+```
+
+**Suricata logs (large, consider 90 days):**
+
+```conf
+# /etc/logrotate.d/suricata
+/var/log/nftban/suricata/*.log
+/var/log/nftban/suricata/eve.json {
+    daily
+    rotate 90         # Keep 90 days
+    compress
+    delaycompress
+    notifempty
+    missingok
+    create 0640 nftban nftban
+    sharedscripts
+    postrotate
+        /usr/bin/systemctl reload nftban-suricata > /dev/null 2>&1 || true
+    endscript
+}
+```
+
+---
+
+## Security Hardening Checklist
+
+Use this checklist to verify your security posture:
+
+### Initial Setup
+- [ ] Whitelist your management IP address
+- [ ] Keep console access credentials available
+- [ ] Document emergency procedures
+- [ ] Test SSH access from backup IP/location
+
+### SSH Security
+- [ ] Disable password authentication
+- [ ] Use SSH keys only (ED25519 recommended)
+- [ ] Disable root login
+- [ ] Change default SSH port (optional)
+- [ ] Enable 2FA/TOTP (recommended)
+- [ ] Set login grace timeout (30s)
+- [ ] Limit authentication attempts (MaxAuthTries 3)
+- [ ] Restrict allowed users (AllowUsers directive)
+
+### Firewall Configuration
+- [ ] Verify deny-by-default policy active
+- [ ] Minimize open ports (only what's needed)
+- [ ] Enable DDoS protection
+- [ ] Configure connection tracking (sysctl)
+- [ ] Review firewall rules regularly
+- [ ] Test firewall rules before applying
+
+### Intrusion Detection
+- [ ] Enable Suricata IDS
+- [ ] Configure Suricata rules for your services
+- [ ] Set appropriate ban thresholds
+- [ ] Test alert triggers
+- [ ] Review Suricata logs regularly
+
+### Threat Intelligence
+- [ ] Enable threat feeds
+- [ ] Configure feed update schedule (6 hours recommended)
+- [ ] Enable geo-blocking (if applicable)
+- [ ] Download GeoIP database
+- [ ] Review blocked countries quarterly
+
+### Monitoring
+- [ ] Enable automated health checks (daily)
+- [ ] Configure statistics tracking
+- [ ] Set up daily email reports
+- [ ] Review logs weekly
+- [ ] Monitor disk space (log files)
+- [ ] Check ban statistics regularly
+
+### Maintenance
+- [ ] Schedule regular system updates (weekly)
+- [ ] Configure log rotation (prevent disk fill)
+- [ ] Set up automated backups (daily)
+- [ ] Test restore procedures (quarterly)
+- [ ] Document all configuration changes
+- [ ] Review security posture weekly
+
+### Advanced
+- [ ] Implement rate limiting for services
+- [ ] Configure SYN flood protection (sysctl)
+- [ ] Set up geo-blocking policies
+- [ ] Enable audit logging (auditd) if required
+- [ ] Integrate with SIEM (optional)
+- [ ] Implement incident response procedures
+
+---
+
+## Additional Resources
+
+### Official Documentation
+- [NFTBan GitHub Repository](https://github.com/itcmsgr/nftban)
+- [NFTBan Wiki Home](Home)
+- [Security Architecture](Security-Architecture) - NFTBan's unique security model
+- [Groups and Permissions](Groups-and-Permissions) - User access control
+- [CLI Commands Reference](CLI-Commands-Reference)
+
+### NFTBan Components
+- **nftables** - Linux kernel firewall
+- **Suricata IDS** - Intrusion detection system (replaces fail2ban in v1.0)
+- **MaxMind GeoIP** - Geographic IP blocking database
+- **Threat Feeds** - Real-time malicious IP databases
+
+### Security Standards
+- [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks/)
+- [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
+- [OWASP Guidelines](https://owasp.org/)
+
+### Testing Tools
+```bash
+# Port scanning and security auditing
+nmap -sV -sC target-server
+
+# Test Suricata IDS rules
+suricata -T -c /etc/suricata/suricata.yaml
+
+# View and test firewall rules
+nft list ruleset
+
+# Check open ports and connections
+ss -tlnp
+netstat -tlnp
+```
+
+---
+
+## Need Help?
+
+**Community Support:**
+- [GitHub Issues](https://github.com/itcmsgr/nftban/issues)
+- [GitHub Discussions](https://github.com/itcmsgr/nftban/discussions)
+
+**Documentation:**
+- [Installation Guide](Installation-Prerequisites)
+- [Configuration Reference](Configuration-Reference)
+- [Security Architecture](Security-Architecture)
+
+---
+
+<p align="center">
+  <b>Stay Secure! 🛡️</b><br>
+  <sub>Remember: Security is a process, not a product.</sub>
+</p>
+
+<p align="center">
+  <sub>NFTBan v1.0+ | Copyright © 2025 NFTBan Project | Licensed under MPL-2.0</sub>
+</p>
