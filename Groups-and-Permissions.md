@@ -2,427 +2,503 @@
 
 **Complete guide to NFTBAN's group-based security model**
 
-> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. Security is foundational to the architecture, using Polkit-based privilege separation with no sudo required for service management.
+> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. Security is foundational to the architecture, using Polkit-based privilege separation with **no sudo required** for service management.
 
 ---
 
-## The Four Groups
+## Overview: The 3-Group Model
 
-NFTBAN v1.0 uses a **4-group security model** for granular access control:
+NFTBAN v1.0 uses a **3-group security model** for granular access control:
 
-| Group | Purpose | Members | Permissions |
-|-------|---------|---------|-------------|
-| **nftban** | Operators (CLI & Web GUI) | Admins, operators, GUI users | Full service management, read configs, CLI access, GUI access |
-| **nftban-auditor** | Read-only audit | Security auditors | Read logs & reports only, no modifications |
-| **nftban-panel** | Panel integration | Panel service accounts (DA, cPanel, etc.) | Limited reload-only access for hosting panels |
-| **nftban** (user) | System daemon | System user only | File ownership for `/var/lib/nftban`, `/var/log/nftban` |
+| Group | Purpose | Use Case | Service Management |
+|-------|---------|----------|-------------------|
+| **nftban** | Operators (CLI & GUI) | Admins, operators, web users | ✅ Full (via Polkit - no sudo) |
+| **nftban-auditor** | Read-only auditors | Security, compliance, forensics | ❌ None |
+| **nftban-panel** | Panel integration | Hosting panel service accounts | ⚠️ Limited (reload only) |
 
-> **IMPORTANT:** Human operators go in the `nftban` **group**. The `nftban` **system user** owns daemon files.
+**Key Innovation:** Members of the `nftban` group can manage all NFTBAN and Suricata services **WITHOUT sudo** via Polkit authorization!
 
 ---
 
-## Group 1: `nftban` (Operators - CLI & Web GUI)
+## Group 1: `nftban` (Operators - Full Access)
 
-**Purpose:** Human operators managing the firewall via CLI or Web GUI
+### Purpose
+Human operators who manage the firewall via CLI commands or Web GUI.
 
-**Members:**
+### Members Example
 ```bash
 $ getent group nftban
-nftban:x:994:admin,operator,webuser
+nftban:x:994:admin,operator,webuser,john
 ```
 
-**Who should be in this group:**
-- System administrators managing firewalls
-- Operators using CLI commands (`nftban ban`, `nftban stats`, etc.)
-- Users accessing the Web GUI
-- Anyone who needs to manage NFTBAN services
+### Who Should Be Added
+- ✅ System administrators
+- ✅ Firewall operators
+- ✅ Web GUI users
+- ✅ Anyone who needs to manage NFTBAN services
+- ❌ **NOT** panel service accounts (use `nftban-panel` instead)
 
-**How to add users:**
+### How to Add Users
 ```bash
 # Add user to nftban group
 sudo usermod -aG nftban username
 
 # Verify membership
-id username
+id username | grep nftban
 
-# User must re-login for group to take effect
-# Or use: newgrp nftban
-```
-
-**File Ownership Note:**
-```bash
-# The nftban SYSTEM USER (not group members) owns daemon files
-drwxr-x---. 5 nftban nftban /var/lib/nftban/
-drwxr-x---. 2 nftban nftban /var/log/nftban/
-drwxr-x---. 2 nftban nftban /var/cache/nftban/
+# User must re-login for changes to take effect
+# Or immediately activate: newgrp nftban
 ```
 
 ---
 
-## Group 2: `nftban-auditor` (Read-Only Auditors)
+### Permissions: What `nftban` Group Can Do
 
-**Purpose:** Human operators - CLI commands and Web GUI access
+#### 1. Service Management (NO SUDO via Polkit!)
 
-**Members:**
-```bash
-$ getent group nftban-cli
-nftban-cli:x:993:myavoulvou,admin,operator
-```
-
-**Who should be in this group:**
-- System administrators managing firewalls
-- Operators using CLI commands (`nftban ban`, `nftban stats`, etc.)
-- Users accessing the Web GUI
-- **NOT** the `nftban` system user (that's in the `nftban` daemon group)
-
-**How to add users:**
-```bash
-# Add user to nftban-cli group
-sudo usermod -aG nftban-cli username
-
-# Verify membership
-id username
-
-# User must re-login for group to take effect
-# Or use: newgrp nftban
-```
-
-**Permissions:**
-
-### File Access
-```bash
-# READ config files (via group ownership)
-/etc/nftban/*.conf              r-- (group read)
-/etc/nftban/conf.d/*.conf       r-- (group read)
-
-# READ runtime data
-/var/lib/nftban/*               r-- (group read)
-
-# READ logs
-/var/log/nftban/*               r-- (group read)
-```
-
-### Polkit Authorization
-
-Members of the `nftban-cli` group can:
+**Polkit Rule:** `/etc/polkit-1/rules.d/10-nftban-systemd.rules`
 
 ```bash
-# Manage NFTBan services (NO sudo needed!)
+# Manage ALL NFTBAN services WITHOUT sudo:
 systemctl start nftban-core.service
-systemctl stop nftban-core.service
-systemctl restart nftban-login-monitor.service
-systemctl enable nftban-suricata.service
+systemctl stop nftban-login-monitor.service
+systemctl restart nftban-core-feeds.service
+systemctl enable nftban-core-geoip.timer
+systemctl disable nftban-watchdog.service
 
-# Manage Suricata services
+# Manage Suricata IDS WITHOUT sudo:
 systemctl restart suricata.service
 systemctl enable suricata-update.timer
 
-# Run auth helper (for Web GUI)
-pkexec /usr/libexec/nftban-auth-helper
+# Reload systemd daemon
+systemctl daemon-reload
 ```
 
-### CLI Commands (No Polkit needed)
+**Allowed Units (Whitelist):**
+- nftban-core.service
+- nftban-core-feeds.service / .timer
+- nftban-core-geoip.service / .timer
+- nftban-login-monitor.service
+- nftban-health.service / .timer
+- nftban-watchdog.service / .timer
+- nftban-ui.service
+- nftban-ui-auth.service / .socket
+- nftban-metrics-exporter.service / .timer
+- nftban-suricata.service
+- suricata.service
+- suricata-update.service / .timer
+
+#### 2. CLI Commands (No Special Permissions)
+
+Read-only commands work for anyone in the `nftban` group:
 
 ```bash
-# These commands work as regular user in nftban-cli group:
+# Status & monitoring (no sudo needed)
 nftban status
+nftban health summary
 nftban stats
 nftban list
 nftban search 1.2.3.4
-nftban firewall check 1.2.3.4
-nftban firewall stats
 nftban feeds list
-nftban feeds status
-nftban ddos status
 nftban geoban list
-nftban health check
-nftban fhs status
-nftban report generate
-nftban whitelist list
-nftban login status
+nftban ddos status
 nftban portscan status
+nftban login status
 ```
 
-### Commands Requiring Root
+#### 3. Commands Requiring Root
+
+Write operations still need sudo:
 
 ```bash
-# These require sudo (write operations):
+# Ban/unban operations
 sudo nftban ban 1.2.3.4
 sudo nftban unban 1.2.3.4
-sudo nftban whitelist add 10.0.0.1
-sudo nftban feeds enable FIREHOL_LEVEL1
-sudo nftban feeds update
-sudo nftban ddos enable
+
+# Configuration changes
+sudo nftban feeds enable
 sudo nftban geoban block CN
-sudo nftban health fix all
+sudo nftban ddos enable
+sudo nftban whitelist add 10.0.0.1
+
+# Firewall operations
 sudo nftban firewall reload
-sudo nftban wizard
+sudo nftban sync
 ```
 
-### Web GUI Access
+#### 4. Web GUI Access
 
 **URL:** `https://SERVER:3940`
+**Authentication:** PAM (system users)
 
-**Authentication:** PAM (system users in `nftban-cli` group)
+Members of the `nftban` group can:
+- ✅ Login to Web GUI (PAM authentication)
+- ✅ View dashboard and statistics
+- ✅ Ban/unban IPs (executes via nftban-core)
+- ✅ Manage whitelist
+- ✅ Configure modules
+- ✅ View logs
+- ✅ Generate reports
 
-> **⚠️ SECURITY: Root login is BLOCKED by design.** The authentication daemon explicitly rejects root login attempts. This is a security hardening measure - use a regular user account in the `nftban-cli` group instead.
-
-Users in the `nftban-cli` group can:
-- View dashboard (statistics, graphs)
-- Ban/unban IPs
-- Manage whitelist
-- Configure modules (feeds, ddos, geoban)
-- View logs
-- Generate reports
-- Configure settings
+**Security Note:** Root login is **BLOCKED** by design. GUI authentication daemon explicitly rejects root attempts.
 
 ---
 
-## Group 3: `nftban-auditors` (Read-Only)
+## Group 2: `nftban-auditor` (Read-Only Access)
 
-**Purpose:** Security auditors with read-only access
+### Purpose
+Security auditors and compliance officers with **read-only** access.
 
-**Members:**
+### Members Example
 ```bash
-$ getent group nftban-auditors
-nftban-auditors:x:113:auditor,compliance
+$ getent group nftban-auditor
+nftban-auditor:x:993:auditor,compliance,security-team
 ```
 
-**How to add users:**
+### Who Should Be Added
+- ✅ Security auditors
+- ✅ Compliance officers
+- ✅ Forensic analysts
+- ✅ Anyone needing read-only audit access
+
+### How to Add Users
 ```bash
-# Add user to auditors group
-sudo usermod -aG nftban-auditors username
+# Add user to nftban-auditor group
+sudo usermod -aG nftban-auditor username
 
 # Verify
-id username
+id username | grep auditor
 ```
 
-**Permissions:**
+---
 
-### File Access (Read-Only)
+### Permissions: What `nftban-auditor` Group Can Do
+
+#### File Access (Read-Only)
+
+**Polkit Rule:** `/etc/polkit-1/rules.d/20-nftban-auditor.rules`
 
 ```bash
 # READ all logs
-/var/log/nftban/*                   r-- (group read via ACLs)
+/var/log/nftban/*.log           (read-only)
 
 # READ runtime data
-/var/lib/nftban/*                   r-- (group read)
+/var/lib/nftban/*                (read-only)
 
 # READ config files
-/etc/nftban/*.conf                  r-- (group read)
+/etc/nftban/*.conf               (read-only)
 
-# WRITE to auditor reports directory only
-/var/lib/nftban/reports/auditors    rw- (group write)
+# WRITE to auditor reports only
+/var/lib/nftban/reports/auditors (write allowed)
 ```
 
-### Polkit Authorization (Read-Only Helpers)
+#### Allowed Actions
 
-**File:** `/etc/polkit-1/rules.d/50-nftban-v030.rules`
+```bash
+# Query service status (read-only)
+systemctl status nftban-core.service
+systemctl is-active nftban-*.service
+systemctl is-enabled nftban-*.timer
 
-```javascript
-polkit.addRule(function (action, subject) {
-  if (action.id !== "org.freedesktop.policykit.exec") return;
+# View firewall state (no modifications)
+nftban status
+nftban list
+nftban search IP
 
-  var prog = action.lookup("program");
-  var allowedPrograms = [
-    "/usr/libexec/nftban/nftban-procnet",   // Read /proc/net
-    "/usr/libexec/nftban/nftban-pkgs",      // Read package info
-    "/usr/libexec/nftban/nftban-verify",    // Verify checksums
-    "/usr/libexec/nftban/nftban-firewall"   // Read firewall state
-  ];
-
-  if (allowedPrograms.indexOf(prog) !== -1 && subject.isInGroup("nftban-auditors")) {
-    return polkit.Result.YES;
-  }
-});
+# Generate audit reports
+# (writes to /var/lib/nftban/reports/auditors only)
 ```
 
-**What auditors CANNOT do:**
-- Ban/unban IPs
-- Modify whitelist
-- Change configuration
-- Enable/disable modules
-- Restart services
-- Access Web GUI
-- Write to system directories
+#### What Auditors CANNOT Do
 
-**Audit Use Cases:**
-- Security compliance reporting
-- Forensic analysis
-- Performance auditing
-- Configuration review
-- Log analysis
+- ❌ Ban/unban IPs
+- ❌ Modify configurations
+- ❌ Start/stop/restart services
+- ❌ Enable/disable modules
+- ❌ Access Web GUI
+- ❌ Modify whitelist/blacklist
+- ❌ Execute any write operations
+
+---
+
+## Group 3: `nftban-panel` (Panel Integration)
+
+### Purpose
+Hosting control panel service accounts (DirectAdmin, cPanel, etc.) with **limited reload-only** access.
+
+### Members Example
+```bash
+$ getent group nftban-panel
+nftban-panel:x:992:nftban-da,nftban-cp,nftban-pl
+```
+
+### Who Should Be Added
+- ✅ **nftban-da** - DirectAdmin integration service account
+- ✅ **nftban-cp** - cPanel/WHM integration service account
+- ✅ **nftban-pl** - Plesk integration service account
+- ✅ **nftban-wm** - Webmin integration service account
+- ❌ **NOT** human users (use `nftban` group instead)
+
+### How Panel Integration Works
+
+**Architecture:**
+```
+Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
+```
+
+**Security Layers:**
+1. Unix group membership (`nftban-panel`)
+2. Polkit authorization (30-nftban-panel.rules)
+3. nftban-panelctl wrapper (enforces command registry RBAC)
+
+---
+
+### Permissions: What `nftban-panel` Group Can Do
+
+**Polkit Rule:** `/etc/polkit-1/rules.d/30-nftban-panel.rules`
+
+#### Allowed Operations (Very Limited!)
+
+```bash
+# Query service status
+systemctl status nftban-core.service
+systemctl is-active nftban-*.service
+
+# RELOAD ONLY (NO start/stop/restart)
+systemctl reload nftban-core.service
+systemctl reload nftban-core-feeds.service
+```
+
+#### What Panel Accounts CANNOT Do
+
+- ❌ Start/stop/restart services (only reload)
+- ❌ Enable/disable services
+- ❌ Modify firewall rules directly
+- ❌ Ban/unban IPs directly
+- ❌ Use pkexec for arbitrary commands
+- ❌ Access Web GUI
+- ❌ Manage non-NFTBAN services
+
+**Why Reload-Only?**
+- Reload: Graceful config refresh (safe, no downtime)
+- Restart: Could disrupt firewall (panels shouldn't do this)
+- Stop: Could disable firewall entirely (dangerous)
 
 ---
 
 ## Complete Permission Matrix
 
-| Action | nftban group | nftban-auditors |
-|--------|-------------|-----------------|
-| **Read configs** | Yes | Yes |
-| **Read logs** | Yes | Yes |
-| **Read reports** | Yes | Yes |
-| **Manage services (systemctl)** | Yes (Polkit) | No |
-| **Ban/Unban IPs** | Yes (sudo) | No |
-| **Access Web GUI** | Yes | No |
-| **Run auth helper** | Yes | No |
-| **Run read-only helpers** | No | Yes |
-| **Write audit reports** | No | Yes |
-| **Modify config** | Yes (sudo) | No |
-| **Restart services** | Yes (Polkit) | No |
+| Action | nftban | nftban-auditor | nftban-panel |
+|--------|--------|----------------|--------------|
+| **Service Management** |
+| Start/stop/restart services | ✅ Yes (Polkit) | ❌ No | ❌ No |
+| Reload services | ✅ Yes (Polkit) | ❌ No | ✅ Yes (limited list) |
+| Enable/disable services | ✅ Yes (Polkit) | ❌ No | ❌ No |
+| Query service status | ✅ Yes | ✅ Yes | ✅ Yes |
+| **Firewall Operations** |
+| Ban/unban IPs | ✅ Yes (sudo) | ❌ No | ❌ No |
+| Modify whitelist | ✅ Yes (sudo) | ❌ No | ❌ No |
+| Reload firewall | ✅ Yes (sudo) | ❌ No | ❌ No |
+| Query firewall state | ✅ Yes | ✅ Yes | ✅ Yes |
+| **File Access** |
+| Read configs | ✅ Yes | ✅ Yes | ❌ No |
+| Read logs | ✅ Yes | ✅ Yes | ❌ No |
+| Write configs | ✅ Yes (sudo) | ❌ No | ❌ No |
+| Write audit reports | ❌ No | ✅ Yes (auditors dir) | ❌ No |
+| **GUI & Tools** |
+| Access Web GUI | ✅ Yes (PAM) | ❌ No | ❌ No |
+| Use nftban CLI | ✅ Yes | ✅ Yes (read-only) | ❌ No |
+| Use panelctl wrapper | ❌ No | ❌ No | ✅ Yes |
 
 ---
 
-## Setup Examples
+## Polkit Rules Summary
 
-### Example 1: Full Admin (CLI + GUI + Service Management)
+NFTBAN uses 3 Polkit rules for granular access control:
+
+| File | Priority | Group | Purpose |
+|------|----------|-------|---------|
+| `10-nftban-systemd.rules` | 10 | `nftban` | Full service management (start/stop/restart/reload) |
+| `20-nftban-auditor.rules` | 20 | `nftban-auditor` | Read-only service queries |
+| `30-nftban-panel.rules` | 30 | `nftban-panel` | Reload-only for panel integration |
+
+**Rule Processing:** Polkit evaluates rules in priority order (10 → 20 → 30).
+
+---
+
+## Common Setup Examples
+
+### Example 1: Full Administrator
 
 ```bash
-# Add to nftban group
-sudo usermod -aG nftban admin
+# Add admin to nftban group
+sudo usermod -aG nftban alice
 
-# Verify
-id admin
-# Output: groups=...,nftban,...
-
-# Admin can now:
+# Alice can now:
 # - Use all CLI commands
+# - Manage services (systemctl) without sudo
 # - Access web GUI at https://SERVER:3940
-# - Manage services via systemctl
 # - Ban/unban IPs (with sudo)
 ```
 
-### Example 2: Web UI Only User
+### Example 2: Web GUI Only User
 
 ```bash
-# Add to nftban group (same group for all operators)
-sudo usermod -aG nftban webuser
+# Add user to nftban group
+sudo usermod -aG nftban bob
 
-# User can:
-# - Access web GUI at https://SERVER:3940
-# - Use CLI commands for status/monitoring
-# - NOT use sudo commands (unless granted separately)
+# Bob can:
+# - Login to web GUI
+# - View all statistics
+# - Use read-only CLI commands
+# - Manage services via systemctl
+# - Ban/unban via GUI (executes with elevated privileges)
 ```
 
-### Example 3: Read-Only CLI User
+### Example 3: Read-Only Auditor
 
 ```bash
-# Add to nftban group
-sudo usermod -aG nftban operator
-
-# Operator can (without sudo):
-nftban status           # Works
-nftban stats            # Works
-nftban list             # Works
-nftban search 1.2.3.4   # Works
-
-# Operator CANNOT (requires sudo):
-nftban ban 1.2.3.4      # Need sudo
-nftban feeds update     # Need sudo
-
-# Grant specific sudo if needed:
-# In /etc/sudoers.d/nftban:
-# operator ALL=(root) NOPASSWD: /usr/sbin/nftban ban *, /usr/sbin/nftban unban *
-```
-
-### Example 4: Security Auditor
-
-```bash
-# Add to auditors group only
-sudo usermod -aG nftban-auditors auditor
+# Add to nftban-auditor group ONLY
+sudo usermod -aG nftban-auditor auditor
 
 # Auditor can:
 # - Read all logs
-# - Execute read-only helpers
-# - Write to /var/lib/nftban/reports/auditors
-# - Generate audit reports
+# - View firewall status
+# - Generate compliance reports
+# - Query service status
 
-# Generate custom audit
-sudo -u auditor bash
-cd /var/lib/nftban/reports/auditors
-pkexec /usr/libexec/nftban/nftban-verify > audit_$(date +%Y%m%d).txt
+# Auditor CANNOT:
+# - Modify anything
+# - Restart services
+# - Access web GUI
 ```
 
----
+### Example 4: DirectAdmin Panel Integration
 
-## Polkit Rules Overview
-
-NFTBan uses multiple Polkit rules for granular access:
-
-| File | Priority | Purpose |
-|------|----------|---------|
-| `10-nftban-core.rules` | 10 | Core service management (nftban-core, timers) |
-| `20-nftban-suricata.rules` | 20 | Native Suricata service management |
-| `50-nftban-auth.rules` | 50 | Auth helper for Web GUI |
-| `50-nftban-v030.rules` | 50 | Read-only helpers for auditors |
-| `60-nftban-services.rules` | 60 | All nftban-* services by prefix |
-
----
-
-## Security Notes
-
-### Why 3 Groups?
-
-**NFTBan v1.0 uses a clean 3-group model:**
 ```bash
-nftban          # Daemon only (file ownership, NO human users)
-nftban-cli      # CLI and Web GUI operators
-nftban-auditors # Read-only auditing
+# Create service account for DirectAdmin
+sudo useradd -r -s /sbin/nologin nftban-da
+sudo usermod -aG nftban-panel nftban-da
+
+# DirectAdmin integration can:
+# - Reload nftban services (limited list)
+# - Query service status
+# - Call nftban-panelctl wrapper
+
+# DirectAdmin CANNOT:
+# - Start/stop services
+# - Modify firewall directly
+# - Use pkexec for arbitrary commands
 ```
 
-**Rationale:**
-- **Separation:** Daemon group (`nftban`) is separate from human users (`nftban-cli`)
-- **Unified access:** CLI and Web GUI users need identical permissions - single group
-- **Security:** No human users in daemon group prevents accidental privilege escalation
-- **Compliance:** Auditors remain separate for regulatory requirements
-- **Retired:** Old `nftban-web` group merged into `nftban-cli` (unified operator access)
+---
 
-### Attack Scenarios
+## Security Best Practices
 
-**Scenario 1: Compromised nftban-cli user**
-- Can read configs (640 root:nftban, group read via supplementary access)
-- Can view logs (monitoring data only)
-- Can restart services (limited to nftban-*)
-- Can access Web GUI (if credentials known)
-- **Cannot** modify code (owned by root)
-- **Cannot** modify configs (owned by root, read-only)
-- **Cannot** manage other services (sshd, httpd, etc.)
-- **Cannot** write to daemon data directories (owned by nftban:nftban)
+### 1. Minimal Group Membership
+```bash
+# ❌ DON'T: Add everyone to nftban
+# ✅ DO: Only add users who actually manage the firewall
+```
 
-**Scenario 2: Compromised nftban-auditors user**
-- Can read logs and reports
-- Can execute read-only helpers
-- **Cannot** modify anything
-- **Cannot** ban/unban IPs
-- **Cannot** access GUI
-- **Cannot** restart services
+### 2. Use Correct Groups
+```bash
+# ❌ DON'T: Add auditors to nftban group
+# ✅ DO: Use nftban-auditor for read-only access
+```
+
+### 3. Panel Accounts Only in nftban-panel
+```bash
+# ❌ DON'T: Add nftban-da to nftban group
+# ✅ DO: Keep panel accounts in nftban-panel only
+```
+
+### 4. Review Group Membership Regularly
+```bash
+# Check who's in each group
+getent group nftban
+getent group nftban-auditor
+getent group nftban-panel
+
+# Audit group membership quarterly
+```
+
+---
+
+## Troubleshooting
+
+### User Can't Manage Services
+
+**Symptom:**
+```bash
+$ systemctl restart nftban-core.service
+==== AUTHENTICATION COMPLETE ===
+Failed to restart nftban-core.service: Access denied
+```
+
+**Solution:**
+```bash
+# 1. Check group membership
+id username | grep nftban
+
+# 2. If not in group, add them
+sudo usermod -aG nftban username
+
+# 3. User must re-login or run:
+newgrp nftban
+
+# 4. Verify Polkit rule exists
+ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules
+```
+
+### GUI Login Fails
+
+**Symptom:** User can't login to Web GUI
+
+**Solution:**
+```bash
+# 1. Verify user is in nftban group
+id username | grep nftban
+
+# 2. Check PAM authentication
+pamtest nftban-ui username
+
+# 3. Check GUI service is running
+systemctl status nftban-ui.service
+systemctl status nftban-ui-auth.service
+```
 
 ---
 
 ## Migration from Previous Versions
 
-If upgrading from NFTBan v0.x with the old 4-group model:
+### From v0.x (4-Group Model)
+
+If upgrading from old 4-group model (nftban, nftban-cli, nftban-web, nftban-auditors):
 
 ```bash
-# Users in old nftban-web group should join nftban-cli:
-if getent group nftban-web >/dev/null 2>&1; then
-    for user in $(getent group nftban-web | cut -d: -f4 | tr ',' ' '); do
-        sudo usermod -aG nftban-cli "$user"
-    done
-    # Delete retired nftban-web group after migration
-    sudo groupdel nftban-web
-fi
-
-# Remove human users from nftban daemon group (if any)
-# The nftban group should be empty (daemon only)
-for user in $(getent group nftban | cut -d: -f4 | tr ',' ' '); do
-    if [[ "$user" != "nftban" ]]; then
-        echo "Removing $user from nftban daemon group..."
-        sudo gpasswd -d "$user" nftban
-        # Add to nftban-cli instead
-        sudo usermod -aG nftban-cli "$user"
+# Migrate nftban-cli and nftban-web users to nftban group
+for old_group in nftban-cli nftban-web; do
+    if getent group $old_group >/dev/null 2>&1; then
+        for user in $(getent group $old_group | cut -d: -f4 | tr ',' ' '); do
+            echo "Migrating $user from $old_group to nftban"
+            sudo usermod -aG nftban "$user"
+        done
     fi
 done
+
+# Migrate nftban-auditors to nftban-auditor (singular)
+if getent group nftban-auditors >/dev/null 2>&1; then
+    for user in $(getent group nftban-auditors | cut -d: -f4 | tr ',' ' '); do
+        echo "Migrating $user from nftban-auditors to nftban-auditor"
+        sudo usermod -aG nftban-auditor "$user"
+    done
+fi
+
+# Clean up old groups (optional, after verification)
+# sudo groupdel nftban-cli
+# sudo groupdel nftban-web
+# sudo groupdel nftban-auditors
 ```
 
 ---
@@ -430,16 +506,18 @@ done
 ## Additional Resources
 
 - **Security Architecture:** [Security-Architecture](Security-Architecture)
+- **Polkit Rules:** `/etc/polkit-1/rules.d/`
 - **CLI Commands:** [CLI-Commands-Reference](CLI-Commands-Reference)
-- **FHS Auto-Heal:** See Security Architecture wiki
+- **Panel Integration:** [Panel-Integration](Panel-Integration)
 
 ---
 
-**Summary:**
+**Summary: Simple, Secure, Powerful**
 
-| Group | Purpose |
-|-------|---------|
-| **nftban** | All operators - CLI, Web UI, service management |
-| **nftban-auditors** | Read-only audit access |
+| Group | Purpose | Permissions |
+|-------|---------|-------------|
+| **nftban** | Operators (CLI + GUI) | Full service management via Polkit (no sudo needed!) |
+| **nftban-auditor** | Read-only auditors | View only, no modifications |
+| **nftban-panel** | Panel integration | Reload-only, limited scope |
 
-**Simple, secure, and easy to manage!**
+The `nftban` group provides **full firewall management** without requiring sudo for service operations. This is the power of Polkit-based privilege separation in NFTBAN v1.0!
