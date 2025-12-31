@@ -371,8 +371,8 @@ If nftban is already installed and a conflicting firewall is later detected:
 
 ## Related Issues
 
-- **v0.32.25 Issue:** Fail2ban package conflict (fail2ban requires firewalld, but nftban conflicts with firewalld)
-- **Solution:** Use `fail2ban-server` package instead of `fail2ban` metapackage
+- **v0.32.25 Issue:** fail2ban package conflict (resolved in v1.0 with built-in Login Monitor)
+- **Solution (v1.0+):** No longer needed - NFTBAN has built-in login monitoring
 - **CVE-2025-NFTBAN-001:** inet filter table bypass (separate check, also in postinst)
 
 ---

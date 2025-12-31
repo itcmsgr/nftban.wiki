@@ -669,7 +669,7 @@ curl -o /tmp/nftban-dashboard.json \
 - Feed health status
 
 **Detailed Statistics:**
-- Blocks by type (feed, geoban, fail2ban)
+- Blocks by type (feed, geoban, login monitor)
 - Top blocked countries
 - Feed performance
 - Exporter duration

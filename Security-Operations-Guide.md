@@ -1212,7 +1212,7 @@ Use this checklist to verify your security posture:
 
 ### NFTBan Components
 - **nftables** - Linux kernel firewall
-- **Suricata IDS** - Intrusion detection system (replaces fail2ban in v1.0)
+- **Suricata IDS** - Intrusion detection system (optional deep packet inspection)
 - **MaxMind GeoIP** - Geographic IP blocking database
 - **Threat Feeds** - Real-time malicious IP databases
 

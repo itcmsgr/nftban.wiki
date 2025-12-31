@@ -228,7 +228,7 @@ Description: NFTBan - Modern Firewall Management System
 
 | Package | v0.32.25 | v1.0.0 | Reason |
 |---------|----------|--------|--------|
-| **fail2ban-server** | Required | ❌ Removed | Migrated to Suricata IDS |
+| **fail2ban-server** | Required | ❌ Removed | Replaced with built-in Login Monitor |
 | **newt** | Required | ❌ Removed | TUI removed, CLI improved |
 
 ---

@@ -599,7 +599,7 @@ esac
 # ✅ CORRECT - Protects user configs
 %config(noreplace) %attr(0640,root,nftban) /etc/nftban/conf.d/feeds.conf
 %config(noreplace) %attr(0640,root,nftban) /etc/nftban/conf.d/geoip.conf
-%config(noreplace) %attr(0640,root,nftban) /etc/fail2ban/jail.d/nftban-sshd.conf
+%config(noreplace) %attr(0640,root,nftban) /etc/nftban/conf.d/login/main.conf
 
 # ✅ CORRECT - Date format escaping in RPM (double %%)
 BACKUP_DIR="/var/lib/nftban/backup-$(date +%%Y%%m%%d-%%H%%M%%S)"
@@ -614,8 +614,8 @@ Create `packaging/deb/conffiles`:
 /etc/nftban/nftban.conf
 /etc/nftban/conf.d/feeds.conf
 /etc/nftban/conf.d/geoip.conf
-/etc/fail2ban/jail.d/nftban-sshd.conf
-/etc/fail2ban/action.d/nftban.conf
+/etc/nftban/conf.d/login/main.conf
+/etc/nftban/conf.d/ddos/main.conf
 ```
 
 ### Configuration File Rules

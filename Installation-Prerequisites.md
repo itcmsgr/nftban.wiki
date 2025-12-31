@@ -785,12 +785,12 @@ nft list tables
 | ipset | ✅ | ✅ | IP sets |
 | git | ✅ | ✅ | Updates |
 | polkit | ✅ | ✅ | Authorization |
-| fail2ban-server | ✅ | ❌ | Removed (v1.0 → Suricata) |
+| fail2ban-server | ✅ | ❌ | Removed (v1.0 → Built-in Login Monitor) |
 | newt | ✅ | ❌ | Removed (CLI improved) |
 | logrotate | ✅ Recommends | ✅ Recommends | Log rotation |
 
 **Key Changes:**
-- ❌ **Removed:** fail2ban-server (migrated to Suricata IDS)
+- ❌ **Removed:** fail2ban-server (replaced with built-in Login Monitor)
 - ❌ **Removed:** newt (TUI removed, improved CLI)
 - ✅ **Repository Setup:** Now automated in RPM %post
 

@@ -23,56 +23,67 @@ Use this guide to select the right installation mode for your infrastructure.
 
 ---
 
-## 📊 Comparison Table
+## 📊 Installation Modes Explained
+
+**IMPORTANT:** Both modes give you access to ALL features. The difference is what's **installed by default** and **enabled automatically**.
 
 | Feature | Mode 1: CLI-Only | Mode 2: GUI + Prometheus |
 |---------|------------------|--------------------------|
-| **NFTables Firewall** | ✅ Yes | ✅ Yes |
-| **nftban-core Binary** | ✅ Yes (ban, unban, geoip, feeds) | ✅ Yes |
-| **Login Monitoring** | ✅ Yes | ✅ Yes |
-| **Login Alerts** | ✅ Yes (email) | ✅ Yes (email) |
-| **Threat Feeds** | ✅ Yes | ✅ Yes |
-| **Portscan Detection** | ✅ Yes | ✅ Yes |
-| **DDoS Protection** | ✅ Yes | ✅ Yes |
-| **Geographic Blocking** | ✅ Yes | ✅ Yes |
-| **Web GUI** | ❌ No | ✅ Yes (nftban-ui) |
-| **Prometheus Metrics** | ❌ No | ✅ Yes |
-| **Grafana Dashboards** | ❌ No | ✅ Yes |
-| **Suricata IDS** | ❌ No | ✅ Yes |
-| **RAM Usage** | ~50MB | ~200MB |
-| **CPU Usage** | Minimal | Moderate |
-| **Disk Space** | ~100MB | ~500MB |
+| **NFTables Firewall** | ✅ Installed | ✅ Installed |
+| **nftban-core Binary** | ✅ Installed | ✅ Installed |
+| **CLI Commands (44)** | ✅ All available | ✅ All available |
+| **Login Monitoring** | 🔧 Available (enable when needed) | ✅ Auto-enabled |
+| **Threat Feeds** | 🔧 Available (enable when needed) | ✅ Auto-enabled |
+| **Portscan Detection** | 🔧 Available (enable when needed) | ✅ Auto-enabled |
+| **DDoS Protection** | 🔧 Available (enable when needed) | ✅ Auto-enabled |
+| **Geographic Blocking** | 🔧 Available (enable when needed) | ✅ Auto-enabled |
+| **Suricata IDS** | 🔧 Install separately if needed | ✅ Installed & configured |
+| **Web GUI (nftban-ui)** | 🔧 Install separately if needed | ✅ Installed & enabled |
+| **Prometheus Metrics** | 🔧 Install separately if needed | ✅ Installed & enabled |
+| **Grafana Dashboards** | 🔧 Install separately if needed | ✅ Pre-configured |
+| **Default RAM Usage** | ~50MB | ~200MB |
+| **Default CPU Usage** | Minimal | Moderate |
+| **Default Disk Space** | ~100MB | ~500MB |
+
+**Legend:**
+- ✅ = Installed and auto-enabled by default
+- 🔧 = Available via CLI commands (install/enable when you need it)
 
 ---
 
-## 🖥️ Mode 1: CLI-Only (Low Resources)
+## 🖥️ Mode 1: CLI-Only
 
 **Choose this if:**
 - ✅ You have limited resources (1GB RAM or less)
-- ✅ You want minimal resource usage
+- ✅ You want minimal initial footprint
 - ✅ You prefer command-line management
-- ✅ You don't need monitoring dashboards
+- ✅ You want to enable features only when needed
 - ✅ You're running a small website or service
-- ✅ You want maximum performance with minimal overhead
+- ✅ You want maximum control over what's installed
 
-**What you get:**
-- **nftban-core** binary (ban, unban, geoip, feeds operations)
-- NFTables firewall with all protection features
-- Login monitoring module (detects failed logins, brute force)
-- Login alerts via email
-- Threat feed blocking
-- Portscan detection and banning
-- DDoS protection rules
-- Geographic blocking (GeoBan)
-- Complete CLI commands (`nftban` command)
-- JSON export capability
+**What's installed by default:**
+- **nftban-core** binary (Go-based: ban, unban, geoip, feeds)
+- NFTables firewall base configuration
+- Complete CLI (44 commands)
+- Configuration management tools
+- Health check and diagnostics
 
-**What you DON'T get:**
-- No web interface (nftban-ui)
-- No Prometheus metrics
-- No Grafana dashboards
-- No Suricata IDS integration
-- No advanced statistics UI
+**What you can enable when needed:**
+```bash
+# Enable individual features as you need them:
+nftban login enable          # Login monitoring
+nftban feeds enable          # Threat intelligence feeds
+nftban portscan enable       # Port scan detection
+nftban ddos enable           # DDoS protection
+nftban geoban block CN RU    # Geographic blocking
+
+# Install optional components when you're ready:
+nftban suricata install      # Deep packet inspection
+nftban gui enable            # Web interface
+nftban metrics enable        # Prometheus metrics
+```
+
+**Key advantage:** Start minimal, grow as needed. No resource waste on unused features.
 
 **Typical Use Cases:**
 - Personal VPS hosting
@@ -87,38 +98,46 @@ Use this guide to select the right installation mode for your infrastructure.
 
 **Choose this if:**
 - ✅ You have adequate resources (2GB+ RAM)
-- ✅ You want a web interface for management
-- ✅ You need monitoring and metrics
+- ✅ You want everything enabled from day one
+- ✅ You need monitoring and metrics out-of-the-box
 - ✅ You use Prometheus/Grafana infrastructure
-- ✅ You manage multiple servers centrally
-- ✅ You want optimized Go-based services
-- ✅ You need advanced reporting and statistics
+- ✅ You manage production servers
+- ✅ You prefer web interface over CLI
+- ✅ You need immediate visibility and reporting
 
-**What you get (everything from Mode 1 PLUS):**
-- **Web GUI** (nftban-ui binary - Go HTTP server on port 3940)
-  - Visual dashboard
-  - Real-time statistics
-  - Configuration management
-  - Log viewer
-  - Block/unblock interface
+**What's installed AND auto-enabled:**
+
+**Core (same as Mode 1):**
+- NFTables firewall + nftban-core binary
+- Complete CLI (44 commands)
+- All protection modules available
+
+**Additional components (pre-installed & configured):**
+- **Web GUI** (nftban-ui - port 3940)
+  - Visual dashboard with real-time stats
+  - Configuration management interface
+  - Log viewer and search
+  - Block/unblock operations
   - REST API for automation
+  - Multi-user PAM authentication
 
 - **Prometheus Metrics** (port 9090)
-  - 50+ metrics exposed
-  - Block counts, set sizes
-  - Module status monitoring
-  - Performance metrics
-  - Feed health tracking
+  - 50+ firewall metrics
+  - Block counts and set sizes
+  - Module health monitoring
+  - Performance tracking
+  - Feed status indicators
 
-- **Suricata IDS Integration**
-  - Deep packet inspection
+- **Suricata IDS** (deep packet inspection)
   - Advanced threat detection
+  - Protocol analysis
   - IDS-based scoring and banning
+  - Weekly rule updates
 
-- **Grafana Support**
-  - Pre-built dashboards
-  - Alert rules
-  - Historical data visualization
+- **Monitoring Stack Ready**
+  - Pre-built Grafana dashboards
+  - Alert rule templates
+  - Historical data retention
 
 **Typical Use Cases:**
 - Production web servers
@@ -154,27 +173,34 @@ Do you have 2GB+ RAM?
 
 ## 🔄 Can I Switch Modes Later?
 
-**Yes!** You can upgrade or downgrade at any time.
+**Yes! Modes are just installation presets. You can add/remove components anytime.**
 
-### Upgrade from Mode 1 → Mode 2
+### Add Components to Mode 1 (Upgrade)
 ```bash
-# Your existing firewall rules remain intact
-# Simply install the additional components:
-curl -sSL https://install.nftban.com/upgrade-to-gui | bash
+# Add any component when you need it:
+nftban gui enable              # Install web interface
+nftban suricata install        # Install Suricata IDS
+nftban metrics enable          # Enable Prometheus
+
+# Or enable protection modules:
+nftban login enable            # Login monitoring
+nftban feeds enable            # Threat feeds
+nftban portscan enable         # Port scan detection
 ```
 
-### Downgrade from Mode 2 → Mode 1
+### Remove Components from Mode 2 (Downgrade)
 ```bash
-# Disable GUI and Suricata
-nftban gui disable
+# Disable any component to save resources:
+nftban gui disable             # Remove web interface
+nftban suricata disable        # Disable Suricata IDS
+nftban metrics disable         # Disable metrics
 
-# This will:
-# - Stop nftban-ui service
-# - Disable Suricata IDS
-# - Disable Prometheus metrics
-# - Keep nftban-core (still needed for CLI operations)
-# - Your firewall continues working normally
+# Or disable protection modules:
+nftban login disable           # Turn off login monitoring
+nftban feeds disable           # Stop threat feeds
 ```
+
+**Important:** The core firewall (nftban-core + nftables) always remains active. You're just adding/removing features on top.
 
 ---
 
@@ -204,7 +230,7 @@ Processes:   12-15
 
 Both modes provide the **same security features**:
 - ✅ NFTables firewall protection
-- ✅ Fail2ban integration
+- ✅ Login monitoring (built-in detection module)
 - ✅ Threat feed blocking
 - ✅ DDoS protection
 - ✅ Portscan detection

@@ -29,7 +29,7 @@ Moving beyond legacy iptables-based scripts, NFTBAN provides a resilient, self-h
 
 NFTBan supports two deployment modes depending on your server resources:
 
-### 🖥️ Mode 1: CLI-Only (Low-End Servers)
+### 🖥️ Mode 1: CLI-Only
 **For:** VPS, small servers, minimal resource usage
 
 **Includes:**
