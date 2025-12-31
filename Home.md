@@ -6,9 +6,13 @@
 
 ---
 
-## 🎯 What is NFTBan?
+## 🎯 What is NFTBAN?
 
-NFTBan is a comprehensive Linux firewall management tool that simplifies nftables configuration and provides intelligent protection against network threats. It features:
+**NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. The name stands for **NFTables BAN actions**, emphasizing the system's foundation on native nftables technology for high-performance, kernel-level packet filtering.
+
+Moving beyond legacy iptables-based scripts, NFTBAN provides a resilient, self-healing network defense layer by combining the raw power of nftables with advanced privilege separation and real-time threat intelligence.
+
+### Key Features:
 
 - **Native nftables integration** - Direct kernel-level firewall control
 - **Intelligent log monitoring** - Built-in module for detecting login anomalies and suspicious patterns
