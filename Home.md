@@ -48,7 +48,7 @@ NFTBan supports two deployment modes depending on your server resources:
 
 **Resources:** ~50MB RAM, minimal CPU
 
-👉 **[Installation Guide: CLI-Only Mode](Mode-1-CLI-Only-Installation)**
+👉 **[Installation Guide: CLI-Only Mode](Installation-Guide#mode-1-cli-only-installation)**
 
 ---
 
@@ -66,24 +66,20 @@ NFTBan supports two deployment modes depending on your server resources:
 
 **Resources:** ~200MB RAM, moderate CPU
 
-👉 **[Installation Guide: GUI + Prometheus Mode](Mode-2-GUI-Prometheus-Installation)**
+👉 **[Installation Guide: GUI + Prometheus Mode](Installation-Guide#mode-2-gui--prometheus-installation)**
 
 ---
 
 ## 📚 Documentation Index
 
 ### 🚀 Getting Started
-- **[Mode 1: CLI-Only Installation](Mode-1-CLI-Only-Installation)** - Lightweight setup
-- **[Mode 2: GUI + Prometheus Installation](Mode-2-GUI-Prometheus-Installation)** - Full setup
-- **[Choosing Your Mode](Choosing-Installation-Mode)** - Which one is right for you?
+- **[Complete Installation Guide](Installation-Guide)** - All-in-one guide (prerequisites, modes, setup)
 - **[Firewall Conflict Detection](Firewall-Conflict-Detection)** - Prerequisites and firewall migration
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
-- **[Installation Prerequisites](Installation-Prerequisites)** - System requirements, dependencies, EPEL/CRB setup
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
 - **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
-- **[Go Build Requirements](Go-Build-Requirements)** - Building Go components
 - **[Groups and Permissions](Groups-and-Permissions)** - Security model
 - **[GeoIP Database Guide](GeoIP-Database-Guide)** - Geographic blocking, database options, auto-updates
 
@@ -315,7 +311,6 @@ Website: https://nftban.com
 ---
 
 **Next Steps:**
-- 🔹 [Choose Your Installation Mode](Choosing-Installation-Mode)
-- 🔹 [Mode 1: CLI-Only Setup](Mode-1-CLI-Only-Installation)
-- 🔹 [Mode 2: GUI + Prometheus Setup](Mode-2-GUI-Prometheus-Installation)
+- 🔹 [Complete Installation Guide](Installation-Guide) - Start here!
 - 🔹 [CLI Commands Reference](CLI-Commands-Reference)
+- 🔹 [Security Architecture](Security-Architecture)
