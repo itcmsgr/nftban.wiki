@@ -1,50 +1,57 @@
-# NFTBan Groups & Permissions
+# NFTBAN Groups & Permissions
 
-**Complete guide to NFTBan's group-based security model**
+**Complete guide to NFTBAN's group-based security model**
+
+> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. Security is foundational to the architecture, using Polkit-based privilege separation with no sudo required for service management.
 
 ---
 
-## The Three Groups
+## The Four Groups
 
-NFTBan v1.0 uses a **3-group security model** for access control:
+NFTBAN v1.0 uses a **4-group security model** for granular access control:
 
 | Group | Purpose | Members | Permissions |
 |-------|---------|---------|-------------|
-| **nftban** | System daemon group | **NONE** (daemon only) | File ownership for `/var/lib/nftban`, `/var/log/nftban` |
-| **nftban-cli** | CLI & Web GUI operators | Admins, operators, GUI users | Manage services, read configs, access GUI |
-| **nftban-auditors** | Read-only audit | Security auditors | Read logs & reports only, no modifications |
+| **nftban** | Operators (CLI & Web GUI) | Admins, operators, GUI users | Full service management, read configs, CLI access, GUI access |
+| **nftban-auditor** | Read-only audit | Security auditors | Read logs & reports only, no modifications |
+| **nftban-panel** | Panel integration | Panel service accounts (DA, cPanel, etc.) | Limited reload-only access for hosting panels |
+| **nftban** (user) | System daemon | System user only | File ownership for `/var/lib/nftban`, `/var/log/nftban` |
 
-> **CRITICAL:** The `nftban` group should have **NO human users**. It's for daemon file ownership only. Human users go in `nftban-cli`.
+> **IMPORTANT:** Human operators go in the `nftban` **group**. The `nftban` **system user** owns daemon files.
 
 ---
 
-## Group 1: `nftban` (Daemon Only - NO HUMANS!)
+## Group 1: `nftban` (Operators - CLI & Web GUI)
 
-**Purpose:** System daemon group for file ownership
+**Purpose:** Human operators managing the firewall via CLI or Web GUI
 
 **Members:**
 ```bash
 $ getent group nftban
-nftban:x:994:
+nftban:x:994:admin,operator,webuser
 ```
 
 **Who should be in this group:**
-- **NOBODY** - This group is for file ownership only
-- The `nftban` system user owns files via this group
-- **DO NOT** add human users to this group
+- System administrators managing firewalls
+- Operators using CLI commands (`nftban ban`, `nftban stats`, etc.)
+- Users accessing the Web GUI
+- Anyone who needs to manage NFTBAN services
 
-**Correct vs Incorrect:**
+**How to add users:**
 ```bash
-# ❌ WRONG - Human user in daemon group
-nftban:x:994:myavoulvou
+# Add user to nftban group
+sudo usermod -aG nftban username
 
-# ✅ CORRECT - Empty (daemon only)
-nftban:x:994:
+# Verify membership
+id username
+
+# User must re-login for group to take effect
+# Or use: newgrp nftban
 ```
 
-**File Ownership:**
+**File Ownership Note:**
 ```bash
-# This group owns daemon data directories
+# The nftban SYSTEM USER (not group members) owns daemon files
 drwxr-x---. 5 nftban nftban /var/lib/nftban/
 drwxr-x---. 2 nftban nftban /var/log/nftban/
 drwxr-x---. 2 nftban nftban /var/cache/nftban/
@@ -52,7 +59,7 @@ drwxr-x---. 2 nftban nftban /var/cache/nftban/
 
 ---
 
-## Group 2: `nftban-cli` (CLI & Web GUI Operators)
+## Group 2: `nftban-auditor` (Read-Only Auditors)
 
 **Purpose:** Human operators - CLI commands and Web GUI access
 
