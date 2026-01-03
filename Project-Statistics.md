@@ -118,15 +118,15 @@
 
 ### **Size Category:** MEDIUM-TO-LARGE Open Source Project
 
-**Comparison to Similar Tools:**
+| Metric | Value |
+|--------|-------|
+| **Total Lines** | **135,921** |
+| **Languages** | Bash + Go + Web |
+| **CLI Commands** | 47 commands |
+| **Go Binaries** | 5 binaries |
+| **Protection Modules** | 6 modules |
 
-| Project | Lines of Code | Language |
-|---------|---------------|----------|
-| **fail2ban** | ~25,000 | Python |
-| **CSF (ConfigServer)** | ~35,000 | Perl |
-| **NFTBAN** | **135,921** | Bash + Go + Web |
-
-🎯 **NFTBAN is 3-4x larger than traditional firewall tools!**
+🎯 **Comprehensive enterprise firewall management system with full nftables integration!**
 
 ---
 

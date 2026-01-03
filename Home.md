@@ -41,7 +41,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - ✅ Portscan detection
 - ✅ DDoS protection rules
 - ✅ Geographic blocking
-- ✅ Complete CLI (44 commands)
+- ✅ Complete CLI (47 commands)
 - ❌ No Web GUI
 - ❌ No Prometheus metrics
 - ❌ No Suricata IDS
@@ -275,7 +275,7 @@ nftban debug enable
 # Run smoke tests
 nftban smoke quick          # Quick test (3 commands)
 nftban smoke run            # Standard test (~20 commands)
-nftban smoke all            # Comprehensive test (ALL 44 commands)
+nftban smoke all            # Comprehensive test (ALL 47 commands)
 
 # Check for stuck scripts
 nftban smoke check
