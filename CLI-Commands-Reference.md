@@ -44,7 +44,7 @@ PROTECTION MODULES:
   feeds            Threat feeds (list, enable, disable, update)
   trust            Trust feeds - whitelist CDN/cloud (Cloudflare, AWS)
   country          Country blocking (enable/disable by ISO code)
-  geoip            IP geolocation lookup (MaxMind GeoIP2)
+  geoip            IP geolocation lookup (DB-IP or MaxMind)
   geoban           Geographic IP blocking (ban/unban by country)
 
 MONITORING & REPORTING:
@@ -379,11 +379,22 @@ nftban trust list
 ### GeoIP & Country Blocking
 
 ```bash
-# Update GeoIP database
+# Update GeoIP database (DB-IP Lite by default)
 nftban geoip update
+
+# Check database status
+nftban geoip status
 
 # Lookup IP location
 nftban geoip lookup 1.2.3.4
+nftban geoip lookup 1.2.3.4 --json
+
+# Configure GeoIP provider
+nftban geoip config show                    # Show current config
+nftban geoip config set-source dbip         # Use DB-IP (default)
+nftban geoip config set-source maxmind      # Use MaxMind
+nftban geoip config set-key YOUR_KEY        # Set MaxMind license key
+nftban geoip config test-download           # Test download
 
 # Block countries
 nftban geoban block CN RU KP
