@@ -191,6 +191,71 @@ Recommended Rule Categories:
 
 ## Rules Management
 
+NFTBan uses an **Alert-First** approach: all rules start in `alert` mode (log only), and users promote specific SIDs to `drop` mode after review.
+
+### Alert-First Workflow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  1. DETECT     Auto-detect services, recommend rules            │
+│  2. ALERT      All rules start as 'alert' (log only)            │
+│  3. REVIEW     Monitor sid-top, review false positives          │
+│  4. PROMOTE    Move trusted SIDs to 'drop' for IPS mode         │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Rule Set Logic
+
+The effective ruleset is computed as:
+
+```
+Final = (AutoDetected ∪ UserWhitelist) − UserBlacklist
+```
+
+| File | Purpose |
+|------|---------|
+| `suricata.auto.conf` | Auto-detected rules from `scan` |
+| `suricata.local.conf` | User overrides (whitelist/blacklist) |
+| `suricata.effective.conf` | Merged result (read-only) |
+| `drop-sids.conf` | SIDs promoted to DROP action |
+
+### Configuration Files
+
+```
+/etc/nftban/suricata/config/
+├── suricata.auto.conf       # Auto-generated from scan
+├── suricata.local.conf      # User overrides
+├── suricata.effective.conf  # Merged (generated)
+└── drop-sids.conf           # IPS mode SIDs
+
+/etc/nftban/suricata/rules/
+├── custom.rules             # User custom rules (SID 9000000-9999999)
+├── enabled.list             # Enabled rule categories
+└── disabled.list            # Explicitly disabled rules
+```
+
+### Workflow Commands
+
+```bash
+# Step 1: Initialize and detect services
+nftban suricata rules-init
+nftban suricata scan
+
+# Step 2: Apply recommendations (alert mode)
+nftban suricata recommend --apply
+
+# Step 3: Monitor triggered SIDs
+nftban suricata sid-top
+nftban suricata sid-recent
+
+# Step 4: Promote trusted SIDs to drop
+nftban suricata set-action 2024897 drop
+nftban suricata set-action 2100498 drop
+
+# Step 5: Regenerate rules
+nftban suricata rules-generate
+```
+
 ### Generate Enabled Rules
 
 ```bash
