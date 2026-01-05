@@ -70,6 +70,11 @@ NFTBan follows the Linux Filesystem Hierarchy Standard (FHS) for consistent and 
 | `/var/log/nftban/ddos.log` | 640 | nftban:nftban | DDoS events |
 | `/var/log/nftban/debug_trace.log` | 640 | nftban:nftban | Debug trace (when enabled) |
 | `/var/log/nftban/reports/` | 750 | nftban:nftban | Report files |
+| `/var/log/nftban/suricata/` | 750 | suricata:nftban | Suricata IDS logs |
+| `/var/log/nftban/suricata/eve-alerts.json` | 640 | suricata:nftban | Alert-only EVE output (daemon reads this) |
+| `/var/log/nftban/suricata/eve-audit.json` | 640 | suricata:nftban | Optional audit log (disabled by default) |
+| `/var/log/nftban/suricata/eve-stats.json` | 640 | suricata:nftban | Optional stats/flow log (disabled by default) |
+| `/var/log/nftban/suricata/suricata.log` | 640 | suricata:nftban | Suricata main log |
 
 ### Cache and Runtime
 

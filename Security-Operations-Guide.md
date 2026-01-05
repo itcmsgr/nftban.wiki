@@ -656,7 +656,8 @@ NFTBan generates logs in `/var/log/nftban/` that need rotation.
 - `/var/log/nftban/nftban-actions.log` - Ban/unban actions
 - `/var/log/nftban/bans.log` - Ban history
 - `/var/log/nftban/portscan.log` - Port scan detections
-- `/var/log/nftban/suricata/eve.json` - Suricata events
+- `/var/log/nftban/suricata/eve-alerts.json` - Suricata alert-only events (daemon reads this)
+- `/var/log/nftban/suricata/eve-audit.json` - Optional audit log (when enabled)
 
 ---
 
@@ -1111,23 +1112,50 @@ echo "0 9 * * 1 /usr/local/bin/nftban-audit-report.sh | mail -s 'NFTBan Audit Re
 }
 ```
 
-**Suricata logs (large, consider 90 days):**
+**Suricata logs (dual-output model):**
 
 ```conf
-# /etc/logrotate.d/suricata
-/var/log/nftban/suricata/*.log
-/var/log/nftban/suricata/eve.json {
+# /etc/logrotate.d/nftban-suricata
+
+# Alert-only log (daemon reads this) - low volume
+/var/log/nftban/suricata/eve-alerts.json {
     daily
-    rotate 90         # Keep 90 days
+    rotate 7
     compress
     delaycompress
     notifempty
     missingok
-    create 0640 nftban nftban
-    sharedscripts
+    create 0640 suricata nftban
+    copytruncate
+    size 50M
     postrotate
-        /usr/bin/systemctl reload nftban-suricata > /dev/null 2>&1 || true
+        systemctl kill -s USR2 suricata.service >/dev/null 2>&1 || true
     endscript
+}
+
+# Optional audit log (higher volume when enabled)
+/var/log/nftban/suricata/eve-audit.json {
+    daily
+    rotate 3
+    compress
+    delaycompress
+    notifempty
+    missingok
+    create 0640 suricata nftban
+    copytruncate
+    size 100M
+}
+
+# Standard Suricata logs
+/var/log/nftban/suricata/*.log {
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    notifempty
+    missingok
+    create 0640 suricata nftban
+    copytruncate
 }
 ```
 

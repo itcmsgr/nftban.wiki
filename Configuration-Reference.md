@@ -157,7 +157,7 @@ NFTBAN_FEEDS_AUTO_UPDATE="true"
 # SURICATA IDS INTEGRATION
 # =============================================================================
 NFTBAN_SURICATA_ENABLED="true"
-NFTBAN_SURICATA_EVE_LOG="/var/log/nftban/suricata/eve.json"
+NFTBAN_SURICATA_EVE_LOG="/var/log/nftban/suricata/eve-alerts.json"
 NFTBAN_SURICATA_LOG_DIR="/var/log/nftban/suricata"
 NFTBAN_SURICATA_BAN_THRESHOLD="100"
 NFTBAN_SURICATA_SCORE_DECAY="3600"
@@ -167,13 +167,16 @@ NFTBAN_SURICATA_CLOUDFLARE_WHITELIST="false"
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NFTBAN_SURICATA_ENABLED` | "true" | Enable Suricata IDS integration |
-| `NFTBAN_SURICATA_EVE_LOG` | "/var/log/nftban/suricata/eve.json" | EVE JSON log path |
+| `NFTBAN_SURICATA_EVE_LOG` | "/var/log/nftban/suricata/eve-alerts.json" | Alert-only EVE output (daemon reads this) |
 | `NFTBAN_SURICATA_LOG_DIR` | "/var/log/nftban/suricata" | Suricata log directory |
 | `NFTBAN_SURICATA_BAN_THRESHOLD` | "100" | IP score threshold for auto-ban |
 | `NFTBAN_SURICATA_SCORE_DECAY` | "3600" | Score decay time (seconds) |
 | `NFTBAN_SURICATA_CLOUDFLARE_WHITELIST` | "false" | Auto-whitelist Cloudflare IPs |
 
-**Note:** Suricata integration provides deep packet inspection for Mode 2 deployments.
+**Note:** Suricata uses a dual-output model:
+- `eve-alerts.json` - Alert-only output for daemon (low I/O, always enabled)
+- `eve-audit.json` - Optional admin/forensic log (disabled by default)
+- `eve-stats.json` - Optional stats/flow log for capacity planning (disabled by default)
 
 ---
 
