@@ -1259,34 +1259,73 @@ See **[Package Dependencies section](#package-dependencies)** for complete list.
 
 ### Mode 1 Installation Steps
 
-#### Step 1: Download and Run Installer
+#### Step 1: Download and Install Package
+
+##### Debian 12 (Bookworm)
 
 ```bash
-# Clone the repository
-git clone https://github.com/itcmsgr/nftban.git /root/nftban-dev
-
-# Run the installer
-cd /root/nftban-dev
-sudo ./install.sh
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian12-amd64.deb
+sudo dpkg -i nftban-debian12-amd64.deb
+sudo apt-get install -f -y
 ```
 
-#### Step 2: Run Initial Setup
+##### Debian 11 (Bullseye)
 
 ```bash
-# Interactive setup wizard
-nftban setup
-
-# Or specify CLI-only mode directly
-nftban setup --mode cli
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian11-amd64.deb
+sudo dpkg -i nftban-debian11-amd64.deb
+sudo apt-get install -f -y
 ```
 
-**What the installer does:**
-1. ✅ Installs required packages (nftables, curl, jq)
-2. ✅ Creates nftban user, group, and directories
-3. ✅ Installs NFTBan CLI scripts
-4. ✅ Configures nftables with nftban table
-5. ✅ Sets up systemd services and timers
-6. ✅ Configures proper FHS-compliant permissions
+##### Ubuntu 24.04 LTS
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu2404-amd64.deb
+sudo dpkg -i nftban-ubuntu2404-amd64.deb
+sudo apt-get install -f -y
+```
+
+##### Ubuntu 22.04 LTS
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu2204-amd64.deb
+sudo dpkg -i nftban-ubuntu2204-amd64.deb
+sudo apt-get install -f -y
+```
+
+##### Rocky/AlmaLinux 9
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el9-x86_64.rpm
+sudo dnf install -y ./nftban-el9-x86_64.rpm
+```
+
+##### Rocky/AlmaLinux 8
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el8-x86_64.rpm
+sudo dnf install -y ./nftban-el8-x86_64.rpm
+```
+
+##### Fedora 40+
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-fedora40-x86_64.rpm
+sudo dnf install -y ./nftban-fedora40-x86_64.rpm
+```
+
+#### Step 2: Enable NFTBan
+
+```bash
+sudo nftban enable
+```
+
+**What this does:**
+1. ✅ Creates nftban user, group, and directories
+2. ✅ Configures nftables with nftban table
+3. ✅ Sets up systemd services and timers
+4. ✅ Configures proper FHS-compliant permissions
+5. ✅ Starts nftban services
 
 #### Step 3: Apply Security Profile
 
@@ -1637,52 +1676,54 @@ See **[Package Dependencies section](#package-dependencies)** for complete list.
 
 ### Mode 2 Installation Steps
 
-#### Step 1: Download Installation Script
+#### Step 1: Install Base Package
+
+First, install the NFTBan base package (same as Mode 1):
+
+##### Debian 12 (Bookworm)
 
 ```bash
-# Download the full installer (GUI + Prometheus)
-curl -sSL https://install.nftban.com/full -o /tmp/install-nftban-full.sh
-chmod +x /tmp/install-nftban-full.sh
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian12-amd64.deb
+sudo dpkg -i nftban-debian12-amd64.deb
+sudo apt-get install -f -y
+sudo nftban enable
 ```
 
-#### Step 2: Install Go (if not already installed)
+##### Rocky/AlmaLinux 9
 
 ```bash
-# Check if Go is installed
-go version
-
-# If not installed, install Go 1.21+
-curl -OL https://go.dev/dl/go1.21.6.linux-amd64.tar.gz
-rm -rf /usr/local/go
-tar -C /usr/local -xzf go1.21.6.linux-amd64.tar.gz
-
-# Add to PATH
-echo 'export PATH=$PATH:/usr/local/go/bin' >> /etc/profile
-source /etc/profile
-
-# Verify installation
-go version
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el9-x86_64.rpm
+sudo dnf install -y ./nftban-el9-x86_64.rpm
+sudo nftban enable
 ```
 
-#### Step 3: Run Full Installer
+> **Note:** See [Mode 1 Installation Steps](#mode-1-installation-steps) for all distro-specific packages.
+
+#### Step 2: Enable GUI and Metrics
 
 ```bash
-# Install NFTBan with GUI and Prometheus
-/tmp/install-nftban-full.sh
+# Enable Web GUI (builds and starts nftban-ui on port 3940)
+sudo nftban gui enable
+
+# Enable metrics collection (choose one):
+sudo nftban metrics enable                    # Prometheus (default)
+sudo nftban metrics enable --backend vm       # VictoriaMetrics (recommended)
 ```
 
-**What the installer does:**
-1. ✅ Installs all Mode 1 components (including nftban-core)
-2. ✅ Builds nftban-ui Go binary (Web GUI)
-3. ✅ Installs Prometheus/VictoriaMetrics (metrics backend)
-4. ✅ Installs Suricata IDS (optional)
-5. ✅ Sets up systemd services for GUI daemon
-6. ✅ Configures web GUI on port 3940
-7. ✅ Enables metrics collection
-8. ✅ Downloads GeoIP database
-9. ✅ Configures Prometheus textfile collector
+#### Step 3: Install Suricata IDS (Optional)
 
-#### Step 4: Verify Go Services
+```bash
+# Install and configure Suricata for deep packet inspection
+sudo nftban suricata install
+```
+
+**What these commands do:**
+1. ✅ `nftban enable` - Configures base firewall and services
+2. ✅ `nftban gui enable` - Builds/installs Web GUI on port 3940
+3. ✅ `nftban metrics enable` - Configures Prometheus or VictoriaMetrics
+4. ✅ `nftban suricata install` - Sets up IDS integration
+
+#### Step 4: Verify Services
 
 ```bash
 # Check GUI service
