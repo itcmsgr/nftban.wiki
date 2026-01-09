@@ -120,6 +120,10 @@ sudo dpkg -i nftban-ubuntu24.04-amd64.deb && sudo apt-get install -f -y && sudo 
 # Debian 12
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian12-amd64.deb
 sudo dpkg -i nftban-debian12-amd64.deb && sudo apt-get install -f -y && sudo nftban enable
+
+# Debian 13
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian13-amd64.deb
+sudo dpkg -i nftban-debian13-amd64.deb && sudo apt-get install -f -y && sudo nftban enable
 ```
 
 ### Enable/Disable NFTBan

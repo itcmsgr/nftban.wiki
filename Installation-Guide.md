@@ -110,6 +110,7 @@ Before installing NFTBan, ensure your system meets the following requirements an
 |--------------|---------|--------|-------|
 | **Debian** | 11 (Bullseye) | ✅ Full | All packages in repos |
 | **Debian** | 12 (Bookworm) | ✅ Full | All packages in repos |
+| **Debian** | 13 (Trixie) | ✅ Full | All packages in repos |
 | **Ubuntu** | 22.04 LTS | ✅ Full | All packages in repos |
 | **Ubuntu** | 24.04 LTS | ✅ Full | All packages in repos |
 | **Rocky Linux** | 8, 9 | ⚠️ Partial | Prometheus needs binary install |
@@ -287,6 +288,7 @@ NFTBan uses abstract package keys that map to distro-specific names:
 ├── centos-stream-9.conf  # CentOS Stream 9
 ├── fedora-40.conf        # Fedora 40
 ├── debian-12.conf        # Debian 12
+├── debian-13.conf        # Debian 13
 └── ubuntu-24.04.conf     # Ubuntu 24.04
 ```
 
@@ -1261,6 +1263,14 @@ See **[Package Dependencies section](#package-dependencies)** for complete list.
 
 #### Step 1: Download and Install Package
 
+##### Debian 13 (Trixie)
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian13-amd64.deb
+sudo dpkg -i nftban-debian13-amd64.deb
+sudo apt-get install -f -y
+```
+
 ##### Debian 12 (Bookworm)
 
 ```bash
@@ -1679,6 +1689,15 @@ See **[Package Dependencies section](#package-dependencies)** for complete list.
 #### Step 1: Install Base Package
 
 First, install the NFTBan base package (same as Mode 1):
+
+##### Debian 13 (Trixie)
+
+```bash
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian13-amd64.deb
+sudo dpkg -i nftban-debian13-amd64.deb
+sudo apt-get install -f -y
+sudo nftban enable
+```
 
 ##### Debian 12 (Bookworm)
 
