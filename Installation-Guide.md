@@ -1267,40 +1267,35 @@ See **[Package Dependencies section](#package-dependencies)** for complete list.
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian13-amd64.deb
-sudo dpkg -i nftban-debian13-amd64.deb
-sudo apt-get install -f -y
+sudo apt update && sudo apt install -y ./nftban-debian13-amd64.deb
 ```
 
 ##### Debian 12 (Bookworm)
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian12-amd64.deb
-sudo dpkg -i nftban-debian12-amd64.deb
-sudo apt-get install -f -y
+sudo apt update && sudo apt install -y ./nftban-debian12-amd64.deb
 ```
 
 ##### Debian 11 (Bullseye)
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian11-amd64.deb
-sudo dpkg -i nftban-debian11-amd64.deb
-sudo apt-get install -f -y
+sudo apt update && sudo apt install -y ./nftban-debian11-amd64.deb
 ```
 
 ##### Ubuntu 24.04 LTS
 
 ```bash
-wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu2404-amd64.deb
-sudo dpkg -i nftban-ubuntu2404-amd64.deb
-sudo apt-get install -f -y
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu24.04-amd64.deb
+sudo apt update && sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
 ```
 
 ##### Ubuntu 22.04 LTS
 
 ```bash
-wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu2204-amd64.deb
-sudo dpkg -i nftban-ubuntu2204-amd64.deb
-sudo apt-get install -f -y
+wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu22.04-amd64.deb
+sudo apt update && sudo apt install -y ./nftban-ubuntu22.04-amd64.deb
 ```
 
 ##### Rocky/AlmaLinux 9
@@ -1694,8 +1689,7 @@ First, install the NFTBan base package (same as Mode 1):
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian13-amd64.deb
-sudo dpkg -i nftban-debian13-amd64.deb
-sudo apt-get install -f -y
+sudo apt update && sudo apt install -y ./nftban-debian13-amd64.deb
 sudo nftban enable
 ```
 
@@ -1703,8 +1697,7 @@ sudo nftban enable
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-debian12-amd64.deb
-sudo dpkg -i nftban-debian12-amd64.deb
-sudo apt-get install -f -y
+sudo apt update && sudo apt install -y ./nftban-debian12-amd64.deb
 sudo nftban enable
 ```
 
