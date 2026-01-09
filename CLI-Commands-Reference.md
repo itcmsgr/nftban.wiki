@@ -32,7 +32,7 @@ FIREWALL & SECURITY:
   whitelist        Manage whitelists (add, remove, list)
   whitelist-system Auto-whitelist essential IPs (gateway, DNS)
   profile          Apply security profile (basic, standard, advanced)
-  panel            Web hosting panel integration (DirectAdmin)
+  panel            Web hosting panel integration (DirectAdmin, cPanel, Plesk)
   permissions      Audit & enforce file permissions
   port             Port management (add, remove, block, unblock)
   cloudflare       Cloudflare integration (enable, disable, update)
@@ -457,7 +457,7 @@ The login monitor automatically detects and protects against brute-force attacks
 | **Webmail** | Roundcube |
 | **CMS** | WordPress (wp-login + xmlrpc) |
 | **FTP** | Pure-FTPd, vsftpd, ProFTPD |
-| **Panel** | DirectAdmin |
+| **Panel** | DirectAdmin, cPanel, Plesk, CWP, CyberPanel |
 
 **Ban Threshold:**
 - **Default:** 10 failed attempts in 5 minutes = Auto-ban
