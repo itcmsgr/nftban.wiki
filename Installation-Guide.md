@@ -26,7 +26,7 @@
   - [Mode 1 Verification](#mode-1-verification)
   - [Mode 1 Configuration](#mode-1-configuration)
   - [Mode 1 Common Operations](#mode-1-common-operations)
-- [Mode 2: GUI + Prometheus Installation](#mode-2-gui--prometheus-installation)
+- [Mode 2: GUI + Metrics Installation](#mode-2-gui--prometheus-installation)
   - [Mode 2 Prerequisites](#mode-2-prerequisites)
   - [Mode 2 Installation Steps](#mode-2-installation-steps)
   - [Mode 2 Verification](#mode-2-verification)
@@ -68,7 +68,7 @@ NFTBan is a modern, modular firewall management system built on nftables. This c
 NFTBan offers two installation modes:
 
 1. **Mode 1: CLI-Only** - Lightweight installation (50-100MB RAM, CLI management)
-2. **Mode 2: GUI + Prometheus** - Full-featured (200-300MB RAM, Web GUI + monitoring)
+2. **Mode 2: GUI + Metrics** - Full-featured (200-300MB RAM, Web GUI + monitoring)
 
 Both modes provide the same security features - the difference is what's installed and enabled by default.
 
@@ -1003,7 +1003,7 @@ Use this guide to select the right installation mode for your infrastructure.
 
 **IMPORTANT:** Both modes give you access to ALL features. The difference is what's **installed by default** and **enabled automatically**.
 
-| Feature | Mode 1: CLI-Only | Mode 2: GUI + Prometheus |
+| Feature | Mode 1: CLI-Only | Mode 2: GUI + Metrics |
 |---------|------------------|--------------------------|
 | **NFTables Firewall** | ✅ Installed | ✅ Installed |
 | **nftban-core Binary** | ✅ Installed | ✅ Installed |
@@ -1054,7 +1054,10 @@ nftban geoban block CN RU    # Geographic blocking
 # Install optional components when you're ready:
 nftban suricata install      # Deep packet inspection
 nftban gui enable            # Web interface
-nftban metrics enable        # Prometheus metrics
+
+# Enable metrics (choose your stack):
+nftban metrics enable                              # Prometheus (default)
+nftban metrics enable --agent=vmagent --storage=vm-local  # VictoriaMetrics
 ```
 
 **Key advantage:** Start minimal, grow as needed. No resource waste on unused features.
@@ -1066,13 +1069,13 @@ nftban metrics enable        # Prometheus metrics
 - Budget-constrained environments
 - Embedded systems or edge devices
 
-#### Mode 2: GUI + Prometheus
+#### Mode 2: GUI + Metrics
 
 **Choose this if:**
 - ✅ You have adequate resources (2GB+ RAM)
 - ✅ You want everything enabled from day one
 - ✅ You need monitoring and metrics out-of-the-box
-- ✅ You use Prometheus/Grafana infrastructure
+- ✅ You use Prometheus/Grafana/VictoriaMetrics infrastructure
 - ✅ You manage production servers
 - ✅ You prefer web interface over CLI
 - ✅ You need immediate visibility and reporting
@@ -1093,12 +1096,11 @@ nftban metrics enable        # Prometheus metrics
   - REST API for automation
   - Multi-user PAM authentication
 
-- **Prometheus Metrics** (port 9090)
-  - 50+ firewall metrics
-  - Block counts and set sizes
-  - Module health monitoring
-  - Performance tracking
-  - Feed status indicators
+- **Metrics Collection** (choose one):
+  - Prometheus (default, port 9090)
+  - VictoriaMetrics (10x compression, port 8428)
+  - Remote backend (Grafana Cloud, Mimir, etc.)
+  - NFTBan Pro (managed metrics + insights)
 
 - **Suricata IDS** (deep packet inspection)
   - Advanced threat detection
@@ -1150,7 +1152,7 @@ Network:     Minimal (feed updates)
 Processes:   5-8
 ```
 
-#### Mode 2: GUI + Prometheus
+#### Mode 2: GUI + Metrics
 ```
 RAM:         200-300 MB
 CPU:         2-5% average
@@ -1199,13 +1201,13 @@ nftban feeds disable           # Stop threat feeds
 - Command-line management
 
 #### VPS / Cloud Server (2GB+ RAM)
-👉 **Mode 2: GUI + Prometheus**
+👉 **Mode 2: GUI + Metrics**
 - Full monitoring capability
 - Web interface convenience
 - Better long-term visibility
 
 #### Dedicated Server
-👉 **Mode 2: GUI + Prometheus**
+👉 **Mode 2: GUI + Metrics**
 - Ample resources available
 - Justify investment with monitoring
 - Easier management
@@ -1217,7 +1219,7 @@ nftban feeds disable           # Stop threat feeds
 - Minimal footprint
 
 #### Production Web Server
-👉 **Mode 2: GUI + Prometheus**
+👉 **Mode 2: GUI + Metrics**
 - Monitoring is essential
 - Quick incident response via GUI
 - Integration with existing observability stack
@@ -1589,7 +1591,7 @@ nftban debug logs all
 
 ---
 
-## Mode 2: GUI + Prometheus Installation
+## Mode 2: GUI + Metrics Installation
 
 ### Mode 2 Prerequisites
 

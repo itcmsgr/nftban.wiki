@@ -49,7 +49,7 @@ PROTECTION MODULES:
 
 MONITORING & REPORTING:
   gui              Web GUI (nftban-ui on port 8443)
-  metrics          Prometheus/VictoriaMetrics exporter
+  metrics          Metrics collection (Prometheus/VictoriaMetrics)
   stats            Statistics (top IPs, recent bans, trends)
   watchdog         System resource monitoring (load, memory, I/O)
   report           Security reports (HTML, email)
@@ -156,34 +156,54 @@ nftban profile show
 
 ### Metrics Overview
 
-NFTBan supports two metrics backends:
+NFTBan supports flexible metrics collection using an **Agent/Storage model**:
 
-| Backend | Description |
-|---------|-------------|
-| **Prometheus** | Industry standard, 30 days retention |
-| **VictoriaMetrics** | 10x compression, 12 months retention, recommended |
+| Mode | Agent | Storage | Command |
+|------|-------|---------|---------|
+| **A** | Prometheus | Local Prometheus | `nftban metrics enable` |
+| **B** | vmagent | Remote backend | `nftban metrics enable --agent=vmagent --storage=remote --remote-write-url=<URL>` |
+| **C1** | Prometheus | Local VictoriaMetrics | `nftban metrics enable --agent=prometheus --storage=vm-local` |
+| **C2** | vmagent | Local VictoriaMetrics | `nftban metrics enable --agent=vmagent --storage=vm-local` |
+| **Pro** | vmagent | NFTBan Pro | `nftban metrics enable --pro` |
 
-### Enable Metrics
+### Quick Start
 
 ```bash
-# Enable with Prometheus (default)
+# Simplest setup - Prometheus all-in-one (Mode A)
 nftban metrics enable
 
-# Enable with VictoriaMetrics (recommended)
-nftban metrics enable --backend victoriametrics
+# Best compression - VictoriaMetrics stack (Mode C2)
+nftban metrics enable --agent=vmagent --storage=vm-local
+
+# Send to Grafana Cloud (Mode B)
+nftban metrics enable --agent=vmagent --storage=remote \
+  --remote-write-url=https://12345.grafana.net/api/prom/push \
+  --token=/etc/nftban/grafana.token
+
+# NFTBan Pro (managed metrics + insights)
+nftban metrics enable --pro
 
 # Check status
 nftban metrics status
 
-# Disable metrics
-nftban metrics disable
+# Validate pipeline
+nftban metrics pipeline
+
+# Show help
+nftban metrics help
 ```
 
-### What Gets Enabled
+### Available Options
 
-- **Metrics database** (Prometheus or VictoriaMetrics)
-- **Node Exporter** (system metrics: CPU, RAM, disk)
-- **NFTBan Exporter** (firewall metrics: bans, rules, traffic)
+| Option | Description |
+|--------|-------------|
+| `--agent=<agent>` | prometheus, vmagent, none |
+| `--storage=<storage>` | prometheus-local, vm-local, remote |
+| `--remote-write-url=<URL>` | Remote write endpoint |
+| `--token=<FILE>` | Bearer token file |
+| `--labels=<KEY=VAL,...>` | External labels |
+| `--retention=<period>` | Data retention (default: 90d) |
+| `--vm-version=<ver>` | VictoriaMetrics version |
 
 ### Metrics URLs
 
@@ -191,6 +211,7 @@ nftban metrics disable
 |---------|-----|
 | Prometheus | http://localhost:9090/ |
 | VictoriaMetrics | http://localhost:8428/vmui |
+| vmagent | http://localhost:8429/ |
 | Node Exporter | http://localhost:9100/metrics |
 | NFTBan Metrics | /var/lib/node_exporter/textfile_collector/nftban.prom |
 
@@ -198,17 +219,33 @@ nftban metrics disable
 
 ```
 Prometheus (Default):
-  • Industry standard, widely adopted
-  • 30 days retention
+  • Industry standard, CNCF project
+  • Wide ecosystem support
   • Higher resource usage
 
-VictoriaMetrics (Recommended):
-  • 10x better compression (90% less disk)
+VictoriaMetrics (Recommended for long retention):
+  • 10x better compression
   • 20x faster queries
-  • 12 months retention
   • Lower RAM/CPU usage
-  • 100% Prometheus-compatible
+  • 100% Prometheus-compatible API
 ```
+
+### Enterprise Key (VictoriaMetrics Enterprise)
+
+```bash
+# Set enterprise trial key
+nftban metrics enterprise-key set
+
+# Check status
+nftban metrics enterprise-key status
+
+# Remove key
+nftban metrics enterprise-key remove
+```
+
+> Note: Enterprise features require contacting VictoriaMetrics directly.
+
+👉 **[Full Metrics Architecture Guide](Metrics-Architecture)**
 
 ---
 

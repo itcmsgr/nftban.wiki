@@ -37,73 +37,116 @@ NFTBAN_CONFIG_VERSION="2"
 
 ---
 
-### Metrics Backend
+### Metrics Configuration
+
+NFTBan supports flexible metrics collection using an **Agent/Storage model**.
 
 ```bash
 # =============================================================================
-# METRICS BACKEND
+# METRICS AGENT/STORAGE MODEL
 # =============================================================================
-NFTBAN_METRICS_BACKEND="prometheus"
+# Agent: What collects metrics (scraper)
+# Storage: Where metrics are stored
+
+NFTBAN_METRICS_AGENT="prometheus"           # prometheus | vmagent | none
+NFTBAN_METRICS_STORAGE="prometheus-local"   # prometheus-local | vm-local | remote
 NFTBAN_METRICS_ENABLED="false"
+NFTBAN_METRICS_RETENTION="90d"
+
+# Endpoint addresses
+NFTBAN_METRICS_PROMETHEUS_ADDR="localhost:9090"
+NFTBAN_METRICS_NODE_EXPORTER_ADDR="localhost:9100"
+NFTBAN_METRICS_VICTORIA_ADDR="localhost:8428"
+NFTBAN_METRICS_VMAGENT_ADDR="localhost:8429"
+
+# VictoriaMetrics version (for installation)
+NFTBAN_VM_VERSION="v1.99.0"
 ```
 
 | Variable | Default | Options | Description |
 |----------|---------|---------|-------------|
-| `NFTBAN_METRICS_BACKEND` | "prometheus" | prometheus, victoriametrics | Metrics collection backend |
+| `NFTBAN_METRICS_AGENT` | "prometheus" | prometheus, vmagent, none | Metrics collection agent |
+| `NFTBAN_METRICS_STORAGE` | "prometheus-local" | prometheus-local, vm-local, remote | Where metrics are stored |
 | `NFTBAN_METRICS_ENABLED` | "false" | true, false | Enable metrics collection |
+| `NFTBAN_METRICS_RETENTION` | "90d" | duration | Data retention period |
+| `NFTBAN_VM_VERSION` | "v1.99.0" | version | VictoriaMetrics version to install |
 
-**Supported Backends:**
+**Installation Modes:**
 
-| Backend | Default Port | Description |
-|---------|--------------|-------------|
-| Prometheus | 9090 | Industry standard, wide ecosystem support |
-| VictoriaMetrics | 8428 | High performance, better compression |
+| Mode | Agent | Storage | Command | Best For |
+|------|-------|---------|---------|----------|
+| **A** | Prometheus | prometheus-local | `nftban metrics enable` | Standard setups |
+| **B** | vmagent | remote | `nftban metrics enable --agent=vmagent --storage=remote --remote-write-url=<URL>` | Centralized monitoring |
+| **C1** | Prometheus | vm-local | `nftban metrics enable --agent=prometheus --storage=vm-local` | Long retention |
+| **C2** | vmagent | vm-local | `nftban metrics enable --agent=vmagent --storage=vm-local` | Maximum efficiency |
+| **Pro** | vmagent | remote | `nftban metrics enable --pro` | NFTBan Pro subscription |
+
+**Prometheus Setups (Prometheus as scraper):**
+
+```bash
+# Mode A - Simplest (Prometheus all-in-one)
+nftban metrics enable
+
+# Mode C1 - Prometheus + VictoriaMetrics storage
+nftban metrics enable --agent=prometheus --storage=vm-local
+```
+
+**VictoriaMetrics Setups (vmagent as scraper):**
+
+```bash
+# Mode B - Send to remote backend (Grafana Cloud, Mimir, etc.)
+nftban metrics enable --agent=vmagent --storage=remote \
+  --remote-write-url=https://your-backend/api/v1/write
+
+# Mode C2 - Full VM stack (vmagent + local VictoriaMetrics)
+nftban metrics enable --agent=vmagent --storage=vm-local
+```
+
+**Remote Options (for Mode B):**
+
+| Option | Description |
+|--------|-------------|
+| `--remote-write-url=<URL>` | Remote write endpoint (required) |
+| `--token=<FILE>` | Bearer token file for authentication |
+| `--labels=<KEY=VAL,...>` | External labels (e.g., `site=prod,env=live`) |
+
+**Supported Remote Backends:**
+- Grafana Cloud: `https://<stack>.grafana.net/api/prom/push`
+- VictoriaMetrics: `https://your-vm/api/v1/write`
+- Mimir/Cortex: `https://your-mimir/api/v1/push`
+- Thanos Receive: `https://your-thanos/api/v1/receive`
 
 **VictoriaMetrics Benefits:**
 - 10x compression vs Prometheus
 - 20x faster queries
-- 12-month retention default
-- Prometheus-compatible API
+- Lower resource usage
+- Prometheus-compatible API (drop-in replacement)
 
 **Backend Conflict Detection:**
 
-NFTBan automatically detects and prevents running both backends simultaneously:
+NFTBan automatically detects and prevents running both storage backends simultaneously:
 
 ```bash
 # Check current metrics status
 nftban metrics status
 
-# Example output showing both installed (conflict)
-# ⚠️  WARNING: Both Prometheus and VictoriaMetrics are installed!
-#    Prometheus:       installed (stopped)
-#    VictoriaMetrics:  installed (running)
-#    Current backend:  victoriametrics
+# Validate pipeline health
+nftban metrics pipeline
 ```
 
-**Switching Backends:**
+**VictoriaMetrics Enterprise (optional):**
+
+For enterprise features (clustering, downsampling), contact VictoriaMetrics directly:
 
 ```bash
-# Switch from Prometheus to VictoriaMetrics
-nftban metrics backend victoriametrics
+# Set enterprise trial key
+nftban metrics enterprise-key set
 
-# Switch from VictoriaMetrics to Prometheus
-nftban metrics backend prometheus
-
-# The CLI will:
-# 1. Stop the currently running backend
-# 2. Disable its systemd service
-# 3. Enable and start the new backend
-# 4. Update configuration
+# Check enterprise key status
+nftban metrics enterprise-key status
 ```
 
-**Status Display (`nftban status`):**
-
-```
-Metrics Database: ✅ Prometheus (running)
-Metrics Database: ✅ VictoriaMetrics (running)
-Metrics Database: ⚠️  CONFLICT (both running!)
-Metrics Database: ⚪ Not installed
-```
+> **Note:** NFTBan does not ship Enterprise binaries or intermediate licensing. Enterprise support is provided directly by VictoriaMetrics Inc. at https://victoriametrics.com/products/enterprise/
 
 ---
 
@@ -432,6 +475,228 @@ FEEDS_TIMEOUT="300"
 # Enabled feeds (comma-separated)
 ENABLED_FEEDS="FIREHOL_LEVEL1"
 ```
+
+---
+
+## 📬 Task Queue Configuration
+
+The task queue provides reliable async processing with retry and dead-letter queue (DLQ) support.
+
+```bash
+# =============================================================================
+# TASK QUEUE CONFIGURATION
+# =============================================================================
+NFTBAN_QUEUE_MAX_RETRIES="3"
+NFTBAN_QUEUE_BACKOFF_BASE_SECONDS="30"
+NFTBAN_QUEUE_BACKOFF_MAX_SECONDS="900"
+NFTBAN_QUEUE_PENDING_DIR="${NFTBAN_DATA_DIR}/queue/pending"
+NFTBAN_QUEUE_WORK_DIR="${NFTBAN_DATA_DIR}/queue/work"
+NFTBAN_QUEUE_DLQ_DIR="${NFTBAN_DATA_DIR}/queue/dlq"
+NFTBAN_QUEUE_LOCK_STUCK_THRESHOLD="1200"
+NFTBAN_QUEUE_METRICS_FILE="${NFTBAN_DATA_DIR}/metrics/queue.prom"
+```
+
+### Retry Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_QUEUE_MAX_RETRIES` | `3` | Maximum retry attempts before moving to DLQ |
+| `NFTBAN_QUEUE_BACKOFF_BASE_SECONDS` | `30` | Base delay for exponential backoff (seconds) |
+| `NFTBAN_QUEUE_BACKOFF_MAX_SECONDS` | `900` | Maximum backoff delay (15 minutes) |
+
+**Backoff Formula:** `delay = min(max, base * 2^retries)`
+
+| Retry | Calculation | Delay |
+|-------|-------------|-------|
+| 1 | min(900, 30×2¹) | 60s |
+| 2 | min(900, 30×2²) | 120s |
+| 3 | min(900, 30×2³) | 240s |
+| 4+ | - | DLQ |
+
+**Production Recommendations:**
+- High-traffic servers: Keep defaults (3 retries, 30s base)
+- Low-traffic/batch: Consider `MAX_RETRIES=5`, `BACKOFF_BASE=60`
+
+### Directory Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_QUEUE_PENDING_DIR` | `${NFTBAN_DATA_DIR}/queue/pending` | Pending tasks |
+| `NFTBAN_QUEUE_WORK_DIR` | `${NFTBAN_DATA_DIR}/queue/work` | Task being processed |
+| `NFTBAN_QUEUE_DLQ_DIR` | `${NFTBAN_DATA_DIR}/queue/dlq` | Dead-letter queue |
+
+**Security:**
+- Directories created with mode `750`
+- Owned by `nftban:nftban`
+- Task files contain sourceable shell - keep protected
+
+### Lock Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_QUEUE_LOCK_STUCK_THRESHOLD` | `1200` | Seconds before auto-killing stuck processor (20 min) |
+
+**Recovery Behavior:**
+1. If lock age > threshold and PID still alive:
+   - Send SIGTERM, wait 5s
+   - Send SIGKILL if still alive
+   - Move orphaned work tasks back to pending
+   - Delete lock file
+2. Log alert to syslog and `/var/log/nftban/queue.log`
+
+### Queue Commands
+
+```bash
+nftban queue status              # Quick status overview
+nftban queue list                # List pending tasks
+nftban queue dlq list            # Show failed tasks
+nftban queue dlq retry <id>      # Retry specific task
+nftban queue dlq retry-all       # Retry all DLQ tasks
+nftban queue dlq purge 30        # Delete DLQ tasks older than 30 days
+nftban queue metrics             # Show Prometheus metrics
+```
+
+---
+
+## 📧 Mail Delivery Configuration
+
+Two-tier mail system with retry and queue fallback for reliable delivery.
+
+```bash
+# =============================================================================
+# MAIL DELIVERY CONFIGURATION
+# =============================================================================
+NFTBAN_MAIL_RETRY_ATTEMPTS="3"
+NFTBAN_MAIL_RETRY_BACKOFF="5,15,45"
+NFTBAN_MAIL_SPOOL_DIR="${NFTBAN_DATA_DIR}/mailspool"
+NFTBAN_MAIL_METRICS_FILE="${NFTBAN_DATA_DIR}/metrics/mail.prom"
+```
+
+### Retry Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_MAIL_RETRY_ATTEMPTS` | `3` | Inline retry attempts before spooling |
+| `NFTBAN_MAIL_RETRY_BACKOFF` | `5,15,45` | Comma-separated backoff delays (seconds) |
+
+**Retry Timeline (default):**
+```
+Attempt 1 → fail → wait 5s
+Attempt 2 → fail → wait 15s
+Attempt 3 → fail → wait 45s
+Attempt 4 → fail → spool to queue
+```
+
+### Transport Settings (for curl SMTP)
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_SMTP_HOST` | (none) | SMTP server hostname |
+| `NFTBAN_SMTP_PORT` | `587` | SMTP port (587=STARTTLS, 465=SMTPS) |
+| `NFTBAN_SMTP_USER` | (none) | SMTP authentication username |
+| `NFTBAN_SMTP_PASS` | (none) | SMTP authentication password |
+
+**Security Note:** Store `NFTBAN_SMTP_PASS` in a `.local` file with restricted permissions:
+```bash
+# /etc/nftban/conf.d/mail.conf.local (mode 600)
+NFTBAN_SMTP_PASS="your-password-here"
+```
+
+### General Mail Settings
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_MAIL_RECIPIENT` | (none) | Default recipient for all alerts |
+| `NFTBAN_MAIL_METHOD` | auto-detect | Force specific transport |
+| `NFTBAN_MAIL_USE_HTML` | `YES` | Wrap content in HTML template |
+| `NFTBAN_SENDER` | `nftban@$(hostname)` | From address |
+| `NFTBAN_FROM_NAME` | `NFTBan Security System` | From display name |
+
+### Transport Detection Priority
+
+```
+1. postfix   (local MTA, fastest)
+2. sendmail  (local MTA)
+3. exim      (local MTA)
+4. msmtp     (lightweight relay)
+5. curl      (direct SMTP - requires NFTBAN_SMTP_HOST)
+6. mailx     (basic fallback)
+```
+
+### Mail Commands
+
+```bash
+nftban mail test                 # Send test email
+nftban mail spool status         # Show spooled mail count
+nftban mail status               # Show mail configuration
+```
+
+---
+
+## ⏰ Service Alert Configuration
+
+### Throttling
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_ALERT_THROTTLE_SECONDS` | `3600` | Minimum seconds between alerts for same service |
+
+**Behavior:**
+- First failure: Alert sent immediately
+- Subsequent failures within window: Throttled (logged but not emailed)
+- After window expires: Next failure triggers alert
+
+---
+
+## 📊 Example Production Configuration
+
+```bash
+# /etc/nftban/conf.d/queue.conf.local
+
+# More aggressive retry for critical environments
+NFTBAN_QUEUE_MAX_RETRIES="5"
+NFTBAN_QUEUE_BACKOFF_BASE_SECONDS="60"
+NFTBAN_QUEUE_BACKOFF_MAX_SECONDS="1800"
+
+# Faster stuck detection (10 minutes)
+NFTBAN_QUEUE_LOCK_STUCK_THRESHOLD="600"
+```
+
+```bash
+# /etc/nftban/conf.d/mail.conf.local
+
+# Direct SMTP (no local MTA)
+NFTBAN_MAIL_METHOD="curl"
+NFTBAN_SMTP_HOST="smtp.sendgrid.net"
+NFTBAN_SMTP_PORT="587"
+NFTBAN_SMTP_USER="apikey"
+NFTBAN_SMTP_PASS="SG.xxxxx"
+
+# Recipients
+NFTBAN_MAIL_RECIPIENT="security@example.com"
+
+# More retries for unreliable network
+NFTBAN_MAIL_RETRY_ATTEMPTS="5"
+NFTBAN_MAIL_RETRY_BACKOFF="10,30,60,120,300"
+
+# Less frequent duplicate alerts
+NFTBAN_ALERT_THROTTLE_SECONDS="7200"
+```
+
+---
+
+## 🔒 File Permissions Reference
+
+| Path | Mode | Owner | Notes |
+|------|------|-------|-------|
+| `/etc/nftban/conf.d/*.conf` | 644 | root:nftban | Readable config |
+| `/etc/nftban/conf.d/*.conf.local` | 600 | root:nftban | Secrets only |
+| `/var/lib/nftban/queue/` | 750 | nftban:nftban | Task storage |
+| `/var/lib/nftban/mailspool/` | 750 | nftban:nftban | Mail spool |
+| `/var/lib/nftban/metrics/` | 755 | nftban:nftban | Prometheus scrape |
+| `/var/log/nftban/queue.log` | 640 | nftban:nftban | Queue logs |
+| `/var/log/nftban/mail.log` | 640 | nftban:nftban | Mail logs |
+| `/run/nftban/queue.lock` | 644 | nftban:nftban | Runtime lock |
 
 ---
 

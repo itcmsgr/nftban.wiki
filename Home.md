@@ -21,7 +21,7 @@ Moving beyond legacy iptables-based scripts, NFTBAN provides a resilient, self-h
 - **Port scan detection** - Automatic detection and blocking of reconnaissance attempts
 - **DDoS protection** - Rate limiting and flood protection
 - **Suricata IDS integration** - Optional deep packet inspection (Mode 2)
-- **Prometheus metrics** - Full observability (Mode 2)
+- **Flexible metrics collection** - Prometheus or VictoriaMetrics (local or remote)
 
 ---
 
@@ -52,13 +52,17 @@ NFTBan supports two deployment modes depending on your server resources:
 
 ---
 
-### 🚀 Mode 2: GUI + Prometheus (Full Featured)
+### 🚀 Mode 2: GUI + Metrics (Full Featured)
 **For:** Production servers, monitoring infrastructure
 
 **Includes:**
 - ✅ Everything from Mode 1 (including nftban-core)
 - ✅ **Web GUI** (nftban-ui Go HTTP server on port 3940)
-- ✅ **Prometheus metrics** exporter
+- ✅ **Flexible metrics collection** - Choose your stack:
+  - Prometheus (all-in-one)
+  - VictoriaMetrics (10x compression, lower resources)
+  - Remote submission (Grafana Cloud, Mimir, etc.)
+  - NFTBan Pro (managed metrics + insights)
 - ✅ **Suricata IDS** integration (deep packet inspection)
 - ✅ Grafana dashboards support
 - ✅ Advanced statistics and reporting
@@ -66,7 +70,7 @@ NFTBan supports two deployment modes depending on your server resources:
 
 **Resources:** ~200MB RAM, moderate CPU
 
-👉 **[Installation Guide: GUI + Prometheus Mode](Installation-Guide#mode-2-gui--prometheus-installation)**
+👉 **[Installation Guide: GUI + Metrics Mode](Installation-Guide#mode-2-gui--metrics-installation)**
 
 ---
 
@@ -78,6 +82,8 @@ NFTBan supports two deployment modes depending on your server resources:
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
+- **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
+- **[Queue and Mail Contract](Queue-and-Mail-Contract)** - Task queue and mail delivery interface
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
 - **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
 - **[Groups and Permissions](Groups-and-Permissions)** - Security model
