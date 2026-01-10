@@ -99,9 +99,14 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
 
 ### 🔐 Security
+- **[Security Overview](Security)** - Security landing page, vulnerability reporting
 - **[Security Architecture](Security-Architecture)** - FHS Auto-Heal, Polkit integration, unique security model
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, monitoring, emergency procedures
 - **[Groups and Permissions](Groups-and-Permissions)** - Access control model
+
+### 📋 Platform & CI
+- **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract (2026)
+- **[CI Failure Classification](CI-Failure-Classification)** - How CI failures are triaged
 
 ### 🐛 Troubleshooting
 - **[Debug & Troubleshooting Guide](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace, smoke tests
