@@ -82,6 +82,7 @@ NFTBan supports two deployment modes depending on your server resources:
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
+- **[Registry Architecture](Registry-Architecture)** - Commands, config, reports registries (NEW)
 - **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
 - **[Queue and Mail Contract](Queue-and-Mail-Contract)** - Task queue and mail delivery interface
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
