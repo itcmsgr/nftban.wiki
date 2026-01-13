@@ -273,6 +273,83 @@ nftban login enable
 
 ---
 
+### Dual-Mode Architecture (Classic vs Suricata)
+
+NFTBan modules (login, ddos, portscan) support **dual-mode operation**:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Mode Selection (main.conf)                    │
+│         XXXX_MODE = "auto" | "classic" | "suricata" | "hybrid"  │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+            ┌─────────────────┴─────────────────┐
+            ▼                                   ▼
+┌───────────────────────┐           ┌───────────────────────┐
+│     CLASSIC MODE      │           │    SURICATA MODE      │
+│  (No Suricata req'd)  │           │  (Suricata required)  │
+├───────────────────────┤           ├───────────────────────┤
+│ • Journalctl parsing  │           │ • EVE JSON alerts     │
+│ • Log file monitoring │           │ • Network-level IDS   │
+│ • Pattern matching    │           │ • Signature-based     │
+│ • Local detection     │           │ • Deep inspection     │
+│ • Config: classic.conf│           │ • Config: suricata.conf│
+└───────────────────────┘           └───────────────────────┘
+```
+
+**Mode Behavior:**
+
+| Mode | Behavior |
+|------|----------|
+| `auto` | Auto-detect: use Suricata if available, else Classic |
+| `classic` | Force Classic mode (journalctl/log parsing only) |
+| `suricata` | Force Suricata mode (EVE JSON parsing only) |
+| `hybrid` | Both run simultaneously, scores combined |
+
+**Suricata Availability Checks (for auto mode):**
+
+1. Binary exists: `/usr/bin/suricata`
+2. Service running: `systemctl is-active suricata`
+3. EVE file fresh: Updated within last 60 seconds
+
+If 2+ checks pass → Suricata is available.
+
+**EVE JSON Path (Critical):**
+
+All modules MUST use NFTBan's dedicated alert-only EVE output:
+
+```bash
+# CORRECT - NFTBan's optimized alert-only output
+/var/log/nftban/suricata/eve-alerts.json
+
+# WRONG - Suricata's default full output (DO NOT USE)
+/var/log/suricata/eve.json
+```
+
+**suricata.conf Settings (each module):**
+
+```bash
+# EVE path (must match YAML profile output)
+XXXX_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Detection toggles (module-specific)
+XXXX_SURICATA_DETECT_*="true"
+
+# Scoring (0.0-1.0 scale for severity)
+XXXX_SURICATA_SCORE_SEVERITY_1="0.10"  # Low
+XXXX_SURICATA_SCORE_SEVERITY_2="0.20"  # Medium
+XXXX_SURICATA_SCORE_SEVERITY_3="0.35"  # High
+XXXX_SURICATA_SCORE_SEVERITY_4="0.50"  # Critical
+
+# Action thresholds
+XXXX_SURICATA_THRESHOLD_OBSERVE="0.25"
+XXXX_SURICATA_THRESHOLD_BLOCK_SHORT="0.45"
+XXXX_SURICATA_THRESHOLD_BLOCK_LONG="0.65"
+XXXX_SURICATA_THRESHOLD_BLOCK_PERMANENT="0.85"
+```
+
+---
+
 ### Logging
 
 ```bash
@@ -405,6 +482,18 @@ DDOS_ICMP_LIMIT="10/second"
 DDOS_CONNECTION_LIMIT="100"
 ```
 
+**Suricata Mode** (`suricata.conf`):
+```bash
+# EVE JSON path (must match YAML profile)
+DDOS_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Detection toggles
+DDOS_SURICATA_DETECT_SYN_FLOOD="true"
+DDOS_SURICATA_DETECT_UDP_FLOOD="true"
+DDOS_SURICATA_DETECT_HTTP_FLOOD="true"
+DDOS_SURICATA_DETECT_DNS_AMPLIFICATION="true"
+```
+
 ### Port Scan Detection (`/etc/nftban/conf.d/portscan/`)
 
 **Main Config** (`main.conf`):
@@ -422,6 +511,20 @@ PORTSCAN_BAN_TIME="7200"
 PORTSCAN_WHITELIST=""
 ```
 
+**Suricata Mode** (`suricata.conf`):
+```bash
+# EVE JSON path (must match YAML profile)
+PORTSCAN_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Detection toggles
+PORTSCAN_SURICATA_DETECT_PORTSCAN="true"
+PORTSCAN_SURICATA_DETECT_PORTSWEEP="true"
+PORTSCAN_SURICATA_DETECT_DECOY_PORTSCAN="true"
+
+# Scan sensitivity (1=low, 2=medium, 3=high)
+PORTSCAN_SURICATA_SENSITIVITY="2"
+```
+
 ### Login Monitoring (`/etc/nftban/conf.d/login/`)
 
 NFTBan's login monitor uses a **point-based scoring system** for intelligent ban decisions. Each failed login adds points; when thresholds are reached, bans are triggered.
@@ -430,7 +533,20 @@ NFTBan's login monitor uses a **point-based scoring system** for intelligent ban
 ```bash
 # Login monitoring master settings
 LOGIN_ENABLED="true"
-LOGIN_MODE="auto"  # auto, classic, suricata
+LOGIN_MODE="auto"  # auto, classic, suricata, hybrid
+```
+
+**Suricata Mode** (`suricata.conf`):
+```bash
+# EVE JSON path (must match YAML profile)
+LOGIN_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Detection toggles
+LOGIN_SURICATA_DETECT_SSH="true"
+LOGIN_SURICATA_DETECT_FTP="true"
+LOGIN_SURICATA_DETECT_SMTP="true"
+LOGIN_SURICATA_DETECT_MAIL="true"
+LOGIN_SURICATA_DETECT_HTTP="true"
 ```
 
 **Services Config** (`services.conf`):
