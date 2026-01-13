@@ -2,7 +2,7 @@
 
 **Complete reference for the central configuration file**
 
-**Version:** 1.0.0 | **Date:** December 2025
+**Version:** 1.1.0 | **Date:** January 2026
 
 ---
 
@@ -380,6 +380,7 @@ Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized 
 ├── login/                    # Login monitoring configs
 │   ├── main.conf             # Main login settings
 │   ├── services.conf         # Per-service configuration
+│   ├── scorer.conf           # Scoring engine thresholds
 │   ├── classic.conf          # Classic mode
 │   └── suricata.conf         # Suricata mode
 └── panels/                   # Control panel configs
@@ -423,6 +424,8 @@ PORTSCAN_WHITELIST=""
 
 ### Login Monitoring (`/etc/nftban/conf.d/login/`)
 
+NFTBan's login monitor uses a **point-based scoring system** for intelligent ban decisions. Each failed login adds points; when thresholds are reached, bans are triggered.
+
 **Main Config** (`main.conf`):
 ```bash
 # Login monitoring master settings
@@ -432,14 +435,94 @@ LOGIN_MODE="auto"  # auto, classic, suricata
 
 **Services Config** (`services.conf`):
 ```bash
-# Per-service login monitoring (SSH, FTP, IMAP, etc.)
+# Per-service detection enables/disables
 LOGIN_SERVICE_SSH_ENABLED="true"
-LOGIN_SERVICE_SSH_FAIL_THRESHOLD="5"
-LOGIN_SERVICE_SSH_FAIL_WINDOW="300"
-
+LOGIN_SERVICE_DOVECOT_ENABLED="true"
+LOGIN_SERVICE_POSTFIX_ENABLED="true"
+LOGIN_SERVICE_FTP_ENABLED="true"
 LOGIN_SERVICE_DIRECTADMIN_ENABLED="true"
-LOGIN_SERVICE_DIRECTADMIN_LOG="/var/log/directadmin/login.log"
+LOGIN_SERVICE_CPANEL_ENABLED="false"
+LOGIN_SERVICE_PLESK_ENABLED="false"
+LOGIN_SERVICE_WORDPRESS_ENABLED="false"
 ```
+
+**Scorer Config** (`scorer.conf`):
+
+The scoring engine controls ban thresholds and per-service point values.
+
+```bash
+# =============================================================================
+# BAN THRESHOLDS (scale: 0-100+)
+# =============================================================================
+THRESHOLD_TEMP_BAN="45"      # Score to trigger temp ban
+THRESHOLD_ESCALATE="65"      # Score to trigger escalation
+THRESHOLD_PERMANENT="100"    # Score for permanent ban
+
+# =============================================================================
+# BAN DURATIONS
+# =============================================================================
+TEMP_BAN_DURATION="15m"      # Initial temp ban length
+# Escalation: 2h → 4h → 12h → 24h (progressive for repeat offenders)
+
+# =============================================================================
+# SCORE DECAY
+# =============================================================================
+SCORE_DECAY_INTERVAL="5m"    # How often scores decay
+SCORE_DECAY_AMOUNT="5"       # Points subtracted per interval
+
+# =============================================================================
+# IP RETENTION
+# =============================================================================
+IP_RETENTION_DURATION="24h"  # Cleanup IPs with score=0 after this
+```
+
+**Per-Service Score Values:**
+
+| Service | Event | Variable | Default |
+|---------|-------|----------|---------|
+| **SSH** | Failed password | `SSH_FAILED_PASSWORD_SCORE` | 10 |
+| | Invalid user | `SSH_INVALID_USER_SCORE` | 15 |
+| | Preauth disconnect | `SSH_PREAUTH_SCORE` | 20 |
+| | Too many failures | `SSH_TOO_MANY_SCORE` | 30 |
+| | Root attempt bonus | `SSH_ROOT_ATTEMPT_BONUS` | 10 |
+| **Mail** | Dovecot auth fail | `DOVECOT_AUTH_FAIL_SCORE` | 15 |
+| | Postfix SASL fail | `POSTFIX_SASL_SCORE` | 15 |
+| | Exim auth fail | `EXIM_AUTH_FAIL_SCORE` | 15 |
+| **FTP** | Auth failure | `FTP_AUTH_FAIL_SCORE` | 15 |
+| **Panels** | DirectAdmin login | `DIRECTADMIN_LOGIN_SCORE` | 20 |
+| | cPanel/WHM login | `CPANEL_LOGIN_SCORE` | 20 |
+| | Plesk login | `PLESK_LOGIN_SCORE` | 20 |
+| **WordPress** | XML-RPC attack | `WORDPRESS_XMLRPC_SCORE` | 25 |
+| | wp-login brute force | `WORDPRESS_WPLOGIN_SCORE` | 20 |
+
+**Scoring Examples:**
+
+```
+Example 1: SSH brute force (5 failed passwords)
+  5 × 10 pts = 50 pts → Temp Ban (15 min)
+
+Example 2: SSH scanner (invalid users + root attempts)
+  2 × SSH_INVALID_USER (15) = 30 pts
+  1 × SSH_ROOT_BONUS (10)   = 10 pts
+  1 × SSH_PREAUTH (20)      = 20 pts
+  Total: 60 pts → Temp Ban (close to escalation)
+
+Example 3: Multi-service attack
+  2 × DOVECOT_AUTH_FAIL (15) = 30 pts
+  2 × SSH_FAILED_PASSWORD (10) = 20 pts
+  Total: 50 pts → Temp Ban
+
+Example 4: Aggressive scanner
+  3 × SSH_TOO_MANY (30) = 90 pts
+  1 × SSH_PREAUTH (20)  = 20 pts
+  Total: 110 pts → PERMANENT BAN
+```
+
+**Tuning Guide:**
+- Lower scores = more attempts before ban (lenient)
+- Higher scores = faster bans (aggressive)
+- Root/admin attempts should have higher scores
+- Scanners (preauth disconnect) deserve high scores
 
 ### Control Panels (`/etc/nftban/conf.d/panels/`)
 
