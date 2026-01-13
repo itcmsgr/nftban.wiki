@@ -1,136 +1,147 @@
 # NFTBAN Project Statistics
 
-**Last Updated:** December 31, 2025
-**Version:** v1.0.21
+**Last Updated:** January 13, 2026
+**Version:** v1.0.30
 **Status:** Production
 
 ---
 
-## 📊 Total Project Size
+## Project Size Evaluation: **LARGE**
 
-| Metric | Value |
-|--------|-------|
-| **Total Files** | 305 files |
-| **Total Lines** | 135,921 lines of code |
-| **Documentation** | 7,175 lines (Markdown) |
-| **Configuration** | 3,955 lines (YAML) |
+| Size Category | Lines of Code | NFTBan |
+|---------------|---------------|--------|
+| Small | < 10,000 | |
+| Medium | 10,000 - 50,000 | |
+| **Large** | 50,000 - 250,000 | **97,015** |
+| Very Large | > 250,000 | |
 
 ---
 
-## 🔢 Language Breakdown (Code Only)
+## Code Summary
+
+| Category | Lines |
+|----------|------:|
+| **Pure Code (Go)** | 33,143 |
+| **Pure Code (Bash)** | 63,872 |
+| **TOTAL PURE CODE** | **97,015** |
+| | |
+| Comments/Headers (Go) | 8,371 |
+| Comments/Headers (Bash) | 18,867 |
+| **TOTAL COMMENTS** | **27,238** |
+| | |
+| Config Files | 8,838 |
+| Data (JSON/YAML) | 19,905 |
+| Web (HTML/CSS/JS) | 18,159 |
+| Systemd Units | 2,633 |
+| **GRAND TOTAL** | **173,788** |
+
+---
+
+## File Counts
+
+| Type | Count |
+|------|------:|
+| Go files | 157 |
+| Bash scripts | 190 |
+| Config files | 58 |
+| JSON/YAML | 38 |
+| HTML/CSS/JS | 53 |
+| Systemd units | 43 |
+| **TOTAL FILES** | **539** |
+
+---
+
+## Language Breakdown (Code Only)
 
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
-| 🔧 **Bash/Shell** | 151 | 76,666 | 56.4% | 507 lines |
-| 🔷 **Go** | 110 | 31,986 | 23.5% | 290 lines |
-| 🌐 **HTML** | 33 | 11,163 | 8.2% | 338 lines |
-| 📜 **JavaScript** | 5 | 2,043 | 1.5% | 408 lines |
-| 🎨 **CSS** | 6 | 2,933 | 2.2% | 489 lines |
-| **TOTAL (Code)** | **305** | **124,791** | **91.8%** | - |
+| **Bash/Shell** | 190 | 63,872 | 65.8% | 336 lines |
+| **Go** | 157 | 33,143 | 34.2% | 211 lines |
+| **TOTAL (Code)** | **347** | **97,015** | **100%** | - |
 
 ---
 
-## 📂 Bash Distribution (76,666 lines)
+## Bash Distribution (63,872 lines)
 
 | Category | Files | Lines | Percentage |
 |----------|-------|-------|------------|
-| **CLI Commands** (`cli/lib/nftban/cli/`) | 46 | 25,238 | 32.9% |
-| **Core Modules** (`cli/lib/nftban/core/`) | 41 | 27,343 | 35.7% |
-| **Libraries** (`cli/lib/nftban/lib/`) | 9 | 3,768 | 4.9% |
-| **Setup Scripts** (`cli/lib/nftban/setup/`) | 10 | 3,803 | 5.0% |
-| **Test Scripts** (`cli/lib/nftban/tests/`) | 9 | 3,182 | 4.1% |
-| **Other** (scripts/, install/) | 36 | 13,332 | 17.4% |
+| **CLI Commands** (`cli/lib/nftban/cli/`) | 50+ | 28,000+ | 43.8% |
+| **Core Modules** (`cli/lib/nftban/core/`) | 45+ | 30,000+ | 47.0% |
+| **Libraries** (`cli/lib/nftban/lib/`) | 10 | 4,000+ | 6.3% |
+| **Other** (scripts/, install/) | 40+ | 1,872 | 2.9% |
 
 **Key Bash Files:**
 - `cli/sbin/nftban` - Main CLI entrypoint
-- 44+ command modules in `cli/lib/nftban/cli/`
-- 30+ core modules for firewall logic
+- 50+ command modules in `cli/lib/nftban/cli/`
+- 45+ core modules for firewall logic
 
 ---
 
-## 🔷 Go Distribution (31,986 lines)
+## Go Distribution (33,143 lines)
 
 | Package | Files | Lines | Percentage |
 |---------|-------|-------|------------|
-| **Commands** (`cmd/`) | 20 | 8,040 | 25.1% |
-| **Packages** (`pkg/`) | 88 | 23,736 | 74.2% |
-| **Internal** (`internal/`) | 2 | 210 | 0.7% |
+| **Commands** (`cmd/`) | 25+ | 10,000+ | 30.2% |
+| **Packages** (`pkg/`) | 130+ | 23,000+ | 69.4% |
+| **Internal** (`internal/`) | 2 | 143 | 0.4% |
 
 **Go Binaries:**
-- `nftban-core` - Feed processing, GeoIP lookups, ban operations
+- `nftban-core` - Feed processing, GeoIP lookups, ban operations, analytics
+- `nftband` - Main daemon (IPC, persistence, stats)
 - `nftban-ui` - Web dashboard server (port 3940)
 - `nftban-ui-auth` - PAM authentication daemon
 
 **Major Packages:**
 - `pkg/feeds` - Threat feed integration
-- `pkg/geoip` - MaxMind GeoIP2 integration
+- `pkg/geoip` - DB-IP/MaxMind GeoIP2 integration
+- `pkg/geoban` - Geographic IP blocking
 - `pkg/firewall` - Nftables rule management
 - `pkg/auth` - Authentication & authorization
 - `pkg/api` - REST API handlers
+- `pkg/analytics` - Statistics and reporting
+- `pkg/sync` - Nftables synchronization
 
 ---
 
-## 🆚 GitHub Linguist Comparison
+## Feature Statistics
 
-| Language | GitHub % | Our Count % | Match |
-|----------|----------|-------------|-------|
-| Shell | 66.7% | 56.4% | ✅ Similar |
-| Go | 19.4% | 23.5% | ✅ Close |
-| HTML | 10.5% | 8.2% | ✅ Close |
-| JavaScript | 1.5% | 1.5% | ✅ Exact |
-| CSS | 1.4% | 2.2% | ✅ Close |
-| Roff | 0.4% | (Man pages) | ✅ |
-| Makefile | 0.1% | - | ✅ |
-
-✅ Our statistics match GitHub's linguist analysis!
-
----
-
-## 💡 Key Insights
-
-### 1. **Primarily a Bash Project (56.4%)**
-- Heavy shell scripting for CLI interface
-- Core firewall logic implemented in shell modules
-- Follows UNIX philosophy: small, composable tools
-- Extensive use of nftables native commands
-
-### 2. **Go Provides High-Performance Backend (23.5%)**
-- Complex operations: feed parsing, GeoIP lookups
-- Web UI with real-time dashboard
-- RESTful API for external integrations
-- Multi-threaded processing for performance
-
-### 3. **Substantial Web UI (9.7% HTML+JS)**
-- Full-featured web dashboard
-- Real-time monitoring and alerts
-- Interactive configuration management
-- Modern responsive design
-
-### 4. **Well-Documented (5.3% Markdown)**
-- Comprehensive README and guides
-- Man pages (roff format)
-- Wiki documentation (this page!)
-- Inline code comments
+| Feature | Count |
+|---------|-------|
+| **CLI Commands** | 48 |
+| **Config Keys** | 960 |
+| **Report Types** | 14 |
+| **Protection Modules** | 7 |
+| **Panel Integrations** | 6 |
+| **Systemd Services** | 29 |
+| **Systemd Timers** | 14 |
+| **API Endpoints** | 20+ |
 
 ---
 
-## 🏆 Project Scale
+## Registry Architecture
 
-### **Size Category:** MEDIUM-TO-LARGE Open Source Project
+| Registry | File | Purpose |
+|----------|------|---------|
+| **CLI Commands** | `commands.registry.yml` | 48 commands, capabilities, RBAC |
+| **Config Files** | `config-registry.json` | 24 config files, mode-aware activation |
+| **Config Keys** | `config-schema.json` | 960 keys with types, defaults, validation |
+| **Reports** | `reports-registry.json` | 14 report types, delivery, metrics |
+
+---
+
+## Code Quality Indicators
 
 | Metric | Value |
 |--------|-------|
-| **Total Lines** | **135,921** |
-| **Languages** | Bash + Go + Web |
-| **CLI Commands** | 47 commands |
-| **Go Binaries** | 5 binaries |
-| **Protection Modules** | 6 modules |
-
-🎯 **Comprehensive enterprise firewall management system with full nftables integration!**
+| **Documentation Ratio** | 22% (27K comments / 124K total) |
+| **Meta Headers** | All files have SPDX + metadata |
+| **Registries** | 4 centralized registries |
+| **Systemd Units** | 43 service/timer units |
+| **Test Coverage** | Smoke tests + validators |
 
 ---
 
-## 📈 Growth Over Time
+## Growth Over Time
 
 | Version | Release Date | Total Lines | Change |
 |---------|--------------|-------------|--------|
@@ -138,97 +149,94 @@
 | v0.8.0 | 2024-Q2 | ~68,000 | +51% |
 | v0.9.0 | 2024-Q3 | ~92,000 | +35% |
 | v1.0.0 | 2024-Q4 | ~118,000 | +28% |
-| **v1.0.21** | **2025-12-31** | **135,921** | **+15%** |
-
-**Average Growth Rate:** ~25% per quarter
+| v1.0.21 | 2025-12-31 | ~136,000 | +15% |
+| **v1.0.30** | **2026-01-13** | **173,788** | **+28%** |
 
 ---
 
-## 🎯 Architecture Breakdown
+## Architecture Breakdown
 
-### **Multi-Language Hybrid Architecture**
+### Multi-Language Hybrid Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.0                         │
-├─────────────────────────────────────────────────────────┤
-│                                                           │
-│  🔧 BASH LAYER (76,666 lines)                           │
-│  ├─ CLI Interface (44 commands)                         │
-│  ├─ Core Modules (DDoS, Portscan, Login)               │
-│  ├─ Nftables Integration                                │
-│  └─ System Integration                                  │
-│                                                           │
-│  🔷 GO LAYER (31,986 lines)                             │
-│  ├─ nftban-core (High-performance operations)           │
-│  ├─ nftban-ui (Web dashboard)                           │
-│  ├─ Feed Processing (Threat intelligence)               │
-│  └─ GeoIP & Analytics                                   │
-│                                                           │
-│  🌐 WEB LAYER (13,206 lines)                            │
-│  ├─ Dashboard UI (HTML/JS/CSS)                          │
-│  ├─ REST API                                            │
-│  └─ Real-time Monitoring                                │
-│                                                           │
-└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                     NFTBAN v1.0.30                          │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  BASH LAYER (63,872 lines - 65.8%)                         │
+│  ├─ CLI Interface (48 commands)                            │
+│  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
+│  ├─ Nftables Integration                                   │
+│  └─ System Integration                                     │
+│                                                             │
+│  GO LAYER (33,143 lines - 34.2%)                           │
+│  ├─ nftband (Main daemon - IPC, persistence)              │
+│  ├─ nftban-core (High-performance operations)              │
+│  ├─ nftban-ui (Web dashboard)                              │
+│  ├─ Feed Processing (Threat intelligence)                  │
+│  ├─ GeoIP & Geoban (DB-IP/MaxMind)                        │
+│  └─ Analytics & Reporting                                  │
+│                                                             │
+│  WEB LAYER (18,159 lines)                                  │
+│  ├─ Dashboard UI (HTML/JS/CSS)                             │
+│  ├─ REST API (20+ endpoints)                               │
+│  └─ Real-time Monitoring                                   │
+│                                                             │
+│  CONFIGURATION (28,743 lines)                              │
+│  ├─ Config Files (58 files)                                │
+│  ├─ JSON/YAML Data (38 files)                              │
+│  └─ Systemd Units (43 files)                               │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 📋 File Statistics
+## Protection Modules
 
-### **Largest Bash Files:**
-
-| File | Lines | Purpose |
-|------|-------|---------|
-| `cli/lib/nftban/core/nftban_health.sh` | 3,500+ | Health checks & diagnostics |
-| `cli/lib/nftban/core/nftban_login_alert.sh` | 1,200+ | Login monitoring engine |
-| `cli/lib/nftban/cli/cmd_report.sh` | 1,100+ | Report generation |
-| `cli/lib/nftban/core/nftban_stats.sh` | 1,000+ | Statistics collection |
-| `cli/lib/nftban/core/nftban_portscan_classic.sh` | 900+ | Port scan detection |
-
-### **Largest Go Files:**
-
-| File | Lines | Purpose |
-|------|-------|---------|
-| `pkg/sync/nft.go` | 1,000+ | Nftables synchronization |
-| `pkg/feeds/processor.go` | 800+ | Feed processing engine |
-| `cmd/nftban-ui/main.go` | 700+ | Web UI server |
-| `pkg/geoip/maxmind.go` | 600+ | GeoIP integration |
-| `pkg/api/handlers.go` | 500+ | REST API handlers |
+| Module | Status | Detection Method |
+|--------|--------|------------------|
+| **DDoS** | Active | Classic + Suricata IDS |
+| **Portscan** | Active | Classic + Suricata IDS |
+| **Login** | Active | Classic + Suricata IDS + Scorer |
+| **Botscan** | Active | URL/User-Agent pattern matching |
+| **Geoban** | Active | Country-level IP blocking |
+| **Feeds** | Active | Threat intelligence feeds |
+| **RBL** | Active | Real-time blackhole list monitoring |
 
 ---
 
-## 🔧 Technology Stack
+## Technology Stack
 
-### **Languages & Frameworks:**
+### Languages & Frameworks:
 - **Bash 5.1+** - System scripting, CLI, firewall integration
 - **Go 1.22+** - High-performance backend, web server
 - **HTML5/CSS3/ES6** - Modern web dashboard
 - **JavaScript** - Frontend interactivity
 
-### **Key Dependencies:**
+### Key Dependencies:
 - **nftables 1.0+** - Linux kernel firewall
 - **systemd** - Service management
 - **Polkit** - Privilege separation
 - **PAM** - Authentication
-- **MaxMind GeoIP2** - IP geolocation
+- **DB-IP/MaxMind GeoIP2** - IP geolocation
 - **jq** - JSON processing
+- **Suricata** - IDS integration (optional)
 
 ---
 
-## 📅 Statistics History
+## Statistics History
 
-This page is automatically updated with each major release.
-
-**Previous Updates:**
-- **2025-12-31** - v1.0.21 (this version)
-- **2024-12-15** - v1.0.0 (initial production release)
+| Date | Version | Pure Code | Total Lines | Notes |
+|------|---------|-----------|-------------|-------|
+| **2026-01-13** | v1.0.30 | 97,015 | 173,788 | Botscan, Scorer, RBL, Registries |
+| 2025-12-31 | v1.0.21 | 80,000 | 135,921 | Production release |
+| 2024-12-15 | v1.0.0 | 65,000 | 118,000 | Initial production |
 
 ---
 
 **See Also:**
 - [Home](Home)
-- [Architecture Overview](Architecture-Overview)
+- [Registry Architecture](Registry-Architecture)
 - [CLI Commands Reference](CLI-Commands-Reference)
-- [Contributing Guidelines](Contributing)
+- [Configuration Reference](Configuration-Reference)
