@@ -105,6 +105,14 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, monitoring, emergency procedures
 - **[Groups and Permissions](Groups-and-Permissions)** - Access control model
 
+### 🖥️ Panel Integration
+- **[cPanel Compatibility](cPanel-Compatibility)** - cPanel/WHM native nftables compatibility
+- **[Panel Commands](CLI-Commands-Reference#panel-commands)** - Panel port management
+
+### 🛡️ Security Guides
+- **[Portmapper Security](Portmapper-Security)** - BSI/Hetzner alerts, port 111 hardening
+- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated hardening
+
 ### 📋 Platform & CI
 - **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract (2026)
 - **[CI Failure Classification](CI-Failure-Classification)** - How CI failures are triaged
