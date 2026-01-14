@@ -1,6 +1,6 @@
 # NFTBAN Project Statistics
 
-**Last Updated:** January 13, 2026
+**Last Updated:** January 15, 2026
 **Version:** v1.0.30
 **Status:** Production
 
@@ -107,7 +107,7 @@
 
 | Feature | Count |
 |---------|-------|
-| **CLI Commands** | 48 |
+| **CLI Commands** | 52 |
 | **Config Keys** | 960 |
 | **Report Types** | 14 |
 | **Protection Modules** | 7 |
@@ -122,7 +122,7 @@
 
 | Registry | File | Purpose |
 |----------|------|---------|
-| **CLI Commands** | `commands.registry.yml` | 48 commands, capabilities, RBAC |
+| **CLI Commands** | `commands.registry.yml` | 52 commands, capabilities, RBAC |
 | **Config Files** | `config-registry.json` | 24 config files, mode-aware activation |
 | **Config Keys** | `config-schema.json` | 960 keys with types, defaults, validation |
 | **Reports** | `reports-registry.json` | 14 report types, delivery, metrics |
@@ -164,7 +164,7 @@
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  BASH LAYER (63,872 lines - 65.8%)                         │
-│  ├─ CLI Interface (48 commands)                            │
+│  ├─ CLI Interface (52 commands)                            │
 │  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
 │  ├─ Nftables Integration                                   │
 │  └─ System Integration                                     │
