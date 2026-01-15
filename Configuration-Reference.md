@@ -446,6 +446,8 @@ Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized 
 /etc/nftban/conf.d/
 ├── banner.conf               # Banner customization
 ├── mail.conf                 # Email alert configuration
+├── stats.conf                # Statistics settings
+├── trust.conf                # Trusted provider whitelisting (CDN/cloud)
 ├── ddos/                     # DDoS protection configs
 │   ├── main.conf             # Main DDoS settings
 │   ├── classic.conf          # Classic nftables mode
@@ -460,6 +462,8 @@ Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized 
 │   ├── scorer.conf           # Scoring engine thresholds
 │   ├── classic.conf          # Classic mode
 │   └── suricata.conf         # Suricata mode
+├── botscan/                  # Bot scanner configs
+│   └── main.conf             # Bot detection settings
 └── panels/                   # Control panel configs
     └── directadmin/          # DirectAdmin panel
         └── main.conf         # Panel configuration
@@ -674,6 +678,48 @@ FEEDS_TIMEOUT="300"
 # Enabled feeds (comma-separated)
 ENABLED_FEEDS="FIREHOL_LEVEL1"
 ```
+
+### Trust Module (`/etc/nftban/conf.d/trust.conf`)
+
+Whitelist IP ranges from trusted CDN and cloud providers.
+
+```bash
+# Master switch
+TRUST_ENABLED="true"
+
+# Auto-update settings
+TRUST_AUTO_UPDATE="true"
+TRUST_AUTO_UPDATE_INTERVAL="24"    # hours
+
+# Provider switches (enable with: nftban trust enable PROVIDER)
+TRUST_CLOUDFLARE_ENABLED="false"
+TRUST_AWS_ENABLED="false"
+TRUST_GOOGLE_ENABLED="false"
+TRUST_AZURE_ENABLED="false"
+TRUST_DIGITALOCEAN_ENABLED="false"
+TRUST_FASTLY_ENABLED="false"
+
+# Validation
+TRUST_MIN_RANGES="5"               # Minimum ranges to accept
+TRUST_MAX_RANGES="50000"           # Maximum ranges to accept
+TRUST_DOWNLOAD_TIMEOUT="60"        # seconds
+```
+
+**Supported Providers:**
+
+| Provider | Description | IPv4 | IPv6 |
+|----------|-------------|------|------|
+| `CLOUDFLARE` | CDN/Proxy | ✓ | ✓ |
+| `AWS` | Amazon Web Services | ✓ | ✓ |
+| `GOOGLE` | Google Cloud Platform | ✓ | ✓ |
+| `AZURE` | Microsoft Azure | ✓ | - |
+| `DIGITALOCEAN` | DigitalOcean | ✓ | - |
+| `FASTLY` | Fastly CDN | ✓ | ✓ |
+
+**Files:**
+- Cache: `/var/cache/nftban/trust/`
+- Whitelist: `/etc/nftban/whitelist.d/30-trust-*.conf`
+- Log: `/var/log/nftban/trust.log`
 
 ---
 

@@ -35,14 +35,14 @@ FIREWALL & SECURITY:
   panel            Web hosting panel integration (DirectAdmin, cPanel, Plesk)
   permissions      Audit & enforce file permissions
   port             Port management (add, remove, block, unblock)
-  cloudflare       Cloudflare integration (enable, disable, update)
+  cloudflare       Cloudflare integration (alias for: trust CLOUDFLARE)
 
 PROTECTION MODULES:
   ddos             DDoS protection (SYN flood, rate limiting)
   portscan         Port-scan detection (Suricata or kernel logs)
   login            SSH login monitor (alerts, auto-ban)
   feeds            Threat feeds (list, enable, disable, update)
-  trust            Trust feeds - whitelist CDN/cloud (Cloudflare, AWS)
+  trust            Trusted providers (Cloudflare, AWS, Google, Azure, etc.)
   country          Country blocking (enable/disable by ISO code)
   geoip            IP geolocation lookup (DB-IP or MaxMind)
   geoban           Geographic IP blocking (ban/unban by country)
@@ -404,18 +404,47 @@ nftban feeds update
 nftban feeds stats
 ```
 
-### Trust Feeds (CDN/Cloud Whitelisting)
+### Trust Module (CDN/Cloud Provider Whitelisting)
+
+Automatically whitelist IP ranges from trusted CDN and cloud providers.
+
+**Supported Providers:**
+- `CLOUDFLARE` - Cloudflare CDN/Proxy
+- `AWS` - Amazon Web Services
+- `GOOGLE` - Google Cloud Platform
+- `AZURE` - Microsoft Azure
+- `DIGITALOCEAN` - DigitalOcean
+- `FASTLY` - Fastly CDN
 
 ```bash
-# Enable Cloudflare IP whitelisting
-nftban trust enable cloudflare
-
-# Enable AWS IP whitelisting
-nftban trust enable aws
-
-# List enabled trust feeds
+# List all available providers
 nftban trust list
+
+# Enable a provider
+sudo nftban trust enable CLOUDFLARE
+sudo nftban trust enable AWS
+
+# Disable a provider
+sudo nftban trust disable CLOUDFLARE
+
+# Update IP ranges (all enabled providers)
+sudo nftban trust update
+
+# Update specific provider
+sudo nftban trust update CLOUDFLARE
+
+# Check status
+nftban trust status
+nftban trust status CLOUDFLARE
+
+# Cloudflare shortcut (backward compatible)
+sudo nftban cloudflare enable
+sudo nftban cloudflare update
+nftban cloudflare status
 ```
+
+**Configuration:** `/etc/nftban/conf.d/trust.conf`
+**Whitelist files:** `/etc/nftban/whitelist.d/30-trust-*.conf`
 
 ### GeoIP & Country Blocking
 
