@@ -150,6 +150,91 @@ nftban metrics enterprise-key status
 
 ---
 
+### Zabbix Integration (v1.3.0+)
+
+Configuration file: `/etc/nftban/conf.d/zabbix.conf`
+
+```bash
+# =============================================================================
+# ZABBIX INTEGRATION
+# =============================================================================
+NFTBAN_ZABBIX_ENABLED="NO"
+NFTBAN_ZABBIX_SERVER=""
+NFTBAN_ZABBIX_PORT="10051"
+NFTBAN_ZABBIX_HOSTNAME=""
+
+# TLS Settings
+NFTBAN_ZABBIX_TLS_MODE="none"      # none, psk, cert
+NFTBAN_ZABBIX_PSK_IDENTITY=""
+NFTBAN_ZABBIX_PSK_FILE=""
+
+# LLD Settings
+NFTBAN_ZABBIX_LLD_ENABLED="YES"
+NFTBAN_ZABBIX_LLD_INTERVAL="3600"
+```
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_ZABBIX_ENABLED` | "NO" | Enable Zabbix trapper export |
+| `NFTBAN_ZABBIX_SERVER` | "" | Zabbix server address |
+| `NFTBAN_ZABBIX_PORT` | "10051" | Zabbix trapper port |
+| `NFTBAN_ZABBIX_HOSTNAME` | "" | Host name in Zabbix (default: system hostname) |
+| `NFTBAN_ZABBIX_TLS_MODE` | "none" | TLS mode: none, psk, cert |
+| `NFTBAN_ZABBIX_LLD_ENABLED` | "YES" | Enable Low-Level Discovery |
+
+👉 **[Full Zabbix Integration Guide](Zabbix-Integration)**
+
+---
+
+### Connectors Framework (v1.3.0+)
+
+Configuration file: `/etc/nftban/conf.d/connectors.conf`
+
+Supports: Elasticsearch, Kafka, syslog, webhook, file export.
+
+```bash
+# =============================================================================
+# CONNECTORS FRAMEWORK
+# =============================================================================
+NFTBAN_CONNECTORS_ENABLED="NO"
+NFTBAN_CONNECTORS_INTERVAL="60"
+
+# Elasticsearch
+NFTBAN_CONNECTOR_ELASTICSEARCH_ENABLED="NO"
+NFTBAN_CONNECTOR_ELASTICSEARCH_URL=""
+NFTBAN_CONNECTOR_ELASTICSEARCH_INDEX="nftban"
+
+# Kafka
+NFTBAN_CONNECTOR_KAFKA_ENABLED="NO"
+NFTBAN_CONNECTOR_KAFKA_BROKERS=""
+NFTBAN_CONNECTOR_KAFKA_TOPIC="nftban"
+
+# Syslog
+NFTBAN_CONNECTOR_SYSLOG_ENABLED="NO"
+NFTBAN_CONNECTOR_SYSLOG_SERVER=""
+NFTBAN_CONNECTOR_SYSLOG_PORT="514"
+
+# Webhook
+NFTBAN_CONNECTOR_WEBHOOK_ENABLED="NO"
+NFTBAN_CONNECTOR_WEBHOOK_URL=""
+
+# File
+NFTBAN_CONNECTOR_FILE_ENABLED="NO"
+NFTBAN_CONNECTOR_FILE_PATH="/var/lib/nftban/exports/metrics.ndjson"
+```
+
+| Connector | Variables | Description |
+|-----------|-----------|-------------|
+| Elasticsearch | `ELASTICSEARCH_URL`, `INDEX`, `USER`, `PASS` | Export to ES/OpenSearch |
+| Kafka | `KAFKA_BROKERS`, `TOPIC`, `SECURITY_PROTOCOL` | Export to Kafka topics |
+| Syslog | `SYSLOG_SERVER`, `PORT`, `PROTOCOL`, `FORMAT` | RFC 5424 syslog export |
+| Webhook | `WEBHOOK_URL`, `AUTH`, `TOKEN` | HTTP POST to custom endpoint |
+| File | `FILE_PATH`, `FORMAT`, `ROTATION` | NDJSON/JSON/CSV file export |
+
+👉 **[Full Connectors Guide](Connectors-Guide)**
+
+---
+
 ### GeoIP Configuration
 
 ```bash

@@ -1,8 +1,8 @@
 # NFTBan CLI Commands Reference
 
-**Complete command reference for NFTBAN v1.0**
+**Complete command reference for NFTBAN v1.3**
 
-> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all 44 CLI commands for managing your nftables-based firewall.
+> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all 46 CLI commands for managing your nftables-based firewall.
 
 ---
 
@@ -50,6 +50,8 @@ PROTECTION MODULES:
 MONITORING & REPORTING:
   gui              Web GUI (nftban-ui on port 8443)
   metrics          Metrics collection (Prometheus/VictoriaMetrics)
+  zabbix           Zabbix trapper export (v1.3.0+)
+  connector        Generic connectors (ES, Kafka, syslog, webhook)
   stats            Statistics (top IPs, recent bans, trends)
   watchdog         System resource monitoring (load, memory, I/O)
   report           Security reports (HTML, email)
@@ -248,6 +250,76 @@ nftban metrics enterprise-key remove
 ```
 
 > Note: Enterprise features require contacting VictoriaMetrics directly.
+
+### Zabbix Integration (v1.3.0+)
+
+Export metrics to Zabbix monitoring using native trapper protocol.
+
+```bash
+# Interactive setup wizard
+nftban zabbix setup
+
+# Check Zabbix configuration
+nftban zabbix status
+
+# Test connectivity
+nftban zabbix test
+
+# Force metrics push
+nftban zabbix push
+
+# Send LLD discovery data
+nftban zabbix discovery
+
+# Show current config
+nftban zabbix config
+```
+
+| Option | Description |
+|--------|-------------|
+| `--server=<host>` | Zabbix server address |
+| `--port=<port>` | Zabbix trapper port (default: 10051) |
+| `--host=<name>` | Hostname in Zabbix |
+| `--tls` | Enable TLS encryption |
+| `--psk` | Use PSK authentication |
+
+👉 **[Full Zabbix Integration Guide](Zabbix-Integration)**
+
+### Connector Framework (v1.3.0+)
+
+Export metrics and events to external systems (Elasticsearch, Kafka, syslog, webhook, file).
+
+```bash
+# List configured connectors
+nftban connector list
+nftban connector list --status
+
+# Add a new connector
+nftban connector add elasticsearch --url=http://es:9200 --index=nftban
+
+# Test connector
+nftban connector test elasticsearch
+
+# Enable/disable connector
+nftban connector enable elasticsearch
+nftban connector disable elasticsearch
+
+# Force push to all enabled connectors
+nftban connector push
+
+# Show connector details
+nftban connector show elasticsearch
+```
+
+| Connector | Description |
+|-----------|-------------|
+| `elasticsearch` | Elasticsearch/OpenSearch export |
+| `kafka` | Apache Kafka topic export |
+| `syslog` | RFC 5424 syslog export |
+| `webhook` | HTTP POST to custom endpoint |
+| `file` | NDJSON file export |
+
+👉 **[Full Connectors Guide](Connectors-Guide)**
 
 👉 **[Full Metrics Architecture Guide](Metrics-Architecture)**
 

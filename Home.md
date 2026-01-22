@@ -103,6 +103,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Zabbix Integration](Zabbix-Integration)** - Native Zabbix trapper export with LLD (NEW v1.3.0)
 - **[Connectors Guide](Connectors-Guide)** - Export to Elasticsearch, Kafka, syslog, files (NEW v1.3.0)
 - **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
+- **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
 ### 🔐 Security
 - **[Security Overview](Security)** - Security landing page, vulnerability reporting
