@@ -99,6 +99,11 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Debug & Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace and smoke tests
 - **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
 
+### 📈 Monitoring & Export
+- **[Zabbix Integration](Zabbix-Integration)** - Native Zabbix trapper export with LLD (NEW v1.3.0)
+- **[Connectors Guide](Connectors-Guide)** - Export to Elasticsearch, Kafka, syslog, files (NEW v1.3.0)
+- **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
+
 ### 🔐 Security
 - **[Security Overview](Security)** - Security landing page, vulnerability reporting
 - **[Security Architecture](Security-Architecture)** - FHS Auto-Heal, Polkit integration, unique security model
