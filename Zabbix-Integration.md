@@ -40,10 +40,15 @@ NFTBAN_ZABBIX_HOSTNAME="auto"
 
 Templates are located at `/usr/share/nftban/templates/zabbix/`:
 
-- **Zabbix 6.x+**: `nftban_template_6x.yaml` (native YAML)
-- **Zabbix 5.x**: `nftban_template_5x.xml` (XML format)
+| Zabbix Version | Template File | Format |
+|----------------|---------------|--------|
+| **7.0+** | `nftban_template_7x.yaml` | YAML with `template_groups` |
+| **6.x** | `nftban_template_6x.yaml` | YAML with `groups` |
+| **5.x** | `nftban_template_5x.xml` | XML format |
 
-Import via Zabbix web interface: **Configuration → Templates → Import**
+Import via Zabbix web interface: **Data collection → Templates → Import**
+
+> **Note:** Zabbix 7.0 uses `template_groups` instead of `groups` in the YAML schema. Use the 7.x template for best compatibility.
 
 ### 3. Link Template to Host
 
@@ -200,6 +205,34 @@ nftban zabbix config --validate
 | `nftban.nftables.elements_total` | Gauge | Total set elements |
 | `nftban.nftables.apply_latency` | Gauge | Rule apply latency (ms) |
 | `nftban.nftables.apply_errors` | Counter | Apply errors total |
+
+### Server Inventory Metrics (7.x template)
+
+The Zabbix 7.x template includes comprehensive server inventory with automatic Zabbix inventory population:
+
+| Key | Type | Inventory Link | Description |
+|-----|------|----------------|-------------|
+| `nftban.server.hostname` | Text | NAME | Short hostname |
+| `nftban.server.fqdn` | Text | HOST_NETMASK | Fully qualified domain name |
+| `nftban.server.os` | Text | OS | OS identifier (fedora, ubuntu) |
+| `nftban.server.os_release` | Text | OS_SHORT | Pretty name (Fedora 42, Ubuntu 24.04) |
+| `nftban.server.kernel` | Text | SOFTWARE | Kernel version |
+| `nftban.server.arch` | Text | TYPE | Architecture (x86_64, aarch64) |
+| `nftban.server.cpu_cores` | Gauge | - | CPU core count |
+| `nftban.server.cpu_model` | Text | HARDWARE | CPU model name |
+| `nftban.server.memory_total` | Gauge | - | Total RAM (bytes) |
+| `nftban.server.memory_available` | Gauge | - | Available RAM (bytes) |
+| `nftban.server.uptime` | Counter | - | Server uptime (seconds) |
+| `nftban.server.boot_time` | Timestamp | - | Boot timestamp |
+| `nftban.server.primary_ip` | Text | HOST_ROUTER | Primary IPv4 address |
+| `nftban.server.interfaces` | Text | - | Network interfaces (JSON array) |
+| `nftban.server.timezone` | Text | - | System timezone |
+| `nftban.server.virtualization` | Text | TYPE_FULL | VM type (kvm, vmware, docker, none) |
+| `nftban.server.cloud_provider` | Text | VENDOR | Cloud (aws, gcp, azure, digitalocean) |
+| `nftban.server.region` | Text | LOCATION | Cloud region/datacenter |
+| `nftban.server.load_1m` | Float | - | 1-minute load average |
+| `nftban.server.load_5m` | Float | - | 5-minute load average |
+| `nftban.server.load_15m` | Float | - | 15-minute load average |
 
 ---
 
