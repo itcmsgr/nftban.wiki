@@ -22,18 +22,21 @@ The Zabbix exporter sends metrics directly to Zabbix using the native trapper (s
 
 ### 1. Enable Zabbix Export
 
-Edit `/etc/nftban/nftban.conf`:
+Edit `/etc/nftban/conf.d/zabbix.conf`:
 
 ```bash
 # Enable Zabbix exporter
-NFTBAN_ZABBIX_ENABLED="true"
+NFTBAN_ZABBIX_ENABLED="YES"
 
 # Primary Zabbix server
 NFTBAN_ZABBIX_SERVER="zabbix.example.com"
 NFTBAN_ZABBIX_PORT="10051"
 
-# Hostname as registered in Zabbix (auto = use system hostname)
-NFTBAN_ZABBIX_HOSTNAME="auto"
+# Hostname as registered in Zabbix (leave empty for system hostname)
+NFTBAN_ZABBIX_HOSTNAME=""
+
+# Enable server inventory metrics
+NFTBAN_ZABBIX_METRICS_SERVER="YES"
 ```
 
 ### 2. Import Zabbix Template
@@ -206,9 +209,9 @@ nftban zabbix config --validate
 | `nftban.nftables.apply_latency` | Gauge | Rule apply latency (ms) |
 | `nftban.nftables.apply_errors` | Counter | Apply errors total |
 
-### Server Inventory Metrics (7.x template)
+### Server Inventory Metrics
 
-The Zabbix 7.x template includes comprehensive server inventory with automatic Zabbix inventory population:
+Both 6.x and 7.x templates include comprehensive server inventory with automatic Zabbix inventory population:
 
 | Key | Type | Inventory Link | Description |
 |-----|------|----------------|-------------|

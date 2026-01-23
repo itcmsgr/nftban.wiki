@@ -380,6 +380,74 @@ The CLI banner displays a health indicator:
 
 Health status is updated by `nftban-health.timer` (runs daily).
 
+### Configuration Status
+
+```bash
+# Show enabled modules and config status
+nftban health config
+
+# Verbose with file paths
+nftban health config --verbose
+```
+
+Output shows:
+- Module enabled/disabled status (● ON / ○ OFF)
+- Service status (running, stopped, timer)
+- Config status (current, CHANGED, default)
+- Reload hint when needed
+
+---
+
+## Configuration Management
+
+### Config Commands
+
+```bash
+# Show merged configuration (defaults + overrides)
+nftban config show
+
+# Get specific module config
+nftban config get portscan
+nftban config get portscan --json
+
+# Set a value (writes to .conf.local)
+sudo nftban config set portscan PORTSCAN_BAN_THRESHOLD=20
+
+# Reset to default
+sudo nftban config reset portscan PORTSCAN_BAN_THRESHOLD
+
+# Validate configuration
+nftban config test
+nftban config test --verbose
+
+# Show config differences
+nftban config diff
+```
+
+### Config Reload
+
+Apply configuration changes to running services:
+
+```bash
+# Reload all services
+sudo nftban config reload
+
+# Reload specific module
+sudo nftban config reload portscan
+sudo nftban config reload login
+
+# Check status before reload
+nftban config status
+```
+
+**Module to Service Mapping:**
+
+| Module | Service | Reload |
+|--------|---------|--------|
+| portscan, ddos, geoban | nftband | SIGHUP |
+| login | nftban-login-monitor | SIGHUP |
+| feeds, zabbix | Timer-based | Auto |
+
 ---
 
 ## Firewall Management

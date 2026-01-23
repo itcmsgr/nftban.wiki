@@ -2,7 +2,7 @@
 
 **Complete reference for the central configuration file**
 
-**Version:** 1.1.0 | **Date:** January 2026
+**Version:** 1.2.0 | **Date:** January 2026
 
 ---
 
@@ -1100,6 +1100,89 @@ nftban config show
 
 # Debug dump of config
 nftban debug dump config
+```
+
+---
+
+## 🔄 Configuration Reload
+
+NFTBan provides a central mechanism to apply configuration changes to running services.
+
+### How Config Changes Work
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    CONFIG CHANGE FLOW                           │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  1. EDIT:   vi /etc/nftban/conf.d/portscan/main.conf.local      │
+│                                                                 │
+│  2. CHECK:  nftban health config                                │
+│             Shows: portscan  ● ON  running  CHANGED ←           │
+│                                                                 │
+│  3. APPLY:  nftban config reload portscan                       │
+│             → Validates config syntax                           │
+│             → Sends SIGHUP to nftband                           │
+│             → Saves checksums for tracking                      │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Service Types
+
+| Type | Example Services | Reload Method |
+|------|------------------|---------------|
+| **Persistent Daemons** | nftband, nftban-login-monitor, nftban-api | SIGHUP signal |
+| **Timer Services** | feeds, metrics, zabbix exporters | Auto-reload on next run |
+
+### Reload Commands
+
+```bash
+# Check module and config status
+nftban health config
+nftban health config --verbose    # Include file paths
+
+# Apply config changes
+nftban config reload              # Reload all services
+nftban config reload portscan     # Reload specific module
+nftban config reload ddos         # Reload DDoS module
+
+# Detailed config status
+nftban config status
+```
+
+### Module to Service Mapping
+
+| Module | Service | Reload Method |
+|--------|---------|---------------|
+| `portscan` | nftband.service | SIGHUP |
+| `ddos` | nftband.service | SIGHUP |
+| `login` | nftban-login-monitor.service | SIGHUP |
+| `geoban` | nftband.service | SIGHUP |
+| `feeds` | Timer-based | Auto (next run) |
+| `suricata` | nftban-suricata.service | SIGHUP |
+
+### Config Tracking
+
+NFTBan tracks loaded config via SHA256 checksums stored in `/run/nftban/config-loaded/`:
+
+```bash
+# View loaded config checksums
+ls -la /run/nftban/config-loaded/
+
+# Check if reload needed
+nftban health config
+# Output shows CHANGED if config modified since load
+```
+
+### systemd reload
+
+Services support `systemctl reload`:
+
+```bash
+# Reload via systemctl (alternative to CLI)
+systemctl reload nftband.service
+systemctl reload nftban-login-monitor.service
 ```
 
 ---
