@@ -1,6 +1,6 @@
 # Zabbix Integration
 
-**Version:** 1.3.0 | **Added:** January 2026
+**Version:** 1.6.0 | **Updated:** January 2026
 
 NFTBan provides native Zabbix integration via the trapper protocol, enabling real-time metrics export to Zabbix servers with support for Low-Level Discovery (LLD).
 
@@ -10,11 +10,32 @@ NFTBan provides native Zabbix integration via the trapper protocol, enabling rea
 
 The Zabbix exporter sends metrics directly to Zabbix using the native trapper (sender) protocol. Features include:
 
+- **Unified exporter** - Single timer handles all metrics collection and export
 - **Multi-target support** - Send to multiple Zabbix servers with failover
 - **TLS/PSK encryption** - Secure communication with Zabbix 5.x+
 - **Low-Level Discovery (LLD)** - Dynamic discovery of modules, interfaces, countries, feeds, timers
 - **85+ metrics** - Comprehensive coverage of daemon, bans, events, feeds, geoban, nftables
 - **Batch sending** - Efficient metric delivery with configurable intervals
+
+---
+
+## Architecture
+
+Zabbix export is handled by the **unified exporter**:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Unified Exporter                              │
+│                    nftban-unified-exporter.timer                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│   stats.json ──► Collection ──► zabbix_sender ──► Zabbix Server │
+│   bans.log                      (trapper protocol)              │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Timer:** `nftban-unified-exporter.timer` (60s interval)
 
 ---
 
@@ -39,7 +60,17 @@ NFTBAN_ZABBIX_HOSTNAME=""
 NFTBAN_ZABBIX_METRICS_SERVER="YES"
 ```
 
-### 2. Import Zabbix Template
+### 2. Ensure Unified Exporter is Running
+
+```bash
+# Enable the unified exporter timer
+systemctl enable --now nftban-unified-exporter.timer
+
+# Verify it's running
+systemctl status nftban-unified-exporter.timer
+```
+
+### 3. Import Zabbix Template
 
 Templates are located at `/usr/share/nftban/templates/zabbix/`:
 
@@ -49,17 +80,17 @@ Templates are located at `/usr/share/nftban/templates/zabbix/`:
 | **6.x** | `nftban_template_6x.yaml` | YAML with `groups` |
 | **5.x** | `nftban_template_5x.xml` | XML format |
 
-Import via Zabbix web interface: **Data collection → Templates → Import**
+Import via Zabbix web interface: **Data collection -> Templates -> Import**
 
 > **Note:** Zabbix 7.0 uses `template_groups` instead of `groups` in the YAML schema. Use the 7.x template for best compatibility.
 
-### 3. Link Template to Host
+### 4. Link Template to Host
 
-1. Go to **Configuration → Hosts**
+1. Go to **Configuration -> Hosts**
 2. Select your NFTBan host
-3. **Templates** tab → Link `NFTBan` template
+3. **Templates** tab -> Link `NFTBan` template
 
-### 4. Test Connection
+### 5. Test Connection
 
 ```bash
 nftban zabbix test
@@ -70,6 +101,8 @@ nftban zabbix test
 ## Configuration Reference
 
 ### Basic Settings
+
+Configuration file: `/etc/nftban/conf.d/zabbix.conf`
 
 | Setting | Default | Description |
 |---------|---------|-------------|
@@ -282,8 +315,8 @@ nc -zv zabbix.example.com 10051
 # Test with zabbix_sender
 zabbix_sender -z zabbix.example.com -p 10051 -s "$(hostname)" -k "nftban.test" -o 1
 
-# Check NFTBan exporter logs
-journalctl -u nftban -f | grep -i zabbix
+# Check unified exporter logs
+journalctl -u nftban-unified-exporter.service -f | grep -i zabbix
 ```
 
 ### Common Issues
@@ -309,6 +342,8 @@ nftban zabbix push --dry-run --verbose
 
 ## See Also
 
+- [Metrics Architecture](Metrics-Architecture) - Overall metrics design
 - [Connectors Guide](Connectors-Guide) - Generic export connectors (ES, Kafka, File)
 - [Configuration Reference](Configuration-Reference) - Full configuration options
 - [CLI Commands Reference](CLI-Commands-Reference) - Complete CLI documentation
+- [Timer Schedule](Timer-Schedule) - Timer architecture

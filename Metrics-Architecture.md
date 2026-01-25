@@ -1,316 +1,288 @@
 # NFTBan Metrics Architecture
 
-**Version:** 1.0.0
+**Version:** 1.6.0
 
 ---
 
 ## Overview
 
-NFTBan provides **optional** metrics collection using a flexible Agent/Storage model. You choose:
-1. **Agent** - What collects/scrapes metrics
-2. **Storage** - Where metrics are stored
+NFTBan uses a **file-based metrics backend** with optional export adapters. The architecture is simple and efficient:
 
-**Important:** NFTBan works perfectly without metrics. Metrics collection is optional.
+- **Backend**: `stats.json` + `bans.log` (native storage)
+- **Collection**: Unified exporter with collection groups
+- **Export**: Optional adapters (Prometheus, Zabbix, connectors)
 
----
-
-## Agent/Storage Model
-
-### Agents (Scrapers)
-
-| Agent | Description | Best For |
-|-------|-------------|----------|
-| **prometheus** | CNCF standard, wide ecosystem | Existing Prometheus users |
-| **vmagent** | Lightweight drop-in replacement | Lower resource usage |
-| **none** | No agent (use external scraper) | Existing monitoring infrastructure |
-
-### Storage Options
-
-| Storage | Description | Best For |
-|---------|-------------|----------|
-| **prometheus-local** | Prometheus TSDB (local) | Standard setups |
-| **vm-local** | VictoriaMetrics (local) | Long retention, compression |
-| **remote** | Ship to external backend | Centralized monitoring |
+**Important:** NFTBan works perfectly without external metrics systems. Prometheus is an **optional adapter**, disabled by default.
 
 ---
 
-## Installation Modes
+## Architecture Diagram
 
-### Prometheus Setups
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        NFTBan Metrics Architecture                       │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                         │
+│   ┌─────────────────────────────────────────────────────────────────┐   │
+│   │                    NATIVE BACKEND (Always Active)                │   │
+│   │                                                                 │   │
+│   │   /var/lib/nftban/stats.json    ← Live statistics              │   │
+│   │   /var/log/nftban/bans.log      ← Ban history                  │   │
+│   │                                                                 │   │
+│   └─────────────────────────────────────────────────────────────────┘   │
+│                              │                                          │
+│                              ▼                                          │
+│   ┌─────────────────────────────────────────────────────────────────┐   │
+│   │                    UNIFIED EXPORTER                              │   │
+│   │                    nftban-unified-exporter.timer (60s)           │   │
+│   │                                                                 │   │
+│   │   Collection Groups:                                            │   │
+│   │   ├── live       (60s)   - Active bans, events, daemon status   │   │
+│   │   ├── extended   (5min)  - Feed stats, module health            │   │
+│   │   └── inventory  (1hr)   - Server info, configuration state     │   │
+│   │                                                                 │   │
+│   └─────────────────────────────────────────────────────────────────┘   │
+│                              │                                          │
+│              ┌───────────────┼───────────────┐                          │
+│              ▼               ▼               ▼                          │
+│   ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐          │
+│   │   PROMETHEUS    │ │     ZABBIX      │ │   CONNECTORS    │          │
+│   │   (Optional)    │ │   (Optional)    │ │   (Optional)    │          │
+│   │                 │ │                 │ │                 │          │
+│   │ OFF by default  │ │ zabbix_sender   │ │ ES, Kafka, etc  │          │
+│   │ textfile format │ │ trapper proto   │ │ file export     │          │
+│   └─────────────────┘ └─────────────────┘ └─────────────────┘          │
+│                                                                         │
+└─────────────────────────────────────────────────────────────────────────┘
+```
 
-#### Mode A: Prometheus All-in-One (Simplest)
+---
+
+## Native Backend
+
+NFTBan stores all metrics data locally in simple, efficient formats:
+
+### stats.json
+
+Location: `/var/lib/nftban/stats.json`
+
+Contains real-time statistics:
+- Active ban count
+- Total bans/unbans
+- Events processed
+- Module status
+- Feed statistics
+
+```json
+{
+  "timestamp": "2026-01-25T10:30:00Z",
+  "daemon": {
+    "uptime": 86400,
+    "status": "running",
+    "version": "1.6.0"
+  },
+  "bans": {
+    "active": 142,
+    "total": 5832,
+    "temporary": 98,
+    "permanent": 44
+  },
+  "events": {
+    "processed": 125000,
+    "rate": 2.5
+  }
+}
+```
+
+### bans.log
+
+Location: `/var/log/nftban/bans.log`
+
+Structured log of all ban events:
+```
+2026-01-25T10:30:15Z BAN 1.2.3.4 reason=ssh_brute module=login duration=3600
+2026-01-25T10:35:22Z UNBAN 1.2.3.4 reason=timeout
+```
+
+---
+
+## Unified Exporter
+
+The **unified exporter** is the single collection and export mechanism for all metrics targets. It replaces multiple legacy exporters with one efficient timer.
+
+### Timer
+
+- **Name**: `nftban-unified-exporter.timer`
+- **Interval**: 60 seconds
+- **Boot delay**: 45 seconds
+- **Jitter**: 30 seconds (deterministic per host)
+
+### Collection Groups
+
+Metrics are organized into collection groups with different frequencies:
+
+| Group | Interval | Metrics |
+|-------|----------|---------|
+| **live** | 60s | Active bans, event rate, daemon status, queue depth |
+| **extended** | 5min | Feed stats, module health, nftables counters |
+| **inventory** | 1hr | Server info, CPU/memory, OS version, config state |
+
+### Enable/Disable
 
 ```bash
-nftban metrics enable
-# or explicitly:
-nftban metrics enable --agent=prometheus --storage=prometheus-local
-```
+# Enable unified exporter
+systemctl enable --now nftban-unified-exporter.timer
 
-**Architecture:**
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  node_exporter  │────▶│   Prometheus    │────▶│  Prometheus     │
-│  :9100          │     │   (scraper)     │     │  TSDB (local)   │
-├─────────────────┤     │   :9090         │     │                 │
-│ nftban-metrics  │────▶│                 │     │                 │
-│ exporter        │     └─────────────────┘     └─────────────────┘
-└─────────────────┘
-```
+# Check status
+systemctl status nftban-unified-exporter.timer
 
-**Installs:** prometheus, node_exporter
-**Best for:** Standard setups, existing Prometheus users
+# View recent runs
+journalctl -u nftban-unified-exporter.service --since '1 hour ago'
+```
 
 ---
 
-#### Mode C1: Prometheus + VictoriaMetrics Storage
+## Export Adapters
+
+### Prometheus (Optional - OFF by Default)
+
+Prometheus export is an **optional adapter** that writes metrics in textfile format for node_exporter to scrape.
+
+**Configuration:**
+```bash
+# /etc/nftban/nftban.conf
+NFTBAN_EXPORT_PROMETHEUS="false"  # Default: OFF
+```
+
+**Enable Prometheus export:**
+```bash
+# Edit config
+sudo sed -i 's/NFTBAN_EXPORT_PROMETHEUS="false"/NFTBAN_EXPORT_PROMETHEUS="true"/' /etc/nftban/nftban.conf
+
+# Or use CLI
+nftban config set NFTBAN_EXPORT_PROMETHEUS=true
+```
+
+**Metrics location:**
+```
+/var/lib/node_exporter/textfile_collector/nftban.prom
+```
+
+**Note:** You need node_exporter installed and configured to scrape textfile_collector directory.
+
+### Zabbix (Optional)
+
+Zabbix export uses the native `zabbix_sender` protocol to push metrics directly to Zabbix servers.
+
+**Configuration:** `/etc/nftban/conf.d/zabbix.conf`
 
 ```bash
-nftban metrics enable --agent=prometheus --storage=vm-local
+NFTBAN_ZABBIX_ENABLED="YES"
+NFTBAN_ZABBIX_SERVER="zabbix.example.com"
+NFTBAN_ZABBIX_PORT="10051"
 ```
 
-**Architecture:**
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  node_exporter  │────▶│   Prometheus    │────▶│ VictoriaMetrics │
-│  :9100          │     │   (scraper)     │     │   (storage)     │
-├─────────────────┤     │   :9090         │     │   :8428         │
-│ nftban-metrics  │────▶│                 │     │                 │
-│ exporter        │     │   remote_write  │────▶│  10x compress   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-```
+See [Zabbix Integration](Zabbix-Integration) for full documentation.
 
-**Installs:** prometheus, victoriametrics, node_exporter
-**Best for:** Long retention, better compression, resource-constrained systems
+### Connectors (Optional)
 
----
+Generic connectors for enterprise integrations:
+- Elasticsearch/OpenSearch
+- Kafka
+- Syslog (RFC 5424)
+- Webhook
+- File export (NDJSON)
 
-### VictoriaMetrics Setups
+**Configuration:** `/etc/nftban/conf.d/connectors.conf`
 
-#### Mode B: vmagent to Remote Backend
-
-```bash
-nftban metrics enable --agent=vmagent --storage=remote \
-  --remote-write-url=https://your-backend/api/v1/write \
-  --token=/etc/nftban/grafana.token \
-  --labels=site=prod,env=production
-```
-
-**Architecture:**
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  node_exporter  │────▶│    vmagent      │────▶│  Remote Backend │
-│  :9100          │     │   (scraper)     │     │ (Grafana Cloud, │
-├─────────────────┤     │   :8429         │     │  Mimir, etc.)   │
-│ nftban-metrics  │────▶│                 │     │                 │
-│ exporter        │     │   remote_write  │────▶│                 │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-```
-
-**Installs:** vmagent, node_exporter
-**Best for:** Centralized monitoring, cloud dashboards
-
-**Supported Remote Backends:**
-- Grafana Cloud: `https://<stack>.grafana.net/api/prom/push`
-- VictoriaMetrics: `https://your-vm/api/v1/write`
-- Mimir/Cortex: `https://your-mimir/api/v1/push`
-- Thanos Receive: `https://your-thanos/api/v1/receive`
-
----
-
-#### Mode C2: vmagent + Local VictoriaMetrics (Full VM Stack)
-
-```bash
-nftban metrics enable --agent=vmagent --storage=vm-local
-```
-
-**Architecture:**
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  node_exporter  │────▶│    vmagent      │────▶│ VictoriaMetrics │
-│  :9100          │     │   (scraper)     │     │   (storage)     │
-├─────────────────┤     │   :8429         │     │   :8428         │
-│ nftban-metrics  │────▶│                 │     │                 │
-│ exporter        │     │   remote_write  │────▶│  10x compress   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-```
-
-**Installs:** vmagent, victoriametrics, node_exporter
-**Best for:** Maximum efficiency, lowest resource usage
-
----
-
-### Special Modes
-
-#### NFTBan Pro (Managed Metrics)
-
-```bash
-nftban metrics enable --pro
-```
-
-**Features:**
-- Central dashboard at pro.nftban.com
-- Server inventory and benchmarking
-- AI-powered recommendations
-- Automatic license validation
-
-**Requires:** Subscription token at `/etc/nftban/pro.token`
-
----
-
-#### External Agent (BYO Scraper)
-
-```bash
-nftban metrics enable --agent=none --storage=remote
-```
-
-Only exposes exporters (node_exporter, nftban-metrics-exporter).
-You provide your own scraper (Datadog, Telegraf, etc.).
+See [Connectors Guide](Connectors-Guide) for full documentation.
 
 ---
 
 ## CLI Reference
 
-### Enable Metrics
+### Status Commands
 
 ```bash
-# Show all options
-nftban metrics help
-
-# Mode A - Prometheus all-in-one
-nftban metrics enable
-
-# Mode B - vmagent to remote
-nftban metrics enable --agent=vmagent --storage=remote \
-  --remote-write-url=https://vm.example.com/api/v1/write
-
-# Mode C1 - Prometheus + VictoriaMetrics
-nftban metrics enable --agent=prometheus --storage=vm-local
-
-# Mode C2 - Full VM stack
-nftban metrics enable --agent=vmagent --storage=vm-local
-
-# NFTBan Pro
-nftban metrics enable --pro
-```
-
-### Options
-
-| Option | Description |
-|--------|-------------|
-| `--agent=<agent>` | prometheus, vmagent, none |
-| `--storage=<storage>` | prometheus-local, vm-local, remote |
-| `--remote-write-url=<URL>` | Remote write endpoint (required for remote) |
-| `--token=<FILE>` | Bearer token file for authentication |
-| `--labels=<KEY=VAL,...>` | External labels |
-| `--retention=<period>` | Data retention (default: 90d) |
-| `--vm-version=<ver>` | VictoriaMetrics version (default: v1.99.0) |
-
-### Status & Validation
-
-```bash
-# Check metrics status
+# Show metrics status
 nftban metrics status
 
-# Validate pipeline health
+# Show what would be exported (dry run)
+nftban metrics export --dry-run
+
+# Validate export pipeline
 nftban metrics pipeline
-nftban metrics pipeline --json
 ```
 
-### Disable Metrics
+### Configuration
 
 ```bash
-nftban metrics disable
+# Show metrics configuration
+nftban metrics config
+
+# Enable Prometheus export
+nftban config set NFTBAN_EXPORT_PROMETHEUS=true
+
+# Disable Prometheus export
+nftban config set NFTBAN_EXPORT_PROMETHEUS=false
 ```
 
 ---
 
-## VictoriaMetrics Enterprise
-
-For enterprise features (clustering, downsampling, anomaly detection), contact VictoriaMetrics directly.
-
-```bash
-# Set enterprise trial key
-nftban metrics enterprise-key set
-
-# Check status
-nftban metrics enterprise-key status
-
-# Remove key
-nftban metrics enterprise-key remove
-```
-
-**Important:**
-- NFTBan does NOT ship Enterprise binaries
-- NFTBan does NOT intermediate licensing
-- Get trial keys directly from: https://victoriametrics.com/products/enterprise/
-
----
-
-## Configuration
+## Configuration Reference
 
 All metrics settings are in `/etc/nftban/nftban.conf`:
 
 ```bash
-# Agent/Storage Model
-NFTBAN_METRICS_AGENT="prometheus"
-NFTBAN_METRICS_STORAGE="prometheus-local"
-NFTBAN_METRICS_ENABLED="false"
-NFTBAN_METRICS_RETENTION="90d"
+# =============================================================================
+# METRICS CONFIGURATION
+# =============================================================================
 
-# Endpoint addresses
-NFTBAN_METRICS_PROMETHEUS_ADDR="localhost:9090"
-NFTBAN_METRICS_NODE_EXPORTER_ADDR="localhost:9100"
-NFTBAN_METRICS_VICTORIA_ADDR="localhost:8428"
-NFTBAN_METRICS_VMAGENT_ADDR="localhost:8429"
+# Export adapters (all optional, all OFF by default)
+NFTBAN_EXPORT_PROMETHEUS="false"     # Write textfile for node_exporter
+NFTBAN_EXPORT_ENABLED="true"         # Master switch for unified exporter
 
-# VictoriaMetrics version
-NFTBAN_VM_VERSION="v1.99.0"
+# Collection intervals (managed by unified exporter)
+# These are built-in and not typically changed:
+# - live: 60s
+# - extended: 5min
+# - inventory: 1hr
 
-# Remote submission (when storage=remote)
-NFTBAN_METRICS_REMOTE_WRITE_URL=""
-NFTBAN_METRICS_REMOTE_WRITE_TOKEN_FILE=""
-NFTBAN_METRICS_EXTERNAL_LABELS=""
-
-# Enterprise key (optional)
-NFTBAN_VM_ENTERPRISE_KEY_FILE="/etc/nftban/metrics/enterprise.key"
+# Prometheus textfile location (if enabled)
+NFTBAN_PROMETHEUS_TEXTFILE="/var/lib/node_exporter/textfile_collector/nftban.prom"
 ```
 
----
-
-## VictoriaMetrics Benefits
-
-Why consider VictoriaMetrics over Prometheus?
-
-| Feature | Prometheus | VictoriaMetrics |
-|---------|------------|-----------------|
-| Compression | ~1.5 bytes/sample | ~0.4 bytes/sample (10x better) |
-| Query Speed | Baseline | 20x faster |
-| Memory Usage | Higher | Lower |
-| Long-term Storage | Limited | Optimized |
-| API Compatibility | Native | 100% Prometheus-compatible |
-
-**When to use VictoriaMetrics:**
-- Long retention periods (months/years)
-- Resource-constrained systems
-- Large cardinality metrics
-- Faster query response times
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_EXPORT_ENABLED` | "true" | Enable unified exporter |
+| `NFTBAN_EXPORT_PROMETHEUS` | "false" | Enable Prometheus textfile export |
+| `NFTBAN_PROMETHEUS_TEXTFILE` | (path) | Prometheus metrics file location |
 
 ---
 
-## Licensing & Attribution
+## Migration from Legacy
 
-VictoriaMetrics is licensed under Apache 2.0.
+If you were using VictoriaMetrics or multiple exporters, migrate to the unified architecture:
 
-NFTBan:
-- Does NOT rebrand VictoriaMetrics tools
-- Uses upstream service names (`vmagent.service`, `victoriametrics.service`)
-- Downloads binaries from official GitHub releases at install time
-- Does NOT ship VictoriaMetrics binaries
+```bash
+# 1. Disable any legacy exporters
+systemctl disable --now nftban-metrics-exporter.timer 2>/dev/null || true
+systemctl disable --now nftban-zabbix-exporter.timer 2>/dev/null || true
+systemctl disable --now nftban-connector-exporter.timer 2>/dev/null || true
+
+# 2. Enable unified exporter
+systemctl enable --now nftban-unified-exporter.timer
+
+# 3. Verify
+systemctl list-timers 'nftban-*'
+```
 
 ---
 
 ## See Also
 
-- **[Configuration Reference](Configuration-Reference#metrics-configuration)** - Full config options
+- **[Configuration Reference](Configuration-Reference)** - Full config options
 - **[CLI Commands Reference](CLI-Commands-Reference)** - All metrics commands
-- **[Installation Guide](Installation-Guide)** - Setup instructions
+- **[Zabbix Integration](Zabbix-Integration)** - Zabbix export setup
+- **[Connectors Guide](Connectors-Guide)** - ES, Kafka, syslog export
+- **[Timer Schedule](Timer-Schedule)** - Timer architecture

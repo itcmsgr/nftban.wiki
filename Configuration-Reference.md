@@ -2,11 +2,11 @@
 
 **Complete reference for the central configuration file**
 
-**Version:** 1.2.0 | **Date:** January 2026
+**Version:** 1.6.0 | **Date:** January 2026
 
 ---
 
-## 🎯 Overview
+## Overview
 
 NFTBan uses a **central configuration file** that all scripts source for consistency. This ensures:
 - All paths are consistent across all modules
@@ -18,7 +18,7 @@ NFTBan uses a **central configuration file** that all scripts source for consist
 
 ---
 
-## 📋 Configuration Sections
+## Configuration Sections
 
 ### System Information
 
@@ -26,133 +26,77 @@ NFTBan uses a **central configuration file** that all scripts source for consist
 # =============================================================================
 # SYSTEM INFORMATION
 # =============================================================================
-NFTBAN_VERSION="1.0.0"
+NFTBAN_VERSION="1.6.0"
 NFTBAN_CONFIG_VERSION="2"
 ```
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NFTBAN_VERSION` | "1.0.0" | NFTBan version (read-only) |
+| `NFTBAN_VERSION` | "1.6.0" | NFTBan version (read-only) |
 | `NFTBAN_CONFIG_VERSION` | "2" | Config format version |
 
 ---
 
 ### Metrics Configuration
 
-NFTBan supports flexible metrics collection using an **Agent/Storage model**.
+NFTBan uses a **file-based metrics backend** with optional export adapters.
 
 ```bash
 # =============================================================================
-# METRICS AGENT/STORAGE MODEL
+# METRICS CONFIGURATION
 # =============================================================================
-# Agent: What collects metrics (scraper)
-# Storage: Where metrics are stored
 
-NFTBAN_METRICS_AGENT="prometheus"           # prometheus | vmagent | none
-NFTBAN_METRICS_STORAGE="prometheus-local"   # prometheus-local | vm-local | remote
-NFTBAN_METRICS_ENABLED="false"
-NFTBAN_METRICS_RETENTION="90d"
+# Master switch for unified exporter
+NFTBAN_EXPORT_ENABLED="true"
 
-# Endpoint addresses
-NFTBAN_METRICS_PROMETHEUS_ADDR="localhost:9090"
-NFTBAN_METRICS_NODE_EXPORTER_ADDR="localhost:9100"
-NFTBAN_METRICS_VICTORIA_ADDR="localhost:8428"
-NFTBAN_METRICS_VMAGENT_ADDR="localhost:8429"
+# Export adapters (all optional, OFF by default)
+NFTBAN_EXPORT_PROMETHEUS="false"     # Write textfile for node_exporter
 
-# VictoriaMetrics version (for installation)
-NFTBAN_VM_VERSION="v1.99.0"
+# Prometheus textfile location (if enabled)
+NFTBAN_PROMETHEUS_TEXTFILE="/var/lib/node_exporter/textfile_collector/nftban.prom"
 ```
 
-| Variable | Default | Options | Description |
-|----------|---------|---------|-------------|
-| `NFTBAN_METRICS_AGENT` | "prometheus" | prometheus, vmagent, none | Metrics collection agent |
-| `NFTBAN_METRICS_STORAGE` | "prometheus-local" | prometheus-local, vm-local, remote | Where metrics are stored |
-| `NFTBAN_METRICS_ENABLED` | "false" | true, false | Enable metrics collection |
-| `NFTBAN_METRICS_RETENTION` | "90d" | duration | Data retention period |
-| `NFTBAN_VM_VERSION` | "v1.99.0" | version | VictoriaMetrics version to install |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_EXPORT_ENABLED` | "true" | Enable unified exporter |
+| `NFTBAN_EXPORT_PROMETHEUS` | "false" | Enable Prometheus textfile export (OFF by default) |
+| `NFTBAN_PROMETHEUS_TEXTFILE` | (path) | Prometheus metrics file location |
 
-**Installation Modes:**
+**Architecture Overview:**
 
-| Mode | Agent | Storage | Command | Best For |
-|------|-------|---------|---------|----------|
-| **A** | Prometheus | prometheus-local | `nftban metrics enable` | Standard setups |
-| **B** | vmagent | remote | `nftban metrics enable --agent=vmagent --storage=remote --remote-write-url=<URL>` | Centralized monitoring |
-| **C1** | Prometheus | vm-local | `nftban metrics enable --agent=prometheus --storage=vm-local` | Long retention |
-| **C2** | vmagent | vm-local | `nftban metrics enable --agent=vmagent --storage=vm-local` | Maximum efficiency |
-| **Pro** | vmagent | remote | `nftban metrics enable --pro` | NFTBan Pro subscription |
+NFTBan's metrics architecture:
+- **Backend**: `stats.json` + `bans.log` (native storage, always active)
+- **Collection**: Unified exporter with collection groups
+- **Export**: Optional adapters (Prometheus, Zabbix, connectors)
 
-**Prometheus Setups (Prometheus as scraper):**
+**Collection Groups** (managed by unified exporter):
+
+| Group | Interval | Metrics |
+|-------|----------|---------|
+| **live** | 60s | Active bans, event rate, daemon status |
+| **extended** | 5min | Feed stats, module health |
+| **inventory** | 1hr | Server info, configuration state |
+
+**Enable Prometheus Export:**
 
 ```bash
-# Mode A - Simplest (Prometheus all-in-one)
-nftban metrics enable
+# Prometheus export is OFF by default
+# To enable:
+nftban config set NFTBAN_EXPORT_PROMETHEUS=true
 
-# Mode C1 - Prometheus + VictoriaMetrics storage
-nftban metrics enable --agent=prometheus --storage=vm-local
+# Or edit /etc/nftban/nftban.conf:
+NFTBAN_EXPORT_PROMETHEUS="true"
 ```
 
-**VictoriaMetrics Setups (vmagent as scraper):**
-
-```bash
-# Mode B - Send to remote backend (Grafana Cloud, Mimir, etc.)
-nftban metrics enable --agent=vmagent --storage=remote \
-  --remote-write-url=https://your-backend/api/v1/write
-
-# Mode C2 - Full VM stack (vmagent + local VictoriaMetrics)
-nftban metrics enable --agent=vmagent --storage=vm-local
-```
-
-**Remote Options (for Mode B):**
-
-| Option | Description |
-|--------|-------------|
-| `--remote-write-url=<URL>` | Remote write endpoint (required) |
-| `--token=<FILE>` | Bearer token file for authentication |
-| `--labels=<KEY=VAL,...>` | External labels (e.g., `site=prod,env=live`) |
-
-**Supported Remote Backends:**
-- Grafana Cloud: `https://<stack>.grafana.net/api/prom/push`
-- VictoriaMetrics: `https://your-vm/api/v1/write`
-- Mimir/Cortex: `https://your-mimir/api/v1/push`
-- Thanos Receive: `https://your-thanos/api/v1/receive`
-
-**VictoriaMetrics Benefits:**
-- 10x compression vs Prometheus
-- 20x faster queries
-- Lower resource usage
-- Prometheus-compatible API (drop-in replacement)
-
-**Backend Conflict Detection:**
-
-NFTBan automatically detects and prevents running both storage backends simultaneously:
-
-```bash
-# Check current metrics status
-nftban metrics status
-
-# Validate pipeline health
-nftban metrics pipeline
-```
-
-**VictoriaMetrics Enterprise (optional):**
-
-For enterprise features (clustering, downsampling), contact VictoriaMetrics directly:
-
-```bash
-# Set enterprise trial key
-nftban metrics enterprise-key set
-
-# Check enterprise key status
-nftban metrics enterprise-key status
-```
-
-> **Note:** NFTBan does not ship Enterprise binaries or intermediate licensing. Enterprise support is provided directly by VictoriaMetrics Inc. at https://victoriametrics.com/products/enterprise/
+**Note:** You need node_exporter installed to scrape Prometheus textfile metrics.
 
 ---
 
 ### Zabbix Integration (v1.3.0+)
 
 Configuration file: `/etc/nftban/conf.d/zabbix.conf`
+
+Zabbix export is handled by the **unified exporter** (`nftban-unified-exporter.timer`).
 
 ```bash
 # =============================================================================
@@ -182,7 +126,7 @@ NFTBAN_ZABBIX_LLD_INTERVAL="3600"
 | `NFTBAN_ZABBIX_TLS_MODE` | "none" | TLS mode: none, psk, cert |
 | `NFTBAN_ZABBIX_LLD_ENABLED` | "YES" | Enable Low-Level Discovery |
 
-👉 **[Full Zabbix Integration Guide](Zabbix-Integration)**
+**[Full Zabbix Integration Guide](Zabbix-Integration)**
 
 ---
 
@@ -231,7 +175,7 @@ NFTBAN_CONNECTOR_FILE_PATH="/var/lib/nftban/exports/metrics.ndjson"
 | Webhook | `WEBHOOK_URL`, `AUTH`, `TOKEN` | HTTP POST to custom endpoint |
 | File | `FILE_PATH`, `FORMAT`, `ROTATION` | NDJSON/JSON/CSV file export |
 
-👉 **[Full Connectors Guide](Connectors-Guide)**
+**[Full Connectors Guide](Connectors-Guide)**
 
 ---
 
@@ -374,11 +318,11 @@ NFTBan modules (login, ddos, portscan) support **dual-mode operation**:
 │     CLASSIC MODE      │           │    SURICATA MODE      │
 │  (No Suricata req'd)  │           │  (Suricata required)  │
 ├───────────────────────┤           ├───────────────────────┤
-│ • Journalctl parsing  │           │ • EVE JSON alerts     │
-│ • Log file monitoring │           │ • Network-level IDS   │
-│ • Pattern matching    │           │ • Signature-based     │
-│ • Local detection     │           │ • Deep inspection     │
-│ • Config: classic.conf│           │ • Config: suricata.conf│
+│ - Journalctl parsing  │           │ - EVE JSON alerts     │
+│ - Log file monitoring │           │ - Network-level IDS   │
+│ - Pattern matching    │           │ - Signature-based     │
+│ - Local detection     │           │ - Deep inspection     │
+│ - Config: classic.conf│           │ - Config: suricata.conf│
 └───────────────────────┘           └───────────────────────┘
 ```
 
@@ -397,7 +341,7 @@ NFTBan modules (login, ddos, portscan) support **dual-mode operation**:
 2. Service running: `systemctl is-active suricata`
 3. EVE file fresh: Updated within last 60 seconds
 
-If 2+ checks pass → Suricata is available.
+If 2+ checks pass -> Suricata is available.
 
 **EVE JSON Path (Critical):**
 
@@ -523,7 +467,7 @@ NFTBAN_DISTRO_CONF_DIR="/etc/nftban/distros"
 
 ---
 
-## 📁 Module Configuration Files
+## Module Configuration Files
 
 Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized subdirectories:
 
@@ -533,6 +477,7 @@ Module-specific configuration is stored in `/etc/nftban/conf.d/` with organized 
 ├── mail.conf                 # Email alert configuration
 ├── stats.conf                # Statistics settings
 ├── trust.conf                # Trusted provider whitelisting (CDN/cloud)
+├── zabbix.conf               # Zabbix export configuration
 ├── ddos/                     # DDoS protection configs
 │   ├── main.conf             # Main DDoS settings
 │   ├── classic.conf          # Classic nftables mode
@@ -667,7 +612,7 @@ THRESHOLD_PERMANENT="100"    # Score for permanent ban
 # BAN DURATIONS
 # =============================================================================
 TEMP_BAN_DURATION="15m"      # Initial temp ban length
-# Escalation: 2h → 4h → 12h → 24h (progressive for repeat offenders)
+# Escalation: 2h -> 4h -> 12h -> 24h (progressive for repeat offenders)
 
 # =============================================================================
 # SCORE DECAY
@@ -704,23 +649,23 @@ IP_RETENTION_DURATION="24h"  # Cleanup IPs with score=0 after this
 
 ```
 Example 1: SSH brute force (5 failed passwords)
-  5 × 10 pts = 50 pts → Temp Ban (15 min)
+  5 x 10 pts = 50 pts -> Temp Ban (15 min)
 
 Example 2: SSH scanner (invalid users + root attempts)
-  2 × SSH_INVALID_USER (15) = 30 pts
-  1 × SSH_ROOT_BONUS (10)   = 10 pts
-  1 × SSH_PREAUTH (20)      = 20 pts
-  Total: 60 pts → Temp Ban (close to escalation)
+  2 x SSH_INVALID_USER (15) = 30 pts
+  1 x SSH_ROOT_BONUS (10)   = 10 pts
+  1 x SSH_PREAUTH (20)      = 20 pts
+  Total: 60 pts -> Temp Ban (close to escalation)
 
 Example 3: Multi-service attack
-  2 × DOVECOT_AUTH_FAIL (15) = 30 pts
-  2 × SSH_FAILED_PASSWORD (10) = 20 pts
-  Total: 50 pts → Temp Ban
+  2 x DOVECOT_AUTH_FAIL (15) = 30 pts
+  2 x SSH_FAILED_PASSWORD (10) = 20 pts
+  Total: 50 pts -> Temp Ban
 
 Example 4: Aggressive scanner
-  3 × SSH_TOO_MANY (30) = 90 pts
-  1 × SSH_PREAUTH (20)  = 20 pts
-  Total: 110 pts → PERMANENT BAN
+  3 x SSH_TOO_MANY (30) = 90 pts
+  1 x SSH_PREAUTH (20)  = 20 pts
+  Total: 110 pts -> PERMANENT BAN
 ```
 
 **Tuning Guide:**
@@ -794,12 +739,12 @@ TRUST_DOWNLOAD_TIMEOUT="60"        # seconds
 
 | Provider | Description | IPv4 | IPv6 |
 |----------|-------------|------|------|
-| `CLOUDFLARE` | CDN/Proxy | ✓ | ✓ |
-| `AWS` | Amazon Web Services | ✓ | ✓ |
-| `GOOGLE` | Google Cloud Platform | ✓ | ✓ |
-| `AZURE` | Microsoft Azure | ✓ | - |
-| `DIGITALOCEAN` | DigitalOcean | ✓ | - |
-| `FASTLY` | Fastly CDN | ✓ | ✓ |
+| `CLOUDFLARE` | CDN/Proxy | Yes | Yes |
+| `AWS` | Amazon Web Services | Yes | Yes |
+| `GOOGLE` | Google Cloud Platform | Yes | Yes |
+| `AZURE` | Microsoft Azure | Yes | - |
+| `DIGITALOCEAN` | DigitalOcean | Yes | - |
+| `FASTLY` | Fastly CDN | Yes | Yes |
 
 **Files:**
 - Cache: `/var/cache/nftban/trust/`
@@ -808,7 +753,7 @@ TRUST_DOWNLOAD_TIMEOUT="60"        # seconds
 
 ---
 
-## 📬 Task Queue Configuration
+## Task Queue Configuration
 
 The task queue provides reliable async processing with retry and dead-letter queue (DLQ) support.
 
@@ -838,9 +783,9 @@ NFTBAN_QUEUE_METRICS_FILE="${NFTBAN_DATA_DIR}/metrics/queue.prom"
 
 | Retry | Calculation | Delay |
 |-------|-------------|-------|
-| 1 | min(900, 30×2¹) | 60s |
-| 2 | min(900, 30×2²) | 120s |
-| 3 | min(900, 30×2³) | 240s |
+| 1 | min(900, 30x2^1) | 60s |
+| 2 | min(900, 30x2^2) | 120s |
+| 3 | min(900, 30x2^3) | 240s |
 | 4+ | - | DLQ |
 
 **Production Recommendations:**
@@ -888,7 +833,7 @@ nftban queue metrics             # Show Prometheus metrics
 
 ---
 
-## 📧 Mail Delivery Configuration
+## Mail Delivery Configuration
 
 Two-tier mail system with retry and queue fallback for reliable delivery.
 
@@ -911,10 +856,10 @@ NFTBAN_MAIL_METRICS_FILE="${NFTBAN_DATA_DIR}/metrics/mail.prom"
 
 **Retry Timeline (default):**
 ```
-Attempt 1 → fail → wait 5s
-Attempt 2 → fail → wait 15s
-Attempt 3 → fail → wait 45s
-Attempt 4 → fail → spool to queue
+Attempt 1 -> fail -> wait 5s
+Attempt 2 -> fail -> wait 15s
+Attempt 3 -> fail -> wait 45s
+Attempt 4 -> fail -> spool to queue
 ```
 
 ### Transport Settings (for curl SMTP)
@@ -963,7 +908,7 @@ nftban mail status               # Show mail configuration
 
 ---
 
-## ⏰ Service Alert Configuration
+## Service Alert Configuration
 
 ### Throttling
 
@@ -978,7 +923,7 @@ nftban mail status               # Show mail configuration
 
 ---
 
-## 📊 Example Production Configuration
+## Example Production Configuration
 
 ```bash
 # /etc/nftban/conf.d/queue.conf.local
@@ -1015,7 +960,7 @@ NFTBAN_ALERT_THROTTLE_SECONDS="7200"
 
 ---
 
-## 🔒 File Permissions Reference
+## File Permissions Reference
 
 | Path | Mode | Owner | Notes |
 |------|------|-------|-------|
@@ -1030,7 +975,7 @@ NFTBAN_ALERT_THROTTLE_SECONDS="7200"
 
 ---
 
-## 🔧 Usage in Scripts
+## Usage in Scripts
 
 Scripts should source the central config and use variables:
 
@@ -1054,7 +999,7 @@ fi
 
 ---
 
-## 🔐 Double-Source Guard
+## Double-Source Guard
 
 The config file includes a guard to prevent issues when sourced multiple times:
 
@@ -1068,7 +1013,7 @@ This prevents "readonly variable" errors when multiple scripts source the config
 
 ---
 
-## 🌐 Distro Configuration
+## Distro Configuration
 
 Distro-specific settings are loaded from `/etc/nftban/distros/`:
 
@@ -1084,7 +1029,7 @@ The installer auto-detects the distribution and loads appropriate settings.
 
 ---
 
-## ✅ Validation
+## Validation
 
 Validate configuration:
 
@@ -1104,7 +1049,7 @@ nftban debug dump config
 
 ---
 
-## 🔄 Configuration Reload
+## Configuration Reload
 
 NFTBan provides a central mechanism to apply configuration changes to running services.
 
@@ -1118,12 +1063,12 @@ NFTBan provides a central mechanism to apply configuration changes to running se
 │  1. EDIT:   vi /etc/nftban/conf.d/portscan/main.conf.local      │
 │                                                                 │
 │  2. CHECK:  nftban health config                                │
-│             Shows: portscan  ● ON  running  CHANGED ←           │
+│             Shows: portscan  - ON  running  CHANGED <-          │
 │                                                                 │
 │  3. APPLY:  nftban config reload portscan                       │
-│             → Validates config syntax                           │
-│             → Sends SIGHUP to nftband                           │
-│             → Saves checksums for tracking                      │
+│             -> Validates config syntax                          │
+│             -> Sends SIGHUP to nftband                          │
+│             -> Saves checksums for tracking                     │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -1187,16 +1132,17 @@ systemctl reload nftban-login-monitor.service
 
 ---
 
-## 📚 Related Documentation
+## Related Documentation
 
 - **[FHS Compliance](FHS-Compliance)** - Directory structure
 - **[Groups and Permissions](Groups-and-Permissions)** - Security model
 - **[CLI Commands Reference](CLI-Commands-Reference)** - All commands
-- **[Debug & Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug tools
+- **[Metrics Architecture](Metrics-Architecture)** - Metrics design
+- **[Debug & Troubleshooting](CLI-Commands-Reference#debug--troubleshooting)** - Debug tools
 
 ---
 
-## 🔍 Quick Reference
+## Quick Reference
 
 | Setting | Enable Command | Config Variable |
 |---------|----------------|-----------------|
@@ -1207,7 +1153,7 @@ systemctl reload nftban-login-monitor.service
 | Feeds | `nftban feeds enable` | `NFTBAN_FEEDS_ENABLED` |
 | GeoIP | `nftban geoip enable` | `NFTBAN_GEOIP_ENABLED` |
 | GUI | `nftban gui enable` | `NFTBAN_GUI_ENABLED` |
-| Metrics | `nftban metrics enable` | `NFTBAN_METRICS_ENABLED` |
+| Prometheus Export | `nftban config set NFTBAN_EXPORT_PROMETHEUS=true` | `NFTBAN_EXPORT_PROMETHEUS` |
 
 ---
 

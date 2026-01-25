@@ -1,8 +1,8 @@
 # NFTBan CLI Commands Reference
 
-**Complete command reference for NFTBAN v1.3**
+**Complete command reference for NFTBAN v1.6**
 
-> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all 46 CLI commands for managing your nftables-based firewall.
+> **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all CLI commands for managing your nftables-based firewall.
 
 ---
 
@@ -49,8 +49,8 @@ PROTECTION MODULES:
 
 MONITORING & REPORTING:
   gui              Web GUI (nftban-ui on port 8443)
-  metrics          Metrics collection (Prometheus/VictoriaMetrics)
-  zabbix           Zabbix trapper export (v1.3.0+)
+  metrics          Metrics status and export
+  zabbix           Zabbix trapper export
   connector        Generic connectors (ES, Kafka, syslog, webhook)
   stats            Statistics (top IPs, recent bans, trends)
   watchdog         System resource monitoring (load, memory, I/O)
@@ -160,98 +160,65 @@ nftban profile show
 
 ## Metrics & Monitoring
 
-### Metrics Overview
+### Metrics Architecture
 
-NFTBan supports flexible metrics collection using an **Agent/Storage model**:
+NFTBan uses a **file-based metrics backend** with optional export adapters:
 
-| Mode | Agent | Storage | Command |
-|------|-------|---------|---------|
-| **A** | Prometheus | Local Prometheus | `nftban metrics enable` |
-| **B** | vmagent | Remote backend | `nftban metrics enable --agent=vmagent --storage=remote --remote-write-url=<URL>` |
-| **C1** | Prometheus | Local VictoriaMetrics | `nftban metrics enable --agent=prometheus --storage=vm-local` |
-| **C2** | vmagent | Local VictoriaMetrics | `nftban metrics enable --agent=vmagent --storage=vm-local` |
-| **Pro** | vmagent | NFTBan Pro | `nftban metrics enable --pro` |
+- **Backend**: `stats.json` + `bans.log` (native storage)
+- **Collection**: Unified exporter with collection groups
+- **Export**: Optional adapters (Prometheus, Zabbix, connectors)
 
-### Quick Start
+**Important:** Prometheus export is **OFF by default**. NFTBan works without external metrics systems.
+
+### Metrics Commands
 
 ```bash
-# Simplest setup - Prometheus all-in-one (Mode A)
-nftban metrics enable
-
-# Best compression - VictoriaMetrics stack (Mode C2)
-nftban metrics enable --agent=vmagent --storage=vm-local
-
-# Send to Grafana Cloud (Mode B)
-nftban metrics enable --agent=vmagent --storage=remote \
-  --remote-write-url=https://12345.grafana.net/api/prom/push \
-  --token=/etc/nftban/grafana.token
-
-# NFTBan Pro (managed metrics + insights)
-nftban metrics enable --pro
-
-# Check status
+# Show metrics status
 nftban metrics status
 
-# Validate pipeline
+# Show export pipeline status
 nftban metrics pipeline
+
+# Export metrics (dry run)
+nftban metrics export --dry-run
+
+# Show metrics configuration
+nftban metrics config
 
 # Show help
 nftban metrics help
 ```
 
-### Available Options
-
-| Option | Description |
-|--------|-------------|
-| `--agent=<agent>` | prometheus, vmagent, none |
-| `--storage=<storage>` | prometheus-local, vm-local, remote |
-| `--remote-write-url=<URL>` | Remote write endpoint |
-| `--token=<FILE>` | Bearer token file |
-| `--labels=<KEY=VAL,...>` | External labels |
-| `--retention=<period>` | Data retention (default: 90d) |
-| `--vm-version=<ver>` | VictoriaMetrics version |
-
-### Metrics URLs
-
-| Service | URL |
-|---------|-----|
-| Prometheus | http://localhost:9090/ |
-| VictoriaMetrics | http://localhost:8428/vmui |
-| vmagent | http://localhost:8429/ |
-| Node Exporter | http://localhost:9100/metrics |
-| NFTBan Metrics | /var/lib/node_exporter/textfile_collector/nftban.prom |
-
-### Backend Comparison
-
-```
-Prometheus (Default):
-  • Industry standard, CNCF project
-  • Wide ecosystem support
-  • Higher resource usage
-
-VictoriaMetrics (Recommended for long retention):
-  • 10x better compression
-  • 20x faster queries
-  • Lower RAM/CPU usage
-  • 100% Prometheus-compatible API
-```
-
-### Enterprise Key (VictoriaMetrics Enterprise)
+### Enable Prometheus Export
 
 ```bash
-# Set enterprise trial key
-nftban metrics enterprise-key set
+# Prometheus export is OFF by default
+# To enable textfile export for node_exporter:
+nftban config set NFTBAN_EXPORT_PROMETHEUS=true
 
 # Check status
-nftban metrics enterprise-key status
-
-# Remove key
-nftban metrics enterprise-key remove
+nftban metrics status
 ```
 
-> Note: Enterprise features require contacting VictoriaMetrics directly.
+### Metrics Locations
 
-### Zabbix Integration (v1.3.0+)
+| Data | Location |
+|------|----------|
+| Live statistics | `/var/lib/nftban/stats.json` |
+| Ban history | `/var/log/nftban/bans.log` |
+| Prometheus textfile | `/var/lib/node_exporter/textfile_collector/nftban.prom` |
+
+### Collection Groups
+
+The unified exporter collects metrics at different intervals:
+
+| Group | Interval | Metrics |
+|-------|----------|---------|
+| **live** | 60s | Active bans, event rate, daemon status |
+| **extended** | 5min | Feed stats, module health |
+| **inventory** | 1hr | Server info, configuration state |
+
+### Zabbix Integration
 
 Export metrics to Zabbix monitoring using native trapper protocol.
 
@@ -283,9 +250,9 @@ nftban zabbix config
 | `--tls` | Enable TLS encryption |
 | `--psk` | Use PSK authentication |
 
-👉 **[Full Zabbix Integration Guide](Zabbix-Integration)**
+**[Full Zabbix Integration Guide](Zabbix-Integration)**
 
-### Connector Framework (v1.3.0+)
+### Connector Framework
 
 Export metrics and events to external systems (Elasticsearch, Kafka, syslog, webhook, file).
 
@@ -319,9 +286,9 @@ nftban connector show elasticsearch
 | `webhook` | HTTP POST to custom endpoint |
 | `file` | NDJSON file export |
 
-👉 **[Full Connectors Guide](Connectors-Guide)**
+**[Full Connectors Guide](Connectors-Guide)**
 
-👉 **[Full Metrics Architecture Guide](Metrics-Architecture)**
+**[Full Metrics Architecture Guide](Metrics-Architecture)**
 
 ---
 
@@ -330,7 +297,7 @@ nftban connector show elasticsearch
 ### Enable/Disable GUI
 
 ```bash
-# Enable GUI + Prometheus + Go binaries
+# Enable GUI + Go binaries
 sudo nftban gui enable
 
 # Disable GUI mode (keep firewall running)
@@ -373,10 +340,10 @@ The CLI banner displays a health indicator:
 
 | Icon | Status | Meaning |
 |------|--------|---------|
-| 🟢 | OK | System healthy, all checks passed |
-| 🟠 | WARNING | Minor issues detected |
-| 🔴 | ERROR | Critical issues found |
-| ⚪ | UNKNOWN | Health check not run yet |
+| [OK] | OK | System healthy, all checks passed |
+| [WARN] | WARNING | Minor issues detected |
+| [ERR] | ERROR | Critical issues found |
+| [?] | UNKNOWN | Health check not run yet |
 
 Health status is updated by `nftban-health.timer` (runs daily).
 
@@ -391,7 +358,7 @@ nftban health config --verbose
 ```
 
 Output shows:
-- Module enabled/disabled status (● ON / ○ OFF)
+- Module enabled/disabled status (ON / OFF)
 - Service status (running, stopped, timer)
 - Config status (current, CHANGED, default)
 - Reload hint when needed
@@ -799,3 +766,4 @@ man nftban
 - [Installation Guide](Installation)
 - [Security Architecture](Security-Architecture)
 - [Configuration Reference](Configuration-Reference)
+- [Metrics Architecture](Metrics-Architecture)

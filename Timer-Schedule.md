@@ -1,24 +1,44 @@
-# NFTBan Timer Schedule - Senior Architecture
+# NFTBan Timer Schedule
+
+**Version:** 1.6.0
 
 ## Design Philosophy
 
 ### Problems Solved
 
 1. **Thundering Herd**: Multiple hosts firing at exact same time
-2. **Duplicate Work**: 3 exporters collecting same metrics 3x
+2. **Duplicate Work**: Legacy separate exporters collecting same metrics multiple times
 3. **Monitoring Gaps**: Missing `Persistent=true` caused data loss
 4. **Resource Spikes**: All timers running simultaneously
 
 ### Solutions Implemented
 
-1. **Unified Exporter**: Single collection, multiple export targets (66% reduction)
+1. **Unified Exporter**: Single collection, multiple export targets
 2. **Deterministic Jitter**: `FixedRandomDelay=true` - same offset per host
 3. **Staggered Boot**: Different `OnBootSec` values prevent boot storms
-4. **Smart Intervals**: Queue timer increased 2min → 5min (60% reduction)
+4. **Smart Intervals**: Queue timer increased 2min -> 5min (60% reduction)
 
 ---
 
 ## Timer Schedule Overview
+
+### Primary Timer: Unified Exporter
+
+The **unified exporter** is the single timer for all metrics collection and export:
+
+| Timer | Interval | Boot Delay | Jitter | Purpose |
+|-------|----------|------------|--------|---------|
+| `nftban-unified-exporter.timer` | 60s | 45s | 30s (50%) | All metrics collection and export |
+
+**Collection Groups:**
+- **live** (60s): Active bans, events, daemon status
+- **extended** (5min): Feed stats, module health
+- **inventory** (1hr): Server info, configuration state
+
+**Export Targets** (all optional):
+- Prometheus textfile (if `NFTBAN_EXPORT_PROMETHEUS=true`)
+- Zabbix (if `NFTBAN_ZABBIX_ENABLED=YES`)
+- Connectors (if configured)
 
 ### High-Frequency Timers (< 5 min)
 
@@ -56,15 +76,13 @@
 
 ```
 Boot Sequence (first 5 minutes):
-├─ 0:30  metrics-exporter starts (if legacy mode)
-├─ 0:45  unified-exporter starts (recommended)
+├─ 0:45  unified-exporter starts
 ├─ 2:00  watchdog starts
 ├─ 3:00  queue processor starts
 └─ 5:00  all timers running
 
 Hourly Pattern (with jitter):
 ├─ :00-:30  [unified-exporter window]
-├─ :00-:15  [snapshot window]
 ├─ :05-:35  [queue window]
 └─ :15-:45  [maintenance window]
 
@@ -105,62 +123,61 @@ AccuracySec=10s
 
 ---
 
-## Migration Guide
+## Timer Management
 
-### From Legacy (3 exporters) to Unified
-
-```bash
-# 1. Enable unified exporter
-systemctl enable --now nftban-unified-exporter.timer
-
-# 2. Disable legacy exporters
-systemctl disable --now nftban-metrics-exporter.timer
-systemctl disable --now nftban-zabbix-exporter.timer
-systemctl disable --now nftban-connector-exporter.timer
-
-# 3. Verify
-systemctl list-timers 'nftban-*'
-```
-
-### Rollback to Legacy
-
-```bash
-# Disable unified
-systemctl disable --now nftban-unified-exporter.timer
-
-# Re-enable legacy (pick what you need)
-systemctl enable --now nftban-metrics-exporter.timer
-systemctl enable --now nftban-zabbix-exporter.timer
-```
-
----
-
-## Monitoring Timer Health
+### Check Timer Status
 
 ```bash
 # List all NFTBan timers with next/last fire times
 systemctl list-timers 'nftban-*' --all
 
-# Check for failed timer runs
-journalctl -u 'nftban-*.timer' --since '1 hour ago' | grep -i fail
+# Check specific timer
+systemctl status nftban-unified-exporter.timer
 
-# Timer statistics
-systemd-analyze calendar '*:0/15'  # Preview schedule
+# View timer logs
+journalctl -u nftban-unified-exporter.timer --since '1 hour ago'
+```
+
+### Enable/Disable Timers
+
+```bash
+# Enable unified exporter
+systemctl enable --now nftban-unified-exporter.timer
+
+# Disable timer
+systemctl disable --now nftban-unified-exporter.timer
+
+# Verify
+systemctl list-timers 'nftban-*'
+```
+
+### Timer Statistics
+
+```bash
+# Preview schedule
+systemd-analyze calendar '*:0/15'
+
+# Show actual fire times
+systemctl show nftban-unified-exporter.timer -p LastTriggerUSec
+systemctl show nftban-unified-exporter.timer -p NextElapseUSecRealtime
 ```
 
 ---
 
 ## Performance Impact
 
-### Before Optimization
-- 3 metric collections per minute = 180/hour
-- Timer overhead: 3 timers × 60 runs/hour = 180 timer activations
-- Boot storm: 3 exporters starting simultaneously
+### v1.6.0 Architecture
 
-### After Optimization
-- 1 metric collection per minute = 60/hour (66% reduction)
-- Timer overhead: 1 timer × 60 runs/hour = 60 activations (66% reduction)
-- Staggered boot: exporters spread over 45 seconds
+- 1 unified exporter handles all collection and export
+- Collection groups with appropriate intervals
+- Single timer activation per minute = 60/hour
+
+### Benefits
+
+- **Reduced overhead**: One timer instead of multiple
+- **Consistent collection**: All export targets receive same data
+- **Efficient intervals**: live/extended/inventory groups
+- **Staggered boot**: Exporters spread over 45 seconds
 
 ---
 
@@ -189,4 +206,25 @@ RandomizedDelaySec=0
 # Check actual fire times
 systemctl show nftban-unified-exporter.timer -p LastTriggerUSec
 systemctl show nftban-unified-exporter.timer -p NextElapseUSecRealtime
+
+# Force immediate run
+systemctl start nftban-unified-exporter.service
 ```
+
+### Check for failed runs
+```bash
+# Look for failures in the last hour
+journalctl -u 'nftban-*.timer' --since '1 hour ago' | grep -i fail
+
+# Check service status
+systemctl status nftban-unified-exporter.service
+```
+
+---
+
+## See Also
+
+- [Metrics Architecture](Metrics-Architecture) - Metrics design
+- [Configuration Reference](Configuration-Reference) - Timer configuration
+- [Zabbix Integration](Zabbix-Integration) - Zabbix export
+- [CLI Commands Reference](CLI-Commands-Reference) - Timer commands
