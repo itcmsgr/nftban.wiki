@@ -1,7 +1,7 @@
 # NFTBAN Project Statistics
 
-**Last Updated:** January 28, 2026
-**Version:** v1.8.0
+**Last Updated:** February 4, 2026
+**Version:** v1.9.3
 **Status:** Production
 
 ---
@@ -13,7 +13,7 @@
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
 | Large | 50,000 - 250,000 | |
-| **Very Large** | > 250,000 | **175,318** |
+| **Very Large** | > 250,000 | **~193,500** |
 
 ---
 
@@ -21,15 +21,15 @@
 
 | Category | Lines |
 |----------|------:|
-| **Pure Code (Go)** | 61,686 |
-| **Pure Code (Bash)** | 113,632 |
-| **TOTAL PURE CODE** | **175,318** |
+| **Pure Code (Go)** | ~75,500 |
+| **Pure Code (Bash)** | ~118,000 |
+| **TOTAL PURE CODE** | **~193,500** |
 | | |
 | Config Files | 10,500 |
 | Data (JSON/YAML) | 23,200 |
 | Web (HTML/CSS/JS) | 19,200 |
 | Systemd Units | 3,100 |
-| **GRAND TOTAL** | **231,318** |
+| **GRAND TOTAL** | **~249,500** |
 
 ---
 
@@ -37,13 +37,13 @@
 
 | Type | Count |
 |------|------:|
-| Go files | 178 |
-| Bash scripts | 203 |
-| Config files | 69 |
+| Go files | 218 |
+| Bash scripts | 207 |
+| Config files | 49 |
 | JSON/YAML | 42 |
 | HTML/CSS/JS | 55 |
-| Systemd units | 43 |
-| **TOTAL FILES** | **590** |
+| Systemd units | 38 |
+| **TOTAL FILES** | **609** |
 
 ---
 
@@ -51,37 +51,37 @@
 
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
-| **Bash/Shell** | 203 | 113,632 | 64.8% | 560 lines |
-| **Go** | 178 | 61,686 | 35.2% | 347 lines |
-| **TOTAL (Code)** | **381** | **175,318** | **100%** | - |
+| **Bash/Shell** | 207 | ~118,000 | 61.0% | 570 lines |
+| **Go** | 218 | ~75,500 | 39.0% | 346 lines |
+| **TOTAL (Code)** | **425** | **~193,500** | **100%** | - |
 
 ---
 
-## Bash Distribution (113,632 lines)
+## Bash Distribution (~118,000 lines)
 
 | Category | Files | Lines | Percentage |
 |----------|-------|-------|------------|
-| **CLI Commands** (`cli/lib/nftban/cli/`) | 59 | 38,000+ | 33.4% |
-| **Core Modules** (`cli/lib/nftban/core/`) | 48 | 48,000+ | 42.3% |
-| **Exporters** (`cli/lib/nftban/exporters/`) | 8 | 4,500+ | 4.0% |
-| **Libraries** (`cli/lib/nftban/lib/`) | 15 | 8,500+ | 7.5% |
-| **Other** (scripts/, install/) | 73 | 14,632 | 12.8% |
+| **CLI Commands** (`cli/lib/nftban/cli/`) | 62 | 40,000+ | 33.9% |
+| **Core Modules** (`cli/lib/nftban/core/`) | 48 | 50,000+ | 42.4% |
+| **Exporters** (`cli/lib/nftban/exporters/`) | 8 | 4,500+ | 3.8% |
+| **Libraries** (`cli/lib/nftban/lib/`) | 15 | 8,500+ | 7.2% |
+| **Other** (scripts/, install/) | 74 | 15,000 | 12.7% |
 
 **Key Bash Files:**
 - `cli/sbin/nftban` - Main CLI entrypoint
-- 59 command modules in `cli/lib/nftban/cli/`
+- 62 command modules in `cli/lib/nftban/cli/`
 - 48 core modules for firewall logic
 - 8 exporters for Prometheus/Zabbix/Connectors
 
 ---
 
-## Go Distribution (61,686 lines)
+## Go Distribution (~75,500 lines)
 
 | Package | Files | Lines | Percentage |
 |---------|-------|-------|------------|
-| **Commands** (`cmd/`) | 35+ | 16,000+ | 25.9% |
-| **Packages** (`pkg/`) | 140+ | 45,000+ | 73.0% |
-| **Internal** (`internal/`) | 3 | 686 | 1.1% |
+| **Commands** (`cmd/`) | 45+ | 20,000+ | 26.5% |
+| **Packages** (`pkg/`) | 170+ | 55,000+ | 72.8% |
+| **Internal** (`internal/`) | 3 | 500 | 0.7% |
 
 **Go Binaries (5):**
 - `nftband` - Main daemon (netlink backend, IPC, modules, stats)
@@ -111,21 +111,24 @@
 
 | Feature | Count |
 |---------|-------|
-| **CLI Commands** | 59 |
+| **CLI Commands** | 62 |
 | **Go Packages** | 41 |
 | **Config Keys** | 1,000+ |
 | **Report Types** | 14 |
 | **Protection Modules** | 7 |
 | **Panel Integrations** | 6 |
-| **Systemd Services** | 15 |
-| **Systemd Timers** | 12 |
+| **Systemd Services** | 26 |
+| **Systemd Timers** | 10 |
 | **Systemd Sockets** | 2 |
+| **Health Checks** | 32 |
+| **Supported Distros** | 12 |
+| **RBL Providers** | 23 |
 | **API Endpoints** | 25+ |
 | **Prometheus Metrics** | 100+ |
 | **Zabbix Metrics** | 85+ |
 | **Connector Types** | 5 |
 | **Threat Feed Sources** | 14 |
-| **Git Commits** | 2,083 |
+| **Git Commits** | 2,100+ |
 
 ---
 
@@ -133,7 +136,7 @@
 
 | Registry | File | Purpose |
 |----------|------|---------|
-| **CLI Commands** | `commands.registry.yml` | 60 commands, capabilities, RBAC |
+| **CLI Commands** | `commands.registry.yml` | 62 commands, capabilities, RBAC |
 | **Config Files** | `config-registry.json` | 27 config files, mode-aware activation |
 | **Config Keys** | `config-schema.json` | 1,000+ keys with types, defaults, validation |
 | **Reports** | `reports-registry.json` | 14 report types, delivery, metrics |
@@ -147,15 +150,21 @@
 | **Documentation Ratio** | 25% (comments / total) |
 | **Meta Headers** | All files have SPDX + metadata |
 | **Registries** | 4 centralized registries |
-| **Systemd Units** | 47 service/timer units |
+| **Systemd Units** | 38 service/timer/socket units |
 | **Test Coverage** | Smoke tests + validators |
 | **Config Pattern** | Standard .conf/.conf.local |
 
 ---
 
-## v1.8.0 New Features
+## v1.9.3 New Features
 
-### Netlink Backend Architecture
+### Enhanced Sync Operations
+- **Quick sync mode** with `--quick` flag to skip feeds/geoban during postinst
+- **Performance optimizations** with pre-allocated CIDR slices to reduce memory churn
+- **Improved update detection** with corrected immutable flag detection in lsattr output
+- **Fixed geoban sync** with corrected field names (IPv4 not IPv4CIDRs)
+
+### Previous: Netlink Backend Architecture (v1.8.0)
 - **Direct kernel communication** via google/nftables library
 - **~50x performance improvement** over CLI fork/exec
 - **Single point of truth** - daemon owns all nftables writes
@@ -220,7 +229,8 @@
 | v1.0.21 | 2025-12-31 | ~136,000 | +15% |
 | v1.0.30 | 2026-01-13 | 173,788 | +28% |
 | v1.3.0 | 2026-01-22 | 220,785 | +27% |
-| **v1.8.0** | **2026-01-28** | **231,318** | **+5%** |
+| v1.8.0 | 2026-01-28 | 231,318 | +5% |
+| **v1.9.3** | **2026-02-04** | **~249,500** | **+8%** |
 
 ---
 
@@ -230,17 +240,17 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.8.0                           │
+│                     NFTBAN v1.9.3                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  BASH LAYER (113,632 lines - 64.8%)                        │
-│  ├─ CLI Interface (59 commands)                            │
+│  BASH LAYER (~118,000 lines - 61.0%)                       │
+│  ├─ CLI Interface (62 commands)                            │
 │  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
 │  ├─ Unified Exporter (Prometheus, Zabbix, Connectors)     │
 │  ├─ Health & Auto-Heal (FHS, tmpfiles.d)                  │
 │  └─ System Integration                                     │
 │                                                             │
-│  GO LAYER (61,686 lines - 35.2%)                           │
+│  GO LAYER (~75,500 lines - 39.0%)                          │
 │  ├─ nftband (Main daemon - NETLINK backend, IPC, modules) │
 │  │   └─ pkg/nftbackend (Single point of truth)            │
 │  │   └─ pkg/sync/NFTManager (google/nftables netlink)     │
@@ -257,9 +267,9 @@
 │  └─ Real-time Monitoring                                   │
 │                                                             │
 │  CONFIGURATION (36,800 lines)                              │
-│  ├─ Config Files (69 files)                                │
+│  ├─ Config Files (49 files)                                │
 │  ├─ JSON/YAML Data (42 files)                              │
-│  └─ Systemd Units (43 files)                               │
+│  └─ Systemd Units (38 files)                               │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -319,7 +329,8 @@
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-01-28** | **v1.8.0** | **175,318** | **231,318** | **Netlink backend, search optimization** |
+| **2026-02-04** | **v1.9.3** | **~193,500** | **~249,500** | **Quick sync, perf optimizations, bugfixes** |
+| 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
 | 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |
 | 2026-01-13 | v1.0.30 | 97,015 | 173,788 | Botscan, Scorer, RBL, Registries |
 | 2025-12-31 | v1.0.21 | 80,000 | 135,921 | Production release |
