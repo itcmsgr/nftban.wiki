@@ -1,6 +1,6 @@
 # NFTBan Security Operations Guide
 
-**Complete Security Hardening and Operations Manual for NFTBan v1.0+**
+**Complete Security Hardening and Operations Manual for NFTBan v1.9.3**
 
 This comprehensive guide covers security operations, hardening, monitoring, and emergency procedures for NFTBan deployments.
 

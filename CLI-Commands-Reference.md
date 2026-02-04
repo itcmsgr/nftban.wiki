@@ -1,6 +1,6 @@
 # NFTBan CLI Commands Reference
 
-**Complete command reference for NFTBAN v1.7**
+**Complete command reference for NFTBAN v1.9.3**
 
 > **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all CLI commands for managing your nftables-based firewall.
 

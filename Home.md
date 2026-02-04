@@ -1,8 +1,8 @@
 # NFTBan Documentation
 
-**Version:** 1.0.0-beta | **Release:** December 2025
+**Version:** 1.9.3 | **Release:** February 2026
 
-> First major release - Production tested, community feedback welcome!
+> Production-ready enterprise firewall management
 
 ---
 

@@ -2,7 +2,7 @@
 
 **NFTBan integration with web hosting control panels - auto-detection, firewall rules, and management**
 
-**Version:** 1.9.1 | **Date:** February 2026
+**Version:** 1.9.3 | **Date:** February 2026
 
 ---
 
