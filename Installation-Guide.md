@@ -2,7 +2,50 @@
 
 **Complete installation guide for NFTBan - from quick install to production deployment**
 
-**Version:** 1.9.1 | **Date:** February 2026
+**Version:** 1.9.3 | **Date:** February 2026
+
+---
+
+## Two Installation Modes
+
+NFTBan uses a **unified package** with all features included. Choose your deployment mode:
+
+| Mode | Description | Resources | Best For |
+|------|-------------|-----------|----------|
+| **Mode 1: CLI-Only** | Core protection via command line | ~512MB RAM | VPS, minimal servers |
+| **Mode 2: GUI + Metrics** | Full-featured with web dashboard | ~1-2GB RAM | Production, monitoring |
+
+### Mode 1: CLI-Only (Lightweight)
+
+After package install, you get:
+- Login monitoring (SSH brute-force detection)
+- GeoIP blocking capability
+- Threat feeds support
+- Port scan / DDoS detection
+- All management via `nftban` CLI
+
+```bash
+# Install package, done - protection active
+nftban status
+```
+
+### Mode 2: GUI + Metrics (Full Featured)
+
+Enable additional features after install:
+
+```bash
+# Enable Web GUI (port 3940)
+sudo nftban gui enable
+
+# Enable metrics collection
+sudo nftban metrics enable
+
+# Enable threat feeds
+sudo nftban feeds enable
+
+# Optional: Suricata IDS
+sudo nftban suricata enable
+```
 
 ---
 
@@ -530,7 +573,7 @@ systemctl status nftban-login-monitor.service
 **`/etc/nftban/nftban.conf`:**
 ```bash
 # Core settings
-NFTBAN_VERSION="1.9.1"
+NFTBAN_VERSION="1.9.3"
 NFTBAN_LOG_LEVEL="INFO"
 NFTBAN_COLOR_OUTPUT="true"
 
@@ -688,5 +731,5 @@ nftban debug disable
 ---
 
 **Last Updated:** February 4, 2026
-**Version:** 1.9.1
+**Version:** 1.9.3
 **License:** MPL-2.0
