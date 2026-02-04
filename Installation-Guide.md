@@ -6,45 +6,24 @@
 
 ---
 
-## Two Installation Modes
+## Install Once, Enable What You Need
 
-NFTBan uses a **unified package** with all features included. Choose your deployment mode:
+NFTBan uses a **unified package** - install once, then enable features as needed.
 
-| Mode | Description | Resources | Best For |
-|------|-------------|-----------|----------|
-| **Mode 1: CLI-Only** | Core protection via command line | ~512MB RAM | VPS, minimal servers |
-| **Mode 2: GUI + Metrics** | Full-featured with web dashboard | ~1-2GB RAM | Production, monitoring |
-
-### Mode 1: CLI-Only (Lightweight)
-
-After package install, you get:
+**After install you get:**
 - Login monitoring (SSH brute-force detection)
 - GeoIP blocking capability
-- Threat feeds support
-- Port scan / DDoS detection
-- All management via `nftban` CLI
+- Health checks and maintenance timers
+- Full CLI management via `nftban`
 
+**Enable optional features:**
 ```bash
-# Install package, done - protection active
-nftban status
-```
-
-### Mode 2: GUI + Metrics (Full Featured)
-
-Enable additional features after install:
-
-```bash
-# Enable Web GUI (port 3940)
-sudo nftban gui enable
-
-# Enable metrics collection
-sudo nftban metrics enable
-
-# Enable threat feeds
-sudo nftban feeds enable
-
-# Optional: Suricata IDS
-sudo nftban suricata enable
+nftban gui enable        # Web dashboard (port 3940)
+nftban metrics enable    # Prometheus metrics
+nftban feeds enable      # Threat intelligence feeds
+nftban portscan enable   # Port scan detection
+nftban ddos enable       # DDoS protection
+nftban suricata enable   # Suricata IDS integration
 ```
 
 ---
