@@ -19,7 +19,7 @@ NFTBan follows the Linux Filesystem Hierarchy Standard (FHS) for consistent and 
 | Path | Permissions | Owner | Purpose |
 |------|-------------|-------|---------|
 | `/usr/bin/nftban` | 755 | root:root | Main CLI entry point |
-| `/usr/sbin/nftban-ui` | 755 | root:root | Web GUI binary (Mode 2) |
+| `/usr/sbin/nftban-ui` | 755 | root:root | Web GUI binary (optional) |
 | `/usr/lib/nftban/` | 755 | root:root | Application libraries and modules |
 | `/usr/lib/nftban/bin/` | 755 | root:root | Go binaries (nftban-core, etc.) |
 | `/usr/lib/nftban/cli/` | 755 | root:root | CLI command handlers |
@@ -234,7 +234,7 @@ Module configs are stored in `/etc/nftban/conf.d/`:
 | `portscan.conf` | Port scan detection |
 | `ddos.conf` | DDoS protection settings |
 | `cloudflare.conf` | Cloudflare IP management |
-| `suricata.conf` | Suricata IDS integration (Mode 2) |
+| `suricata.conf` | Suricata IDS integration (optional) |
 
 ---
 

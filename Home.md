@@ -20,57 +20,33 @@ Moving beyond legacy iptables-based scripts, NFTBAN provides a resilient, self-h
 - **Geographic blocking (GeoBan)** - Block/allow traffic by country
 - **Port scan detection** - Automatic detection and blocking of reconnaissance attempts
 - **DDoS protection** - Rate limiting and flood protection
-- **Suricata IDS integration** - Optional deep packet inspection (Mode 2)
+- **Suricata IDS integration** - Optional deep packet inspection
 - **Flexible metrics collection** - Prometheus or VictoriaMetrics (local or remote)
 
 ---
 
-## 📦 Two Installation Modes
+## 📦 Install Once, Enable What You Need
 
-NFTBan supports two deployment modes depending on your server resources:
+NFTBan uses a **unified package** - install once, then enable features as needed.
 
-### 🖥️ Mode 1: CLI-Only
-**For:** VPS, small servers, minimal resource usage
-
-**Includes:**
+**After install you get:**
 - ✅ NFTables firewall with nftban table
-- ✅ **nftban-core** binary (core Go operations: ban, unban, geoip, feeds)
-- ✅ Login monitoring module (detects failed SSH, service anomalies)
-- ✅ Login alerts via email
-- ✅ Threat feeds processing
-- ✅ Portscan detection
-- ✅ DDoS protection rules
-- ✅ Geographic blocking
-- ✅ Complete CLI (47 commands)
-- ❌ No Web GUI
-- ❌ No Prometheus metrics
-- ❌ No Suricata IDS
+- ✅ Login monitoring (SSH brute-force detection)
+- ✅ GeoIP blocking capability
+- ✅ Health checks and maintenance timers
+- ✅ Complete CLI (62 commands)
 
-**Resources:** ~50MB RAM, minimal CPU
+**Enable optional features:**
+```bash
+nftban gui enable        # Web dashboard (port 3940)
+nftban metrics enable    # Prometheus metrics
+nftban feeds enable      # Threat intelligence feeds
+nftban portscan enable   # Port scan detection
+nftban ddos enable       # DDoS protection
+nftban suricata enable   # Suricata IDS integration
+```
 
-👉 **[Installation Guide: CLI-Only Mode](Installation-Guide#mode-1-cli-only-installation)**
-
----
-
-### 🚀 Mode 2: GUI + Metrics (Full Featured)
-**For:** Production servers, monitoring infrastructure
-
-**Includes:**
-- ✅ Everything from Mode 1 (including nftban-core)
-- ✅ **Web GUI** (nftban-ui Go HTTP server on port 3940)
-- ✅ **Flexible metrics collection** - Choose your stack:
-  - Prometheus (all-in-one)
-  - VictoriaMetrics (10x compression, lower resources)
-  - Remote submission (Grafana Cloud, Mimir, etc.)
-  - NFTBan Pro (managed metrics + insights)
-- ✅ **Suricata IDS** integration (deep packet inspection)
-- ✅ Grafana dashboards support
-- ✅ Advanced statistics and reporting
-- ✅ REST API for automation
-
-**Resources:** ~200MB RAM, moderate CPU
-
-👉 **[Installation Guide: GUI + Metrics Mode](Installation-Guide#mode-2-gui--metrics-installation)**
+👉 **[Installation Guide](Installation-Guide)**
 
 ---
 
@@ -112,7 +88,7 @@ NFTBan supports two deployment modes depending on your server resources:
 - **[Groups and Permissions](Groups-and-Permissions)** - Access control model
 
 ### 🖥️ Panel Integration
-- **[cPanel Compatibility](cPanel-Compatibility)** - cPanel/WHM native nftables compatibility
+- **[Web Panel Compatibility](Web-Panel-Compatibility)** - cPanel, DirectAdmin, Plesk, CWP integration
 - **[Panel Commands](CLI-Commands-Reference#panel-commands)** - Panel port management
 
 ### 🛡️ Security Guides
@@ -131,21 +107,17 @@ NFTBan supports two deployment modes depending on your server resources:
 
 ## 🚀 Quick Start
 
-### New Installation
+### Installation
 
-**Option A: CLI-Only (Lightweight)**
 ```bash
-# Install NFTBan CLI-only
-nftban setup --mode cli
+# Download and install package (see Installation Guide for your distro)
+# After install, enable features you need:
+
+nftban status            # Check system status
+nftban health summary    # Run health check
 ```
 
-**Option B: GUI + Prometheus (Full)**
-```bash
-# Install NFTBan with GUI
-nftban setup --mode gui
-```
-
-### After Installation
+### Enable Features
 
 ```bash
 # Check system status
