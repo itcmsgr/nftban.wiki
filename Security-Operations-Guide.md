@@ -437,12 +437,16 @@ NFTBan v1.0 includes comprehensive port scan detection with dual-mode support.
 # Enable portscan detection (auto-detects mode)
 sudo nftban portscan enable
 
+# Disable portscan detection
+sudo nftban portscan disable
+
 # Check status
 nftban portscan status
 
 # Set specific mode
-sudo nftban portscan mode set classic
-sudo nftban portscan mode set suricata
+sudo nftban portscan mode set classic    # Force classic mode
+sudo nftban portscan mode set suricata   # Force suricata mode
+sudo nftban portscan mode set hybrid     # Use both
 ```
 
 ### Configuration Files
@@ -1044,9 +1048,9 @@ nftban whitelist add $(curl -s ifconfig.me) "My management IP"
 
 **Solution:**
 ```bash
-# Start with moderate settings in /etc/nftban/conf.d/ddos.conf
-DDOS_SSH_CONN_LIMIT="10"     # Not too restrictive
-DDOS_SYN_RATE="50/second"    # Allow legitimate traffic bursts
+# Start with moderate settings in /etc/nftban/conf.d/ddos/classic.conf
+DDOS_CLASSIC_SSH_CONN_LIMIT="10"     # Not too restrictive
+DDOS_CLASSIC_SYN_RATE="50/second"    # Allow legitimate traffic bursts
 ```
 
 ### ❌ Mistake 3: Not Monitoring Logs
@@ -1163,8 +1167,8 @@ nftban ban 192.168.1.0/24 "Emergency: Active attack"
 nftban geoip block CN RU --service ssh --reason "Active attack"
 
 # 5. Tighten DDoS limits temporarily
-vi /etc/nftban/conf.d/ddos.conf
-# Reduce DDOS_SSH_CONN_LIMIT to 3
+vi /etc/nftban/conf.d/ddos/classic.conf
+# Reduce DDOS_CLASSIC_SSH_CONN_LIMIT to 3
 nftban firewall apply
 
 # 6. Monitor in real-time
