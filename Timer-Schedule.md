@@ -54,11 +54,16 @@ The **unified exporter** is the single timer for all metrics collection and expo
 | queue | 5m | 3m | 2m (40%) | Task queue processing |
 | maintenance | 15m | - | 2m (13%) | SSH/IP monitoring, autoheal |
 
+### Twice-Daily Timers
+
+| Timer | Schedule | Jitter | Purpose |
+|-------|----------|--------|---------|
+| rbl-check | 02:00, 14:00 | 15m | RBL reputation check (every 12 hours) |
+
 ### Daily Timers (Staggered Schedule)
 
 | Timer | Schedule | Jitter | Purpose |
 |-------|----------|--------|---------|
-| rbl-check | 02:00 | 15m | RBL reputation check |
 | health | 03:00 | 30m | Full system health check |
 | core-feeds | 03:00 | 30m | Threat feed updates |
 | pro-inventory | 04:00 | 15m | Pro inventory collection |
@@ -86,8 +91,11 @@ Hourly Pattern (with jitter):
 ├─ :05-:35  [queue window]
 └─ :15-:45  [maintenance window]
 
-Daily Pattern (staggered to avoid 03:00 pile-up):
+12-Hour Pattern:
 ├─ 02:00-02:15  rbl-check
+└─ 14:00-14:15  rbl-check
+
+Daily Pattern (staggered to avoid 03:00 pile-up):
 ├─ 03:00-03:30  health, core-feeds (30m jitter separates them)
 └─ 04:00-04:15  pro-inventory
 ```
@@ -228,3 +236,4 @@ systemctl status nftban-unified-exporter.service
 - [Configuration Reference](Configuration-Reference) - Timer configuration
 - [Zabbix Integration](Zabbix-Integration) - Zabbix export
 - [CLI Commands Reference](CLI-Commands-Reference) - Timer commands
+- [RBL Monitoring](RBL-Monitoring) - RBL monitoring documentation

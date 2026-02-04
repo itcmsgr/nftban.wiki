@@ -1,6 +1,6 @@
 # NFTBan CLI Commands Reference
 
-**Complete command reference for NFTBAN v1.6**
+**Complete command reference for NFTBAN v1.7**
 
 > **NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. This reference covers all CLI commands for managing your nftables-based firewall.
 
@@ -41,7 +41,11 @@ PROTECTION MODULES:
   ddos             DDoS protection (SYN flood, rate limiting)
   portscan         Port-scan detection (Suricata or kernel logs)
   login            SSH login monitor (alerts, auto-ban)
+  botscan          Bot/crawler detection (User-Agent patterns)
   feeds            Threat feeds (list, enable, disable, update)
+  rbl              RBL monitoring (check, watchlist, critical IPs)
+  suricata         Suricata IDS management (install, rules, profiles)
+  modes            Detection modes overview (auto/classic/suricata/hybrid)
   trust            Trusted providers (Cloudflare, AWS, Google, Azure, etc.)
   country          Country blocking (enable/disable by ISO code)
   geoip            IP geolocation lookup (DB-IP or MaxMind)
@@ -83,6 +87,9 @@ UTILITY:
 - [Health & Diagnostics](#health--diagnostics)
 - [Firewall Management](#firewall-management)
 - [Protection Modules](#protection-modules)
+- [RBL Monitoring](#rbl-monitoring)
+- [Suricata IDS](#suricata-ids)
+- [Detection Modes](#detection-modes)
 - [Reporting](#reporting--monitoring)
 - [Debug & Troubleshooting](#debug--troubleshooting)
 
@@ -334,6 +341,43 @@ nftban health summary
 nftban health json
 ```
 
+### Health Subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `check` | Run comprehensive health check (default) |
+| `summary` | Show one-line summary |
+| `json` | Output JSON format |
+| `report [format]` | Generate health report (terminal/html/json) |
+| `fix [target]` | Auto-fix issues (permissions/directories/services/all) |
+| `services` | Check systemd services status |
+| `modules` | Check loaded modules |
+| `binaries` | Check required binaries |
+| `permissions` | Check file permissions |
+| `geoip` | Check GeoIP system status |
+| `pro` | Check NFTBan Pro subscription status |
+| `registries` | Check registry files validity |
+| `install` | Verify installation completeness |
+| `conflicts` | Detect conflicting firewalls |
+| `config` | Show module and config status |
+| `rbl` | Check RBL monitoring health |
+| `gui` | Check GUI/UI status |
+| `help` | Show help message |
+
+### Health RBL Check
+
+```bash
+# Check RBL monitoring system health
+nftban health rbl
+```
+
+Output shows:
+- RBL enabled status
+- Timer status (active/inactive)
+- Last check timestamp
+- Cache directory status
+- Alert email configuration
+
 ### Banner Health Indicator
 
 The CLI banner displays a health indicator:
@@ -362,6 +406,21 @@ Output shows:
 - Service status (running, stopped, timer)
 - Config status (current, CHANGED, default)
 - Reload hint when needed
+
+### Conflict Detection
+
+```bash
+# Detect conflicting firewalls
+nftban health conflicts
+
+# Auto-fix conflicts (remove them)
+nftban health conflicts --fix
+
+# Auto-confirm removal
+nftban health conflicts --fix --yes
+```
+
+Detects: fail2ban, ufw, firewalld, CSF, iptables
 
 ---
 
@@ -630,6 +689,286 @@ LOGIN_FAIL_WINDOW=300       # Time window (5 minutes)
 # Per-service override (optional)
 LOGIN_SERVICE_SSH_FAIL_THRESHOLD=3        # Stricter for SSH
 LOGIN_SERVICE_WORDPRESS_FAIL_THRESHOLD=10 # More lenient for WP
+```
+
+---
+
+## RBL Monitoring
+
+RBL (Real-time Blackhole List) monitoring checks your server IPs against email blacklists.
+
+### RBL Commands
+
+```bash
+# Check server IPs against RBL providers
+nftban rbl check
+
+# Check specific IP
+nftban rbl check --ip 1.2.3.4
+
+# Force fresh check (ignore cache)
+nftban rbl check --fresh
+
+# Full server check (all IPs + hostname)
+nftban rbl server check
+
+# Show RBL monitoring status
+nftban rbl status
+
+# List configured RBL providers
+nftban rbl list
+```
+
+### RBL Subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `check` | Check IPs against RBL servers |
+| `server` | Check full server (all IPs + hostname) |
+| `status` | Show RBL monitoring status |
+| `list` | List configured RBL providers |
+| `enable` | Enable scheduled RBL checks |
+| `disable` | Disable scheduled RBL checks |
+| `cache` | Manage RBL cache (purge, show) |
+| `alert` | Test alert system |
+| `critical` | Manage critical IPs (mail, web, panel servers) |
+| `watchlist` | Monitor external IPs of interest |
+
+### Critical IPs
+
+```bash
+# List critical IPs
+nftban rbl critical list
+
+# Add mail server as critical IP
+nftban rbl critical add 203.0.113.10 mail
+
+# Add web server
+nftban rbl critical add 198.51.100.5 web
+
+# Remove critical IP
+nftban rbl critical remove 203.0.113.10
+```
+
+**Tags:** mail, web, panel, smtp, dns
+
+### Watchlist (External IPs)
+
+Monitor customer or partner IPs for blacklisting.
+
+```bash
+# List watched IPs
+nftban rbl watchlist list
+
+# Add customer server to watchlist
+nftban rbl watchlist add 198.51.100.5 "Customer ABC mail server"
+
+# Check all watched IPs
+nftban rbl watchlist check
+
+# Check with alerts
+nftban rbl watchlist check --alert
+
+# Remove from watchlist
+nftban rbl watchlist remove 198.51.100.5
+```
+
+### Check Options
+
+| Option | Description |
+|--------|-------------|
+| `--ip IP` | Check specific IP address |
+| `--fresh` | Ignore cache, force fresh check |
+| `--json` | Output in JSON format |
+| `--verbose` | Show all results (including clean) |
+| `--quiet` | Minimal output (for cron) |
+| `--alert` | Send alert email if listings found |
+| `--sequential` | Use sequential DNS (default: parallel) |
+
+**Configuration:**
+- `/etc/nftban/conf.d/rbl/main.conf` - Main configuration
+- `/etc/nftban/conf.d/rbl/rbls.conf` - RBL providers list
+- `/etc/nftban/conf.d/rbl/watchlist.conf` - Watched IPs
+
+---
+
+## Suricata IDS
+
+NFTBan integrates with Suricata IDS for intelligent threat detection.
+
+### Suricata Commands
+
+```bash
+# Install Suricata (automated)
+sudo nftban suricata install
+
+# Enable and start
+sudo nftban suricata enable
+
+# Disable and stop
+sudo nftban suricata disable
+
+# Check status
+nftban suricata status
+```
+
+### Suricata Subcommands
+
+| Subcommand | Description |
+|------------|-------------|
+| `install` | Install Suricata IDS (automated) |
+| `enable` | Enable and start Suricata service |
+| `disable` | Stop and disable Suricata service |
+| `status` | Show Suricata status and recent alerts |
+| `eve` | EVE JSON log health check |
+| `profile` | Manage performance profiles |
+| `scan` | Scan services and auto-configure |
+| `services` | Manage service configuration |
+| `rules` | Manage Suricata rules |
+| `category` | Manage rule categories |
+| `sid` | SID enable/disable and stats |
+| `local` | Manage local user rules |
+| `custom` | Manage nftban auto-rules |
+| `recommend` | Get intelligent rule recommendations |
+
+### Rule Management
+
+```bash
+# View ruleset status
+nftban suricata rules status
+
+# Update rules from ET/Open
+sudo nftban suricata rules update
+
+# Apply pending changes
+nftban suricata rules apply
+
+# List available backups
+nftban suricata rules list-backups
+
+# Rollback to backup
+nftban suricata rules rollback 20260202-120000
+
+# Generate rules list
+nftban suricata rules generate
+```
+
+### Profile Management
+
+```bash
+# Auto-detect optimal profile
+nftban suricata profile detect
+
+# Apply specific profile
+sudo nftban suricata profile set standard
+
+# Show current profile
+nftban suricata profile show
+
+# Validate profile
+nftban suricata profile validate
+```
+
+**Profiles:**
+
+| Profile | CPU/RAM | Use Case |
+|---------|---------|----------|
+| `minimal` | 2 cores / 2 GB | Tiny VPS, stability first |
+| `standard` | 4 cores / 4-8 GB | Most servers (default) |
+| `maximum` | 8+ cores / 8-16 GB | High traffic, deep inspection |
+
+### SID Management
+
+```bash
+# Disable a noisy rule
+nftban suricata sid disable 2100498
+
+# Force-enable a rule
+nftban suricata sid enable 2024792
+
+# List all SID overrides
+nftban suricata sid list
+
+# View top triggered SIDs
+nftban suricata sid top
+
+# Get SID details
+nftban suricata sid info 2100498
+
+# Recent SID triggers
+nftban suricata sid recent
+```
+
+### Category Management
+
+```bash
+# List rule categories
+nftban suricata category list
+
+# Enable category
+nftban suricata category enable emerging-malware
+
+# Disable category
+nftban suricata category disable emerging-policy
+```
+
+### Service Scanning
+
+```bash
+# Quick port scan
+nftban suricata scan
+
+# Deep scan with protocol detection
+nftban suricata scan deep
+```
+
+---
+
+## Detection Modes
+
+The `modes` command provides a unified overview of detection modes across all protection modules.
+
+### Modes Command
+
+```bash
+# Show detection modes overview
+nftban modes
+
+# JSON output
+nftban modes --json
+
+# Show help
+nftban modes help
+```
+
+### Detection Modes
+
+Each protection module (Portscan, DDoS, Login) can operate in different modes:
+
+| Mode | Description |
+|------|-------------|
+| `auto` | Automatically choose based on Suricata availability |
+| `classic` | Traditional log-based detection (no IDS) |
+| `suricata` | Use Suricata IDS for intelligent detection |
+| `hybrid` | Use both classic and Suricata together |
+
+### Output Columns
+
+| Column | Description |
+|--------|-------------|
+| Module | Protection module name |
+| Config | Configured mode (from conf.d/<module>/main.conf) |
+| Effective | Actual mode in use after auto-detection |
+| Reason | Why this effective mode was chosen |
+
+### Changing Modes
+
+```bash
+# Change portscan mode
+nftban portscan mode set suricata
+
+# Change DDoS mode
+nftban ddos mode set classic
 ```
 
 ---

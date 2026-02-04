@@ -288,56 +288,281 @@ sysctl -p /etc/sysctl.d/99-nftban-network.conf
 
 ## DDoS Protection Configuration
 
-NFTBan v1.0 includes comprehensive DDoS protection with multiple components.
+NFTBan v1.0 includes comprehensive DDoS protection with dual-mode support (Classic and Suricata).
+
+### Detection Modes
+
+| Mode | Description | When to Use |
+|------|-------------|-------------|
+| `auto` | Auto-detect: use Suricata if available, otherwise Classic | Default, most servers |
+| `classic` | Force nftables-only mode (no Suricata required) | Systems without Suricata |
+| `suricata` | Force Suricata IDS mode | When Suricata is available |
+| `hybrid` | Both: Classic Layer 0 + Suricata Layer 1 | Maximum protection |
 
 ### Enable DDoS Protection
 
 ```bash
-# Edit DDoS configuration
-vi /etc/nftban/conf.d/ddos.conf
+# Enable DDoS protection (auto-detects mode)
+sudo nftban ddos enable
 
-# Enable DDoS protection
-NFTBAN_DDOS_ENABLED="true"
+# Check status
+nftban ddos status
 
-# Apply configuration
-nftban config reload
-nftban firewall apply
+# Set specific mode
+sudo nftban ddos mode set classic    # Force classic mode
+sudo nftban ddos mode set suricata   # Force suricata mode
+sudo nftban ddos mode set hybrid     # Use both
 ```
 
 ### Configure Protection Levels
 
-**Edit `/etc/nftban/conf.d/ddos.conf`:**
+**Configuration files are organized in `/etc/nftban/conf.d/ddos/`:**
 
+```
+/etc/nftban/conf.d/ddos/
+├── main.conf        # Master settings (enable/mode)
+├── classic.conf     # Classic nftables rate limiting
+├── suricata.conf    # Suricata IDS integration
+└── *.conf.local     # User overrides (survive upgrades)
+```
+
+**Main settings (`main.conf`):**
+```bash
+# Master switch
+DDOS_ENABLED="true"
+
+# Mode selection: auto, classic, suricata, hybrid
+DDOS_MODE="auto"
+
+# Auto-detection settings
+DDOS_AUTO_CHECK_SERVICE="true"    # Check if Suricata running
+DDOS_AUTO_CHECK_BINARY="true"     # Check if Suricata installed
+DDOS_AUTO_CHECK_EVE_FILE="true"   # Check if EVE file fresh
+```
+
+**Classic mode settings (`classic.conf`):**
 ```bash
 # SYN flood protection
-DDOS_SYN_RATE="25/second"
-DDOS_SYN_BURST="50"
+DDOS_CLASSIC_SYN_RATE="25/second"
+DDOS_CLASSIC_SYN_BURST="50"
 
 # Connection limits per service
-DDOS_SSH_CONN_LIMIT="5"
-DDOS_HTTP_CONN_LIMIT="100"
-DDOS_HTTPS_CONN_LIMIT="100"
-
-# New connection rate limits
-DDOS_NEW_CONN_RATE="50/second"
-DDOS_NEW_CONN_BURST="100"
+DDOS_CLASSIC_SSH_CONN_LIMIT="10"
+DDOS_CLASSIC_HTTP_CONN_LIMIT="100"
+DDOS_CLASSIC_HTTPS_CONN_LIMIT="100"
+DDOS_CLASSIC_SMTP_CONN_LIMIT="20"
+DDOS_CLASSIC_DNS_CONN_LIMIT="50"
 
 # ICMP rate limiting (ping protection)
-DDOS_ICMP_RATE="10/second"
-DDOS_ICMP_BURST="20"
+DDOS_CLASSIC_ICMP_RATE="10/second"
+DDOS_CLASSIC_ICMP_BURST="20"
+
+# UDP flood protection
+DDOS_CLASSIC_UDP_RATE="100/second"
+DDOS_CLASSIC_UDP_BURST="200"
+
+# Auto-tune based on system resources
+DDOS_CLASSIC_AUTO_TUNE="true"
+```
+
+**Suricata mode settings (`suricata.conf`):**
+```bash
+# EVE JSON alert log (NFTBan's optimized output)
+DDOS_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Score thresholds (0.0 - 1.0 scale)
+DDOS_SURICATA_THRESHOLD_OBSERVE="0.30"
+DDOS_SURICATA_THRESHOLD_BLOCK_SHORT="0.50"
+DDOS_SURICATA_THRESHOLD_BLOCK_LONG="0.70"
+DDOS_SURICATA_THRESHOLD_BLOCK_PERMANENT="0.90"
+
+# Ban durations
+DDOS_SURICATA_BAN_DURATION_SHORT="600"       # 10 minutes
+DDOS_SURICATA_BAN_DURATION_LONG="3600"       # 1 hour
+DDOS_SURICATA_BAN_DURATION_PERMANENT="86400" # 24 hours
+
+# Integration with other modules
+DDOS_SURICATA_USE_FEEDS="true"   # Threat feed scoring
+DDOS_SURICATA_USE_GEOIP="true"   # GeoIP risk scoring
+```
+
+**User overrides (survive package upgrades):**
+```bash
+# Create local override file
+vi /etc/nftban/conf.d/ddos/classic.conf.local
+
+# Example: Increase limits for high-traffic server
+DDOS_CLASSIC_HTTP_CONN_LIMIT="200"
+DDOS_CLASSIC_HTTPS_CONN_LIMIT="200"
+DDOS_CLASSIC_SYN_RATE="50/second"
 ```
 
 ### Monitor DDoS Events
 
 ```bash
-# View DDoS blocks in real-time
-nftban firewall stats --live
+# View DDoS status
+nftban ddos status
 
-# Check DDoS metrics
-nftban metrics show ddos
+# Check DDoS statistics
+nftban ddos stats
+nftban ddos stats --json    # For API/scripts
+
+# Test DDoS rules
+nftban ddos test
 
 # Review logs
-journalctl -u nftban-core -f | grep -i ddos
+tail -f /var/log/nftban/ddos.log
+tail -f /var/log/nftban/ddos-classic.log
+tail -f /var/log/nftban/ddos-suricata.log
+```
+
+---
+
+## Port Scan Detection Configuration
+
+NFTBan v1.0 includes comprehensive port scan detection with dual-mode support.
+
+### Detection Modes
+
+| Mode | Description | When to Use |
+|------|-------------|-------------|
+| `auto` | Auto-detect: use Suricata if available, otherwise Classic | Default |
+| `classic` | nftables log parsing (journalctl supported) | Systems without Suricata |
+| `suricata` | Suricata sfportscan detection | When Suricata is available |
+| `hybrid` | Both: Classic logging + Suricata analysis | Maximum coverage |
+
+### Enable Port Scan Detection
+
+```bash
+# Enable portscan detection (auto-detects mode)
+sudo nftban portscan enable
+
+# Check status
+nftban portscan status
+
+# Set specific mode
+sudo nftban portscan mode set classic
+sudo nftban portscan mode set suricata
+```
+
+### Configuration Files
+
+```
+/etc/nftban/conf.d/portscan/
+├── main.conf        # Master settings (enable/mode)
+├── classic.conf     # Classic log-based detection
+├── suricata.conf    # Suricata IDS integration
+└── *.conf.local     # User overrides (survive upgrades)
+```
+
+**Main settings (`main.conf`):**
+```bash
+# Master switch
+PORTSCAN_ENABLED="true"
+
+# Mode selection: auto, classic, suricata, hybrid
+PORTSCAN_MODE="auto"
+
+# Whitelist settings
+PORTSCAN_WHITELIST_LOCALHOST="true"
+PORTSCAN_WHITELIST_PRIVATE="true"
+PORTSCAN_WHITELIST_MONITORING="true"
+```
+
+**Classic mode settings (`classic.conf`):**
+```bash
+# Detection thresholds
+PORTSCAN_CLASSIC_MIN_PORTS="5"        # Minimum ports for detection
+PORTSCAN_CLASSIC_TIME_WINDOW="60"     # Detection window (seconds)
+
+# Scan type thresholds
+PORTSCAN_CLASSIC_VERTICAL_PORTS="10"     # Vertical scan (many ports, one target)
+PORTSCAN_CLASSIC_HORIZONTAL_TARGETS="5"  # Horizontal scan (one port, many targets)
+PORTSCAN_CLASSIC_BLOCK_RANGE="20"        # Block scan (port ranges)
+PORTSCAN_CLASSIC_STROBE_PORTS="5"        # Strobe scan (rapid common ports)
+
+# Ban durations by scan type
+PORTSCAN_CLASSIC_BAN_VERTICAL="1800"     # 30 minutes
+PORTSCAN_CLASSIC_BAN_HORIZONTAL="3600"   # 1 hour
+PORTSCAN_CLASSIC_BAN_BLOCK="7200"        # 2 hours
+PORTSCAN_CLASSIC_BAN_STROBE="600"        # 10 minutes
+
+# Progressive banning (repeat offenders)
+PORTSCAN_CLASSIC_PROGRESSIVE_BAN="true"
+PORTSCAN_CLASSIC_PROGRESSIVE_MULTIPLIER="2"
+
+# Log source (journalctl auto-detection)
+PORTSCAN_CLASSIC_USE_JOURNALCTL="auto"
+```
+
+**Suricata mode settings (`suricata.conf`):**
+```bash
+# EVE JSON alert log
+PORTSCAN_SURICATA_EVE_FILE="/var/log/nftban/suricata/eve-alerts.json"
+
+# Detection types
+PORTSCAN_SURICATA_DETECT_PORTSCAN="true"
+PORTSCAN_SURICATA_DETECT_PORTSWEEP="true"
+PORTSCAN_SURICATA_DETECT_DECOY_PORTSCAN="true"
+PORTSCAN_SURICATA_DETECT_DISTRIBUTED_PORTSCAN="true"
+
+# Score thresholds (0.0 - 1.0 scale)
+PORTSCAN_SURICATA_THRESHOLD_OBSERVE="0.25"
+PORTSCAN_SURICATA_THRESHOLD_BLOCK_SHORT="0.45"
+PORTSCAN_SURICATA_THRESHOLD_BLOCK_LONG="0.65"
+PORTSCAN_SURICATA_THRESHOLD_BLOCK_PERMANENT="0.85"
+
+# Ban durations
+PORTSCAN_SURICATA_BAN_DURATION_SHORT="900"        # 15 minutes
+PORTSCAN_SURICATA_BAN_DURATION_LONG="3600"        # 1 hour
+PORTSCAN_SURICATA_BAN_DURATION_PERMANENT="86400"  # 24 hours
+```
+
+### Scan Types Detected
+
+**Classic Mode:**
+| Scan Type | Description | Default Threshold |
+|-----------|-------------|-------------------|
+| Vertical | Many ports on one target | 10 ports in 60s |
+| Horizontal | One port on many targets | 5 targets in 30s |
+| Block | Port range scanning | 20 ports in 120s |
+| Strobe | Rapid common ports | 5 ports in 10s |
+
+**Suricata Mode:**
+| Scan Type | Description | Score Bonus |
+|-----------|-------------|-------------|
+| portscan | Standard scanning | +0.15 |
+| portsweep | Port sweep | +0.20 |
+| decoy | Decoy/spoofed | +0.25 |
+| distributed | Distributed scan | +0.30 |
+| nmap/masscan | Known tools | +0.20 |
+
+### Monitor Port Scan Events
+
+```bash
+# View detection status
+nftban portscan status
+
+# Check statistics
+nftban portscan stats
+nftban portscan stats --json
+
+# View recent detections (last 24h)
+nftban portscan history
+
+# Run manual check
+sudo nftban portscan check
+
+# Sync logs from journalctl (systemd systems)
+sudo nftban portscan sync
+
+# Test detection rules
+nftban portscan test
+
+# Review logs
+tail -f /var/log/nftban/portscan.log
+tail -f /var/log/nftban/portscan-classic.log
+tail -f /var/log/nftban/portscan-suricata.log
 ```
 
 ---
