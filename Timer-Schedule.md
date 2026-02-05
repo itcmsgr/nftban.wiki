@@ -1,6 +1,4 @@
-# NFTBan Timer Schedule
-
-**Version:** 1.6.0
+# Timer Schedule
 
 ## Design Philosophy
 
@@ -30,15 +28,7 @@ The **unified exporter** is the single timer for all metrics collection and expo
 |-------|----------|------------|--------|---------|
 | `nftban-unified-exporter.timer` | 60s | 45s | 30s (50%) | All metrics collection and export |
 
-**Collection Groups:**
-- **live** (60s): Active bans, events, daemon status
-- **extended** (5min): Feed stats, module health
-- **inventory** (1hr): Server info, configuration state
-
-**Export Targets** (all optional):
-- Prometheus textfile (if `NFTBAN_EXPORT_PROMETHEUS=true`)
-- Zabbix (if `NFTBAN_ZABBIX_ENABLED=YES`)
-- Connectors (if configured)
+See [Metrics Architecture](Metrics-Architecture#unified-exporter) for collection groups (live/extended/inventory) and export target configuration.
 
 ### High-Frequency Timers (< 5 min)
 
@@ -232,8 +222,7 @@ systemctl status nftban-unified-exporter.service
 
 ## See Also
 
-- [Metrics Architecture](Metrics-Architecture) - Metrics design
-- [Configuration Reference](Configuration-Reference) - Timer configuration
-- [Metrics Architecture](Metrics-Architecture#zabbix-integration) - Zabbix export
+- [Metrics Architecture](Metrics-Architecture) - Collection groups, export targets, Zabbix
+- [Configuration Reference](Configuration-Reference) - Timer configuration variables
 - [CLI Commands Reference](CLI-Commands-Reference) - Timer commands
 - [RBL Monitoring](RBL-Monitoring) - RBL monitoring documentation

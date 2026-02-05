@@ -1,23 +1,32 @@
-# NFTBan Queue and Mail Module Contract
+# Queue and Mail Contract
 
-**Interface contract for task queue and mail delivery systems**
+Interface contract for the task queue and mail delivery systems. All modules that interact with these systems MUST follow this contract.
 
-**Version:** 1.0.0 | **Date:** January 2026
+For all tunable variables, see [Configuration Reference](Configuration-Reference#task-queue-configuration).
 
 ---
 
-## Overview
+## Table of Contents
 
-This document defines the interface contract for the task queue and mail delivery systems.
-All modules that interact with these systems MUST follow this contract.
+- [Task Queue System](#task-queue-system)
+- [Public API Functions](#public-api-functions)
+- [Retry Policy](#retry-policy)
+- [Queue Metrics](#queue-metrics)
+- [Mail Delivery System](#mail-delivery-system)
+- [Mail API Functions](#mail-api-functions)
+- [Success/Failure Criteria](#successfailure-criteria)
+- [Mail Spool Format](#mail-spool-format)
+- [Mail Metrics](#mail-metrics)
+- [Logging Format](#logging-format)
+- [Module Integration Guide](#module-integration-guide)
+- [Security Notes](#security-notes)
+- [Related Documentation](#related-documentation)
 
 ---
 
 ## Task Queue System
 
-### Architecture
-
-The task queue provides reliable async processing with retry and dead-letter queue (DLQ) support.
+Reliable async processing with retry and dead-letter queue (DLQ) support.
 
 ```
 Flow: pending/ → work/ → success (delete) | failure (retry → DLQ)
@@ -148,17 +157,14 @@ nftban_queue_dlq_purge [days]
 
 | Retry # | Backoff Delay | Total Wait |
 |---------|---------------|------------|
-| 1 | 30s | 30s |
-| 2 | 60s | 1m 30s |
-| 3 | 120s | 3m 30s |
+| 1 | 60s | 1m |
+| 2 | 120s | 3m |
+| 3 | 240s | 7m |
 | 4+ | DLQ | - |
 
 Formula: `backoff = min(BACKOFF_MAX, BACKOFF_BASE * 2^retries)`
 
-Default config:
-- `NFTBAN_QUEUE_MAX_RETRIES=3`
-- `NFTBAN_QUEUE_BACKOFF_BASE_SECONDS=30`
-- `NFTBAN_QUEUE_BACKOFF_MAX_SECONDS=900`
+For default values (`MAX_RETRIES`, `BACKOFF_BASE`, `BACKOFF_MAX`), see [Configuration Reference](Configuration-Reference#task-queue-configuration).
 
 ---
 
@@ -167,7 +173,7 @@ Default config:
 - Lock file: `${NFTBAN_RUN_DIR}/queue.lock`
 - Contains: PID on line 1, timestamp on line 2
 - Stale lock detection: Process doesn't exist
-- Stuck lock recovery: After `LOCK_STUCK_THRESHOLD` (default 1200s):
+- Stuck lock recovery: After `LOCK_STUCK_THRESHOLD` seconds (see [Configuration Reference](Configuration-Reference#task-queue-configuration)):
   - SIGTERM to process, wait 5s
   - SIGKILL if still alive
   - Move orphaned work/ tasks back to pending/
@@ -205,14 +211,7 @@ Two-tier mail system:
 
 ### Transport Detection Priority
 
-```
-1. postfix   (local MTA, fastest)
-2. sendmail  (local MTA)
-3. exim      (local MTA)
-4. msmtp     (lightweight relay)
-5. curl      (direct SMTP - requires NFTBAN_SMTP_HOST)
-6. mailx     (basic fallback)
-```
+Detected automatically in this order: postfix, sendmail, exim, msmtp, curl (direct SMTP), mailx. For transport configuration, see [Configuration Reference](Configuration-Reference#mail-configuration).
 
 ---
 
@@ -257,10 +256,6 @@ nftban_mail_send_with_retry <content> [recipient] [subject]
 # Returns
 #   exit 0: Send succeeded (possibly after retries)
 #   exit 1: All retries failed, mail spooled to queue
-
-# Retry Policy
-#   - Attempts: NFTBAN_MAIL_RETRY_ATTEMPTS (default: 3)
-#   - Backoff: NFTBAN_MAIL_RETRY_BACKOFF (default: "5,15,45" seconds)
 
 # On Final Failure
 #   - Creates mail spool directory: ${NFTBAN_MAIL_SPOOL_DIR}/<mail_id>/
