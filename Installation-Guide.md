@@ -140,33 +140,70 @@ nftban health summary
 
 ### Firewall Conflict Detection
 
-NFTBan uses nftables and **cannot coexist** with other firewall systems. The installer automatically checks for conflicts and will **block installation** if conflicts are detected.
+NFTBan uses nftables and **cannot coexist** with other firewall systems. The installer checks for conflicts at install time and the health system detects them at runtime.
 
-#### Conflicting Firewalls
+#### What Gets Detected
 
-- `firewalld` (RHEL/CentOS/Fedora default)
-- `iptables` service (legacy systems)
-- `ufw` (Ubuntu/Debian default)
+| Firewall | Detection Method | States |
+|----------|------------------|--------|
+| `firewalld` | `systemctl is-active` | Active, Enabled |
+| `iptables` service | `systemctl is-active` | Active, Enabled |
+| `ip6tables` service | `systemctl is-active` | Active |
+| `ufw` | `ufw status` | Active |
+
+| State | Severity | Action |
+|-------|----------|--------|
+| Active (running) | **CRITICAL** | Must be stopped and disabled |
+| Enabled (not running) | **WARNING** | Should be disabled |
 
 #### Disable Conflicting Firewalls Before Install
 
-**Disable firewalld:**
+**firewalld** (RHEL/CentOS/Fedora default):
 ```bash
 sudo systemctl stop firewalld
 sudo systemctl disable firewalld
 ```
 
-**Disable iptables service:**
+**iptables** service (legacy):
 ```bash
 sudo systemctl stop iptables
 sudo systemctl disable iptables
+sudo systemctl stop ip6tables 2>/dev/null || true
+sudo systemctl disable ip6tables 2>/dev/null || true
 ```
 
-**Disable ufw:**
+**ufw** (Ubuntu/Debian default):
 ```bash
 sudo ufw disable
-sudo systemctl stop ufw
-sudo systemctl disable ufw
+sudo systemctl stop ufw 2>/dev/null || true
+sudo systemctl disable ufw 2>/dev/null || true
+```
+
+#### What Happens If Conflicts Are Found
+
+**Package install (DEB/RPM):** Installation fails non-interactively with specific fix commands:
+
+```
+ERROR: CONFLICTING FIREWALL(S) DETECTED!
+NFTBan cannot coexist with: firewalld (ACTIVE)
+Please disable conflicting firewalls:
+  systemctl stop firewalld
+  systemctl disable firewalld
+Then re-install: dnf reinstall nftban
+```
+
+**Manual install (install.sh):** Prompts to auto-disable conflicting firewalls or exit.
+
+**Runtime (after install):** `nftban health` detects conflicts added after installation:
+
+```bash
+$ nftban health
+
+Conflicting Firewalls:
+  ERROR: firewalld is ACTIVE - conflicts with nftban
+    FIX: systemctl stop firewalld && systemctl disable firewalld
+
+Overall Status: CRITICAL
 ```
 
 #### Verify nftables Support
@@ -616,17 +653,7 @@ echo "nameserver 8.8.8.8" >> /etc/resolv.conf
 
 #### Conflicting Firewall Error
 
-```
-ERROR: CONFLICTING FIREWALL(S) DETECTED!
-NFTBan cannot coexist with: firewalld (ACTIVE)
-```
-
-**Solution:**
-```bash
-sudo systemctl stop firewalld
-sudo systemctl disable firewalld
-sudo dnf reinstall nftban
-```
+See [Firewall Conflict Detection](#firewall-conflict-detection) above. Disable the conflicting firewall, then reinstall.
 
 #### Package Dependencies Missing
 

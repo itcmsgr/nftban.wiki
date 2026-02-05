@@ -13,6 +13,13 @@ NFTBan uses a file-based metrics backend with optional export adapters. No exter
   - [Prometheus](#prometheus)
   - [Zabbix](#zabbix)
   - [Connectors](#connectors)
+    - [Elasticsearch](#elasticsearch-connector)
+    - [Kafka](#kafka-connector)
+    - [NDJSON File](#ndjson-file-connector)
+    - [Record Format](#connector-record-format)
+    - [Advanced Configuration](#advanced-connector-configuration)
+    - [CLI Commands](#connector-cli-commands)
+    - [Troubleshooting](#connector-troubleshooting)
 - [Zabbix Integration](#zabbix-integration)
   - [Quick Start](#quick-start)
   - [Configuration](#configuration)
@@ -150,26 +157,234 @@ Uses native `zabbix_sender` trapper protocol. See [Zabbix Integration](#zabbix-i
 
 ### Connectors
 
-Generic export to external systems.
+Generic export framework for streaming metrics and events to external systems.
 
-| Connector | Description |
-|-----------|-------------|
-| `elasticsearch` | Elasticsearch/OpenSearch export |
-| `kafka` | Apache Kafka topic export |
-| `syslog` | RFC 5424 syslog export |
-| `webhook` | HTTP POST to custom endpoint |
-| `file` | NDJSON file export |
+| Connector | Description | Use Case |
+|-----------|-------------|----------|
+| `elasticsearch` | Bulk API with index templates | Log aggregation, Kibana dashboards |
+| `kafka` | Pure Go producer | Event streaming, SIEM pipelines |
+| `file` | NDJSON with rotation | Backup, compliance, offline analysis |
+| `syslog` | RFC 5424 format | Traditional log aggregation |
+| `webhook` | HTTP POST | Custom integrations, serverless |
 
-**Configuration:** `/etc/nftban/conf.d/connectors.conf`
+**Quick start:**
 
 ```bash
-nftban connector list
-nftban connector add elasticsearch --url=http://es:9200 --index=nftban
+# 1. Enable connectors in /etc/nftban/nftban.conf
+NFTBAN_CONNECTOR_ENABLED="true"
+
+# 2. Configure a connector (example: Elasticsearch)
+NFTBAN_CONNECTOR_ES_ENABLED="true"
+NFTBAN_CONNECTOR_ES_ADDRESSES="http://elasticsearch:9200"
+NFTBAN_CONNECTOR_ES_INDEX="nftban-metrics"
+
+# 3. Test
 nftban connector test elasticsearch
-nftban connector enable elasticsearch
 ```
 
-See [Connectors Guide](./Connectors-Guide) for full documentation.
+#### Elasticsearch Connector
+
+```bash
+NFTBAN_CONNECTOR_ES_ENABLED="true"
+NFTBAN_CONNECTOR_ES_ADDRESSES="http://localhost:9200"
+
+# Authentication (choose one)
+NFTBAN_CONNECTOR_ES_USERNAME=""
+NFTBAN_CONNECTOR_ES_PASSWORD=""
+# OR
+NFTBAN_CONNECTOR_ES_API_KEY=""
+
+# TLS
+NFTBAN_CONNECTOR_ES_TLS_ENABLED="false"
+NFTBAN_CONNECTOR_ES_TLS_SKIP_VERIFY="false"
+
+# Index settings
+NFTBAN_CONNECTOR_ES_INDEX="nftban-metrics"
+NFTBAN_CONNECTOR_ES_INDEX_PATTERN="nftban-metrics-%Y.%m.%d"
+
+# Performance
+NFTBAN_CONNECTOR_ES_BULK_SIZE="1000"
+NFTBAN_CONNECTOR_ES_FLUSH_INTERVAL="5"
+```
+
+**Index template** (auto-created by connector, or manually):
+
+```json
+PUT _index_template/nftban
+{
+  "index_patterns": ["nftban-*"],
+  "template": {
+    "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+    "mappings": {
+      "properties": {
+        "timestamp": { "type": "date" },
+        "host": { "type": "keyword" },
+        "type": { "type": "keyword" },
+        "source": { "type": "keyword" },
+        "data": { "type": "object", "dynamic": true },
+        "tags": { "type": "object", "dynamic": true }
+      }
+    }
+  }
+}
+```
+
+#### Kafka Connector
+
+```bash
+NFTBAN_CONNECTOR_KAFKA_ENABLED="true"
+NFTBAN_CONNECTOR_KAFKA_BROKERS="localhost:9092"
+NFTBAN_CONNECTOR_KAFKA_TOPIC="nftban-metrics"
+
+# TLS
+NFTBAN_CONNECTOR_KAFKA_TLS_ENABLED="false"
+
+# SASL Authentication
+NFTBAN_CONNECTOR_KAFKA_SASL_ENABLED="false"
+NFTBAN_CONNECTOR_KAFKA_SASL_MECHANISM="PLAIN"  # PLAIN, SCRAM-SHA-256, SCRAM-SHA-512
+NFTBAN_CONNECTOR_KAFKA_SASL_USERNAME=""
+NFTBAN_CONNECTOR_KAFKA_SASL_PASSWORD=""
+
+# Producer
+NFTBAN_CONNECTOR_KAFKA_BATCH_SIZE="16384"
+NFTBAN_CONNECTOR_KAFKA_ACKS="1"  # 0, 1, -1 (all)
+```
+
+#### NDJSON File Connector
+
+Writes metrics to local files with automatic rotation and compression.
+
+```bash
+NFTBAN_CONNECTOR_FILE_ENABLED="true"
+NFTBAN_CONNECTOR_FILE_DIR="/var/log/nftban/metrics"
+NFTBAN_CONNECTOR_FILE_PREFIX="nftban"
+NFTBAN_CONNECTOR_FILE_ROTATE_DAILY="true"
+NFTBAN_CONNECTOR_FILE_ROTATE_SIZE="104857600"  # 100MB
+NFTBAN_CONNECTOR_FILE_RETENTION_DAYS="30"
+NFTBAN_CONNECTOR_FILE_COMPRESS="true"
+```
+
+Output: `/var/log/nftban/metrics/nftban-2026-01-22.ndjson.gz`
+
+```bash
+# View compressed files
+zcat /var/log/nftban/metrics/nftban-2026-01-22.ndjson.gz | jq .
+
+# Filter by type
+zcat /var/log/nftban/metrics/*.ndjson.gz | jq 'select(.type == "event")'
+```
+
+#### Connector Record Format
+
+All connectors use a standardized JSON record:
+
+```json
+{
+  "timestamp": "2026-01-22T10:30:00Z",
+  "host": "server1.example.com",
+  "type": "metrics|event|alert|discovery",
+  "source": "nftban",
+  "version": "1.0",
+  "data": {},
+  "tags": {},
+  "meta": {}
+}
+```
+
+| Type | Description | Data Fields |
+|------|-------------|-------------|
+| `metrics` | Periodic snapshot | All metric values |
+| `event` | Security event (ban, unban) | ip, action, module, reason |
+| `alert` | Alert condition triggered | severity, message, threshold |
+| `discovery` | LLD discovery data | discovery_type, items |
+
+#### Advanced Connector Configuration
+
+For complex setups, use YAML config files in `/etc/nftban/connectors/`:
+
+```yaml
+# /etc/nftban/connectors/elasticsearch.yaml
+name: production-es
+type: elasticsearch
+enabled: true
+
+connection:
+  addresses:
+    - https://es1.example.com:9200
+    - https://es2.example.com:9200
+  username: nftban
+  password: ${NFTBAN_ES_PASSWORD}
+  tls:
+    enabled: true
+    ca_cert: /etc/nftban/certs/es-ca.crt
+
+index:
+  name: nftban-metrics
+  pattern: nftban-metrics-%Y.%m.%d
+
+bulk:
+  size: 1000
+  flush_interval: 5s
+```
+
+Multiple connectors can run simultaneously:
+
+```bash
+NFTBAN_CONNECTOR_ES_ENABLED="true"
+NFTBAN_CONNECTOR_FILE_ENABLED="true"
+```
+
+Filter data types per connector in YAML config:
+
+```yaml
+filters:
+  types: [metrics, event]
+  exclude_tags: [internal]
+```
+
+#### Connector CLI Commands
+
+```bash
+# List and status
+nftban connector list
+nftban connector list --status
+nftban connector status elasticsearch
+
+# Test connectivity
+nftban connector test elasticsearch
+nftban connector test --all
+
+# Manual push
+nftban connector push
+nftban connector push --connector elasticsearch
+nftban connector push --dry-run
+
+# Push test event
+nftban connector event --type test --message "Test event"
+```
+
+#### Connector Troubleshooting
+
+```bash
+# Test Elasticsearch
+curl -s http://localhost:9200/_cluster/health | jq .
+
+# Test Kafka
+kafkacat -b localhost:9092 -L
+
+# Check connector logs
+journalctl -u nftban -f | grep -i connector
+
+# Debug mode
+NFTBAN_CONNECTOR_DEBUG="true" nftban connector push --dry-run --verbose
+```
+
+| Issue | Cause | Solution |
+|-------|-------|----------|
+| Connection refused | Service not running | Start ES/Kafka service |
+| Authentication failed | Wrong credentials | Verify username/password |
+| Index not created | No permissions | Grant index create permission |
+| Messages not appearing | Topic doesn't exist | Create topic or enable auto-create |
 
 ---
 
@@ -437,7 +652,6 @@ systemctl list-timers 'nftban-*'
 ## References
 
 - [CLI Commands Reference](./CLI-Commands-Reference) — All CLI commands
-- [Connectors Guide](./Connectors-Guide) — Elasticsearch, Kafka, syslog, webhook export
 - [Configuration Reference](./Configuration-Reference) — Full configuration options
 - [Timer Schedule](./Timer-Schedule) — Timer architecture
 - [FHS Compliance](./FHS-Compliance) — File locations and permissions

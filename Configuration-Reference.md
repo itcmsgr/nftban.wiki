@@ -175,7 +175,7 @@ NFTBAN_CONNECTOR_FILE_PATH="/var/lib/nftban/exports/metrics.ndjson"
 | Webhook | `WEBHOOK_URL`, `AUTH`, `TOKEN` | HTTP POST to custom endpoint |
 | File | `FILE_PATH`, `FORMAT`, `ROTATION` | NDJSON/JSON/CSV file export |
 
-**[Full Connectors Guide](Connectors-Guide)**
+**[Full Connectors Guide](Metrics-Architecture#connectors)**
 
 ---
 

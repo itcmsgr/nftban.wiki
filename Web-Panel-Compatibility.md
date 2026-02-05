@@ -702,7 +702,7 @@ Tests verify:
 
 - [[cPanel-Compatibility]] - Detailed cPanel technical guide
 - [[Installation-Guide]] - Full installation guide
-- [[Firewall-Conflict-Detection]] - Firewall conflict resolution
+- [[Installation-Guide#firewall-conflict-detection]] - Firewall conflict resolution
 - [[CLI-Commands-Reference]] - Complete CLI reference
 - [[Configuration-Reference]] - All configuration options
 - [[Security-Architecture]] - Security model

@@ -344,4 +344,4 @@
 - [CLI Commands Reference](CLI-Commands-Reference)
 - [Configuration Reference](Configuration-Reference)
 - [Metrics Architecture](Metrics-Architecture)
-- [Connectors Guide](Connectors-Guide)
+- [Metrics Architecture](Metrics-Architecture#connectors)

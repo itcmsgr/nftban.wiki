@@ -622,7 +622,7 @@ nftban_nft_validate_rule_order
 ## 📚 Related Documentation
 
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
-- **[Firewall Conflict Detection](Firewall-Conflict-Detection)** - Conflicting firewall migration
+- **[Installation Guide](Installation-Guide#firewall-conflict-detection)** - Firewall conflict detection and migration
 - **[Package Prerequisites and Repositories](Package-Prerequisites-and-Repositories)** - Installation requirements
 - **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command list
 - **[Configuration Reference](Configuration-Reference)** - All config options

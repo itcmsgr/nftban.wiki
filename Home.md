@@ -53,8 +53,7 @@ nftban suricata enable   # Suricata IDS integration
 ## 📚 Documentation Index
 
 ### 🚀 Getting Started
-- **[Complete Installation Guide](Installation-Guide)** - All-in-one guide (prerequisites, modes, setup)
-- **[Firewall Conflict Detection](Firewall-Conflict-Detection)** - Prerequisites and firewall migration
+- **[Complete Installation Guide](Installation-Guide)** - Prerequisites, firewall conflicts, install, post-config
 
 ### 🔧 Configuration
 - **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
@@ -75,8 +74,7 @@ nftban suricata enable   # Suricata IDS integration
 - **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
 
 ### 📈 Monitoring & Export
-- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, and connectors
-- **[Connectors Guide](Connectors-Guide)** - Export to Elasticsearch, Kafka, syslog, files
+- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, connectors (ES, Kafka, syslog)
 - **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
 ### 🔐 Security
