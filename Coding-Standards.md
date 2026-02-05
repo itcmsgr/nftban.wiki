@@ -1,17 +1,10 @@
-# NFTBan Bash Coding Standards
+# Coding Standards
 
-📋 **Overview**
-
-- **Purpose**: Mandatory coding standards for all NFTBan bash scripts
-- **Status**: REQUIRED — All code must comply
-- **Last Updated**: November 8, 2025
-- **Version**: 0.32.26
-
-**Core Principle**: Security is built-in from day one, not added later. Every script must follow strict safety standards to prevent bugs from hiding and ensure production reliability.
+Mandatory coding standards for all NFTBan bash scripts. Security is built-in from day one, not added later. Every script must follow strict safety standards to prevent bugs from hiding and ensure production reliability.
 
 ---
 
-## 📚 Table of Contents
+## Table of Contents
 
 1. [Critical Rules (MUST FOLLOW)](#critical-rules-must-follow)
 2. [Error Handling (set -Eeuo pipefail)](#error-handling-set--eeuo-pipefail)
@@ -29,7 +22,7 @@
 
 ---
 
-## 🔒 Critical Rules (MUST FOLLOW)
+## Critical Rules
 
 ### Rule #1: Script Headers — REQUIRED
 
@@ -97,15 +90,15 @@ set -Eeuo pipefail
 
 ---
 
-## 🔢 Arithmetic Expressions (CRITICAL!)
+## Arithmetic Expressions
 
-### ⚠️ CRITICAL: The `((counter++))` Trap
+### The ((counter++)) Trap
 
 **COMMON BUG**
 
 **Problem**: With `set -e`, the expression `((counter++))` returns exit code 1 when `counter=0`, causing the script to exit immediately!
 
-#### ❌ NEVER DO THIS:
+#### NEVER DO THIS:
 
 ```bash
 # WRONG - Will exit script when counter=0
@@ -116,7 +109,7 @@ counter=0
 some_command && ((count++))
 ```
 
-#### ✅ ALWAYS DO THIS:
+#### ALWAYS DO THIS:
 
 ```bash
 # CORRECT - Safe arithmetic assignment
@@ -198,7 +191,7 @@ _nftban_internal_validate() {
 
 ---
 
-## 🛡️ Safe Coding Patterns
+## Safe Coding Patterns
 
 ### Counter Increments (Safe Patterns)
 
@@ -280,7 +273,7 @@ fi
 
 ---
 
-## ✅ Input Validation
+## Input Validation
 
 ### Sanitize ALL User Input
 
@@ -388,7 +381,7 @@ check_user() {
 
 ---
 
-## 🔍 Logging & Output Standards
+## Logging and Output Standards
 
 ### Rule: NEVER Suppress Errors Silently
 
@@ -396,7 +389,7 @@ check_user() {
 
 Never use `&>/dev/null` or `2>/dev/null` to hide errors from background processes.
 
-#### ❌ WRONG - Silent failures
+#### WRONG - Silent failures
 
 ```bash
 # WRONG - User never knows if download failed
@@ -404,7 +397,7 @@ Never use `&>/dev/null` or `2>/dev/null` to hide errors from background processe
 disown
 ```
 
-#### ✅ CORRECT - Logged output
+#### CORRECT - Logged output
 
 ```bash
 # CORRECT - Errors logged, user can debug
@@ -450,7 +443,7 @@ log_message "ERROR" "Feed download failed: timeout"
 
 **RECENT BUG** *(v0.32.19)*: User saw "Downloading in background..." but download was failing silently.
 
-#### ❌ WRONG - Misleading messages
+#### WRONG - Misleading messages
 
 ```bash
 echo "✓ Feed enabled"
@@ -459,7 +452,7 @@ echo "⏳ Downloading in background..."
 (download_feed &>/dev/null) &
 ```
 
-#### ✅ CORRECT - Honest communication
+#### CORRECT - Honest communication
 
 ```bash
 echo "✓ Feed enabled"
@@ -504,14 +497,14 @@ echo "   Progress: tail -f /var/log/nftban/feeds.log"
 
 **RECENT BUG** *(v0.32.18)*: Assumed `polkitd.service` on Ubuntu, but all distros use `polkit.service`.
 
-#### ❌ WRONG - Assumes service name
+#### WRONG - Assumes service name
 
 ```bash
 # WRONG - polkitd.service doesn't exist on Ubuntu!
 systemctl is-active polkitd
 ```
 
-#### ✅ CORRECT - Researched and verified
+#### CORRECT - Researched and verified
 
 ```bash
 # CORRECT - polkit.service is universal across all distros
@@ -587,7 +580,7 @@ esac
 
 ---
 
-## 📦 Package Manager Integration
+## Package Manager Integration
 
 ### Rule: Protect User Configuration
 
@@ -736,7 +729,7 @@ systemctl is-active polkit
 
 ---
 
-## ⚖️ Enforcement
+## Enforcement
 
 All code MUST comply with these standards before merging.
 
@@ -768,7 +761,7 @@ All code MUST comply with these standards before merging.
 
 ---
 
-## 📋 Quick Reference Checklist
+## Quick Reference Checklist
 
 Before submitting code, verify:
 
@@ -884,7 +877,7 @@ Examples:
 - ✅ Use rebase for conflicts
 - ✅ Create new commits instead
 
-#### ❌ WRONG - Force push
+#### WRONG - Force push
 
 ```bash
 # WRONG - Will be rejected by GitHub
@@ -893,7 +886,7 @@ git push --force
 # ERROR: Cannot force-push to this branch
 ```
 
-#### ✅ CORRECT - New commit
+#### CORRECT - New commit
 
 ```bash
 # CORRECT - Create new commit
@@ -952,7 +945,7 @@ EOF
 
 ---
 
-## 🏗️ Build & Release Standards
+## Build and Release Standards
 
 ### Rule: Monitor Builds to Completion
 
@@ -1014,7 +1007,7 @@ strategy:
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## Testing and Quality Assurance
 
 ### Rule: Test on ALL Supported Distributions
 
@@ -1100,7 +1093,7 @@ validate_health() {
 
 **Problem**: Zombies processes or hung scripts if background tasks not properly disowned
 
-#### ✅ CORRECT - Background task pattern
+#### CORRECT - Background task pattern
 
 ```bash
 # Pattern 1: Log output, disown process
@@ -1117,7 +1110,7 @@ timeout 300 download_feed "$feed" >> /var/log/nftban/feeds.log 2>&1 &
 wait $! || echo "Download timed out or failed"
 ```
 
-#### ❌ WRONG - Missing disown
+#### WRONG - Missing disown
 
 ```bash
 # WRONG - Parent process must wait for child
@@ -1161,7 +1154,7 @@ monitor_background_task() {
 
 ---
 
-## 🐛 Lessons Learned (Real Bugs)
+## Lessons Learned
 
 ### v0.32.16: Config Files Lost on Upgrade
 **Bug**: Missing `%config(noreplace)` directive
@@ -1183,18 +1176,10 @@ monitor_background_task() {
 
 ---
 
-## 📚 Additional Resources
+## Additional Resources
 
 - [KNOWN_BUGS.md](KNOWN_BUGS.md) - Detailed bug database
 - [FHS.md](FHS.md) - Filesystem Hierarchy Standard compliance
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - Contribution guidelines
 - [ShellCheck Wiki](https://www.shellcheck.net/wiki/) - Shell scripting best practices
 
----
-
-**Version History:**
-- v0.32.26 (2025-11-08): Added logging, UX, cross-distro, package manager standards
-- v0.10.0 (2025-11-04): Initial coding standards
-
-**Maintained by**: NFTBan Development Team
-**License**: MPL-2.0

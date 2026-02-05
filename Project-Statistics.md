@@ -1,8 +1,6 @@
-# NFTBAN Project Statistics
+# Project Statistics
 
-**Last Updated:** February 4, 2026
-**Version:** v1.9.3
-**Status:** Production
+Codebase metrics and project size evaluation.
 
 ---
 

@@ -1,146 +1,92 @@
 # NFTBan Documentation
 
-**Version:** 1.9.3 | **Release:** February 2026
-
-> Production-ready enterprise firewall management
+NFTBan is a firewall management engine built on Linux nftables. It combines native nftables control with privilege separation, real-time threat intelligence, and self-healing infrastructure.
 
 ---
 
-## 🎯 What is NFTBAN?
+## Documentation Index
 
-**NFTBAN** is an enterprise-grade firewall management engine built on Linux nftables. The name stands for **NFTables BAN actions**, emphasizing the system's foundation on native nftables technology for high-performance, kernel-level packet filtering.
+### Getting Started
+- **[Installation Guide](Installation-Guide)** - Prerequisites, firewall conflicts, install, post-config
 
-Moving beyond legacy iptables-based scripts, NFTBAN provides a resilient, self-healing network defense layer by combining the raw power of nftables with advanced privilege separation and real-time threat intelligence.
-
-### Key Features:
-
-- **Native nftables integration** - Direct kernel-level firewall control
-- **Intelligent log monitoring** - Built-in module for detecting login anomalies and suspicious patterns
-- **Threat intelligence feeds** - Automatic blocking of known malicious IPs
-- **Geographic blocking (GeoBan)** - Block/allow traffic by country
-- **Port scan detection** - Automatic detection and blocking of reconnaissance attempts
-- **DDoS protection** - Rate limiting and flood protection
-- **Suricata IDS integration** - Optional deep packet inspection
-- **Flexible metrics collection** - Prometheus or VictoriaMetrics (local or remote)
-
----
-
-## 📦 Install Once, Enable What You Need
-
-NFTBan uses a **unified package** - install once, then enable features as needed.
-
-**After install you get:**
-- ✅ NFTables firewall with nftban table
-- ✅ Login monitoring (SSH brute-force detection)
-- ✅ GeoIP blocking capability
-- ✅ Health checks and maintenance timers
-- ✅ Complete CLI (62 commands)
-
-**Enable optional features:**
-```bash
-nftban gui enable        # Web dashboard (port 3940)
-nftban metrics enable    # Prometheus metrics
-nftban feeds enable      # Threat intelligence feeds
-nftban portscan enable   # Port scan detection
-nftban ddos enable       # DDoS protection
-nftban suricata enable   # Suricata IDS integration
-```
-
-👉 **[Installation Guide](Installation-Guide)**
-
----
-
-## 📚 Documentation Index
-
-### 🚀 Getting Started
-- **[Complete Installation Guide](Installation-Guide)** - Prerequisites, firewall conflicts, install, post-config
-
-### 🔧 Configuration
-- **[Central Configuration Reference](Configuration-Reference)** - Main config file explained
-- **[Registry Architecture](Registry-Architecture)** - Commands, config, reports registries (NEW)
-- **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
+### Configuration
+- **[Configuration Reference](Configuration-Reference)** - Central config file reference
+- **[Registry Architecture](Registry-Architecture)** - Commands, config, reports registries
 - **[Queue and Mail Contract](Queue-and-Mail-Contract)** - Task queue and mail delivery interface
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
 - **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
 - **[GeoIP Database Guide](GeoIP-Database-Guide)** - Geographic blocking, database options, auto-updates
 
-### 🔐 Binary Verification
-- **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
-- **[Distribution Strategy](../architecture/DISTRIBUTION_STRATEGY.md)** - How binaries are distributed
-
-### 📊 CLI & Commands
-- **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command reference
-- **[Debug & Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace and smoke tests
+### CLI and Commands
+- **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command reference (all subcommands)
+- **[Debug and Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace and smoke tests
 - **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
 
-### 📈 Monitoring & Export
-- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, connectors (ES, Kafka, syslog)
+### Monitoring and Export
+- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, connectors
 - **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
-### 🔐 Security
+### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
-- **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, monitoring, emergency procedures
-- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated hardening
+- **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
 
-### 🖥️ Panel Integration
+### Feature Guides
+- **[Suricata IDS Integration](Suricata-IDS-Integration)** - Deep packet inspection setup and rules
 - **[Web Panel Compatibility](Web-Panel-Compatibility)** - cPanel, DirectAdmin, Plesk, CWP integration
-- **[Panel Commands](CLI-Commands-Reference#panel-commands)** - Panel port management
+- **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
 
-### 📋 Platform & CI
-- **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract (2026)
-- **[CI Failure Classification](CI-Failure-Classification)** - How CI failures are triaged
+### Platform and CI
+- **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract, CI failure classification
 
-### 🐛 Troubleshooting
-- **[Debug & Troubleshooting Guide](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace, smoke tests
-- **[Common Issues](Troubleshooting)** - Solutions to common problems
+### Development
+- **[Coding Standards](Coding-Standards)** - Bash coding standards and best practices
+- **[Project Statistics](Project-Statistics)** - Codebase metrics and project size
 
 ---
 
-## 🚀 Quick Start
-
-### Installation
+## Quick Start
 
 ```bash
-# Download and install package (see Installation Guide for your distro)
-# After install, enable features you need:
-
-nftban status            # Check system status
-nftban health summary    # Run health check
-```
-
-### Enable Features
-
-```bash
-# Check system status
+# After install, check system status
 nftban status
-
-# Run health check
 nftban health summary
 
 # Apply a security profile
 nftban profile apply standard
 
-# Enable login monitoring
-nftban login enable
-
-# Enable threat feeds
-nftban feeds enable
+# Enable features as needed
+nftban login enable       # Login monitoring
+nftban feeds enable       # Threat intelligence feeds
+nftban portscan enable    # Port scan detection
+nftban ddos enable        # DDoS protection
+nftban suricata enable    # Suricata IDS integration
+nftban gui enable         # Web dashboard (port 3940)
+nftban metrics enable     # Prometheus metrics
 ```
+
+See the [Installation Guide](Installation-Guide) for full setup instructions.
 
 ---
 
-## 🔧 Central Configuration
+## Key Features
 
-NFTBan uses a central configuration file that all scripts source for consistency:
+- **Native nftables integration** - Direct kernel-level firewall control
+- **Login monitoring** - Built-in detection of SSH brute-force and authentication anomalies
+- **Threat intelligence feeds** - Automatic blocking of known malicious IPs
+- **Geographic blocking (GeoBan)** - Block/allow traffic by country
+- **Port scan detection** - Automatic detection and blocking of reconnaissance
+- **DDoS protection** - Rate limiting and flood protection (classic + Suricata modes)
+- **Suricata IDS integration** - Optional deep packet inspection
+- **RBL monitoring** - Real-time blackhole list checking with alerts
+- **Metrics collection** - Prometheus, Zabbix, and connector exports (ES, Kafka, syslog)
 
-**Main Config:** `/etc/nftban/nftban.conf`
+---
+
+## Central Configuration
+
+Main config: `/etc/nftban/nftban.conf`
 
 ```bash
-# Key settings
-NFTBAN_VERSION="1.0.0"
-NFTBAN_LOG_LEVEL="INFO"
-NFTBAN_DEBUG_TRACE="false"
-
 # Feature toggles
 NFTBAN_LOGIN_MONITOR_ENABLED="false"
 NFTBAN_FEEDS_ENABLED="false"
@@ -156,11 +102,11 @@ NFTBAN_DATA_DIR="/var/lib/nftban"
 NFTBAN_LOG_DIR="/var/log/nftban"
 ```
 
-👉 **[Full Configuration Reference](Configuration-Reference)**
+See [Configuration Reference](Configuration-Reference) for all options.
 
 ---
 
-## 📁 Directory Structure (FHS Compliant)
+## Directory Structure (FHS Compliant)
 
 ```
 /usr/bin/nftban                 # Main CLI entry point
@@ -179,127 +125,26 @@ NFTBAN_LOG_DIR="/var/log/nftban"
 └── distros/                    # Distro-specific configs
 
 /var/lib/nftban/                # Runtime data (nftban:nftban 750)
-├── geoip/                      # GeoIP databases
-├── reports/                    # Generated reports
-├── metrics/                    # Statistics data
-└── exports/                    # User exports
-
 /var/log/nftban/                # Log files (nftban:nftban 750)
-├── nftban.log                  # Main log
-├── login-monitor.log           # Login monitoring events
-├── bans.log                    # Ban/unban actions
-└── debug_trace.log             # Debug trace (when enabled)
-
 /var/cache/nftban/              # Cache files
 /run/nftban/                    # Runtime (PIDs, sockets)
 ```
 
-👉 **[FHS Compliance Details](FHS-Compliance)**
+See [FHS Compliance](FHS-Compliance) for details.
 
 ---
 
-## 🛡️ Protection Modules
+## Need Help?
 
-### Login Monitoring
-NFTBan includes a built-in log monitoring module that analyzes authentication logs to detect:
-- Failed SSH login attempts
-- Brute force patterns
-- Service authentication failures
-- Suspicious login behavior
-
-```bash
-nftban login status     # Check status
-nftban login enable     # Enable monitoring
-nftban login test       # Test detection
-```
-
-### Threat Feeds
-Automatic blocking of known malicious IPs from threat intelligence sources:
-- FireHOL Level 1-3
-- Emerging Threats
-- Spamhaus DROP/EDROP
-- And more...
-
-```bash
-nftban feeds list       # List available feeds
-nftban feeds enable     # Enable feeds
-nftban feeds update     # Update now
-```
-
-### Port Scan Detection
-Automatic detection and blocking of port scanning attempts:
-
-```bash
-nftban portscan status  # Check status
-nftban portscan enable  # Enable detection
-```
-
-### DDoS Protection
-Rate limiting and flood protection:
-
-```bash
-nftban ddos status      # Check status
-nftban ddos enable      # Enable protection
-```
-
-### Geographic Blocking
-Block or allow traffic by country:
-
-```bash
-nftban geoban list      # List blocked countries
-nftban geoban block CN  # Block country
-nftban geoip lookup IP  # Lookup IP location
-```
+1. Check [CLI Commands Reference](CLI-Commands-Reference)
+2. Run health check: `nftban health summary`
+3. Run smoke test: `nftban smoke quick`
+4. Check debug trace: `nftban debug trace orphans`
+5. View logs: `nftban debug logs main 100`
 
 ---
 
-## 🔬 Debug & Troubleshooting
-
-NFTBan v1.0 includes comprehensive debug tools:
-
-```bash
-# Enable debug trace
-nftban debug enable
-
-# Run smoke tests
-nftban smoke quick          # Quick test (3 commands)
-nftban smoke run            # Standard test (~20 commands)
-nftban smoke all            # Comprehensive test (ALL 47 commands)
-
-# Check for stuck scripts
-nftban smoke check
-
-# View recent trace entries
-nftban smoke trace recent 50
-
-# Full debug dump
-nftban debug dump all
-```
-
-👉 **[Debug & Troubleshooting Guide](CLI-Commands-Reference#-debug--troubleshooting)**
-
----
-
-## 🆘 Need Help?
-
-1. **Check [CLI Commands Reference](CLI-Commands-Reference)** - Complete command list
-2. **Run health check:** `nftban health summary`
-3. **Run smoke test:** `nftban smoke quick`
-4. **Check debug trace:** `nftban debug trace orphans`
-5. **View logs:** `nftban debug logs main 100`
-
----
-
-## 📜 License
+## License
 
 Mozilla Public License 2.0 (MPL-2.0)
-Copyright © 2024–2026 NFTBAN Project
-
-Website: https://nftban.com
-
----
-
-**Next Steps:**
-- 🔹 [Complete Installation Guide](Installation-Guide) - Start here!
-- 🔹 [CLI Commands Reference](CLI-Commands-Reference)
-- 🔹 [Security Architecture](Security-Architecture)
+Copyright 2024-2026 NFTBAN Project

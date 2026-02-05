@@ -1,20 +1,30 @@
-# Official Supported Platforms & Build Contract (2026)
+# Supported Platforms
 
-This document defines the authoritative platform correlation and engineering contract for NFTBan as of January 2026.
-
-**This is not informational only — it is binding for build strategy, CI/CD, packaging, and architectural decisions.**
+Authoritative platform correlation and engineering contract for NFTBan. This document is binding for build strategy, CI/CD, packaging, and architectural decisions.
 
 If a platform or behavior is not described here, it is not a design input.
 
 ---
 
-## Final Authoritative Correlation Table (Jan 2026)
+## Table of Contents
+
+- [Platform Tiers](#platform-tiers)
+- [Platform Support Policy](#platform-support-policy)
+- [Technical Requirements](#technical-requirements)
+- [CI Matrix](#ci-matrix)
+- [Distro Configuration](#distro-configuration)
+- [CI Failure Classification](#ci-failure-classification)
+- [See Also](#see-also)
+
+---
+
+## Platform Tiers
 
 | Generation | Red Hat Family (RPM) | Kernel | Debian/Ubuntu Family (DEB) | Kernel | Networking (NFT) |
 |------------|----------------------|--------|---------------------------|--------|------------------|
-| **Tier 1 – Future** | RHEL 10.1 / Rocky 10.1 / AlmaLinux 10.1 | 6.12 LTS | Ubuntu 26.04 / Debian 13 | 6.12 / 6.15+ | nftables 1.1 (legacy removed) |
-| **Tier 0 – Focus** | RHEL 9.7 / Rocky 9.7 / AlmaLinux 9.7 | 5.14* | Ubuntu 24.04 / Debian 12 | 6.8 / 6.1 | nftables 1.0 (native) |
-| **Tier 2 – Legacy** | RHEL 8.10 / Rocky 8.10 / AlmaLinux 8.10 | 4.18 | Ubuntu 22.04 / Debian 11 | 5.15 / 5.10 | nftables 0.9 (hybrid) |
+| **Tier 1 -- Future** | RHEL 10.1 / Rocky 10.1 / AlmaLinux 10.1 | 6.12 LTS | Ubuntu 26.04 / Debian 13 | 6.12 / 6.15+ | nftables 1.1 (legacy removed) |
+| **Tier 0 -- Focus** | RHEL 9.7 / Rocky 9.7 / AlmaLinux 9.7 | 5.14* | Ubuntu 24.04 / Debian 12 | 6.8 / 6.1 | nftables 1.0 (native) |
+| **Tier 2 -- Legacy** | RHEL 8.10 / Rocky 8.10 / AlmaLinux 8.10 | 4.18 | Ubuntu 22.04 / Debian 11 | 5.15 / 5.10 | nftables 0.9 (hybrid) |
 
 ### Legend
 
@@ -26,7 +36,7 @@ If a platform or behavior is not described here, it is not a design input.
 
 ## Platform Support Policy
 
-### Tier 0 — Current Focus (Authoritative)
+### Tier 0 -- Current Focus
 
 NFTBan must build, package, and validate correctly on:
 
@@ -36,7 +46,7 @@ NFTBan must build, package, and validate correctly on:
 
 Passing receipt-based validation on these platforms defines correctness.
 
-### Tier 1 — Future Targets (Planned, Limited CI)
+### Tier 1 -- Future Targets
 
 These platforms define forward compatibility requirements:
 
@@ -44,59 +54,55 @@ These platforms define forward compatibility requirements:
 - **Debian 13** (released Aug 9, 2025)
 - **Ubuntu 26.04 LTS** (scheduled April 23, 2026)
 
-**Rules:**
+Rules:
 - Supported via architecture and central distro configs
 - Periodic CI validation (nightly/weekly)
 - No hardcoded kernel, nftables, or systemd assumptions
 
-### Tier 2 — Legacy Compatibility (Do Not Design Around)
+### Tier 2 -- Legacy Compatibility
 
 - **Rocky/RHEL 8.x**
 - **Ubuntu 22.04 LTS**
 - **Debian 11**
 
-**Rules:**
+Rules:
 - Must not break catastrophically
 - No new features or architectural concessions
 - Fixes accepted only if low-risk
 
 ---
 
-## Lock-In Technical Requirements (Engineering Contract)
+## Technical Requirements
 
-### 1. Build Host Strategy — Build Old, Run New
-
-To guarantee forward compatibility:
+### Build Host Strategy -- Build Old, Run New
 
 | Package | Build Host | Result |
 |---------|------------|--------|
 | **RPM** | Rocky Linux 9 | glibc 2.34 ensures binaries run on Rocky 10+ |
 | **DEB** | Debian 12 or Ubuntu 22.04 | Guarantees compatibility with Ubuntu 26.04 (prevents `GLIBC_x.y not found`) |
 
-**This rule is mandatory for CI and release pipelines.**
+This rule is mandatory for CI and release pipelines.
 
-### 2. nftables / Networking Standard (2026)
+### nftables / Networking Standard
 
-Legacy iptables kernel modules are removed in Tier 1 platforms.
-**Only nftables is supported.**
+Legacy iptables kernel modules are removed in Tier 1 platforms. Only nftables is supported.
 
-**Requirements:**
-- Use `nft` CLI or libnftables (≥ 1.1)
+Requirements:
+- Use `nft` CLI or libnftables (>= 1.1)
 - Always use the `inet` family (IPv4 + IPv6 unified)
 
-**Standard rule syntax:**
+Standard rule syntax:
 ```bash
 nft add rule inet filter input tcp dport 22 accept
 ```
 
 iptables compatibility layers must not be relied upon.
 
-### 3. System Paths & Polkit (Receipt-Driven)
+### System Paths and Polkit (Receipt-Driven)
 
-NFTBan uses a receipt-based architecture.
-All distro-specific paths must be resolved centrally and recorded in the installation receipt.
+NFTBan uses a receipt-based architecture. All distro-specific paths must be resolved centrally and recorded in the installation receipt.
 
-**Required distro config keys** (`/etc/nftban/distros/*.conf`):
+Required distro config keys (`/etc/nftban/distros/*.conf`):
 ```ini
 [paths]
 nft = /usr/sbin/nft
@@ -105,7 +111,7 @@ polkit_rules_dir = ...
 journalctl = /usr/bin/journalctl
 ```
 
-**Polkit rules directory:**
+Polkit rules directory:
 
 | Family | Path |
 |--------|------|
@@ -114,7 +120,7 @@ journalctl = /usr/bin/journalctl
 
 Validation must check against the receipt, not OS detection or hardcoded paths.
 
-### 4. Kernel Baseline Policy
+### Kernel Baseline Policy
 
 - **Tier 0 / Tier 1 target:** Linux 6.12 LTS features
 - **Fallback support:** RHEL 9's 5.14 backports
@@ -122,7 +128,7 @@ Validation must check against the receipt, not OS detection or hardcoded paths.
 
 ---
 
-## CI Matrix (Final)
+## CI Matrix
 
 ### Mandatory CI (per PR / release)
 
@@ -150,12 +156,9 @@ Validation must check against the receipt, not OS detection or hardcoded paths.
 
 ---
 
-## Distro Configuration Files
+## Distro Configuration
 
-For each supported distro, exactly one config exists under:
-```
-/etc/nftban/distros/
-```
+For each supported distro, exactly one config exists under `/etc/nftban/distros/`.
 
 ### Tier 0 Configs (required now)
 - `ubuntu-24.04.conf`
@@ -187,17 +190,124 @@ ci_build = true|false
 ci_test = true|false
 ```
 
-Resolved values are written to the installation receipt.
-Validation must check against receipt, not distro detection.
+Resolved values are written to the installation receipt. Validation must check against receipt, not distro detection.
 
 ---
 
-## Final Rule of Thumb
+## CI Failure Classification
 
-**If NFTBan builds and passes receipt-based audit on Ubuntu 24.04, Debian 12, and Rocky 9, it is correct.**
+How CI failures are diagnosed, triaged, and resolved. Severity maps directly to the [Platform Tiers](#platform-tiers) above.
 
-Everything else is compatibility, not design input.
+### Severity Levels
+
+| Level | Name | Scope | Action |
+|-------|------|-------|--------|
+| P0 | Release Blocker | Tier 0 failure (Ubuntu 24.04, Debian 12, Rocky 9) | Must fix before any release |
+| P1 | Future Readiness | Tier 1 failure (Rocky 10, Debian 13, Ubuntu 26.04) | Track in issue, fix in next sprint |
+| P2 | Legacy Compat | Tier 2 failure (Rocky 8, Ubuntu 22.04, Debian 11) | Fix if low-risk, otherwise document limitation |
+
+### Failure Classes
+
+**Class A -- Build Toolchain / ABI**
+
+Symptoms: GLIBC version errors, missing symbols, Go build failures due to toolchain mismatch.
+
+Actions:
+1. Verify build host strategy: RPM builds on Rocky 9; DEB builds on Debian 12 or Ubuntu 22.04
+2. Confirm the binary is not linked against too-new glibc
+3. Reject "fixes" that raise minimum glibc without explicit contract change
+
+Severity: P0 on Tier 0, P1 on Tier 1.
+
+**Class B -- Packaging / Filesystem Contract**
+
+Symptoms: Wrong file paths, permissions incorrect, ownership drift, missing generated outputs, hardcoded mkdir/chmod/chown in postinst/spec.
+
+Actions:
+1. Confirm `build/fhs-spec.yaml` is canonical
+2. Re-run generator and ensure generated artifacts are staged
+3. Ensure install.sh and maint scripts do not create canonical dirs directly
+4. Validate with receipt-based audit in strict mode
+
+Severity: Typically P0 on Tier 0.
+
+**Class C -- Systemd Units / Timers / Sockets**
+
+Symptoms: Units fail to start, socket missing, timer not enabled, cron usage detected, missing flock causing overlap.
+
+Actions:
+1. Confirm scheduling is systemd timers only
+2. Ensure unit names and timer behavior match the receipt
+3. Ensure tmpfiles/sysusers are installed and executed as intended
+4. Add flock where required
+
+Severity: P0 if breaks autoheal/maintenance/watchdog on Tier 0.
+
+**Class D -- Distro Path Resolution / Polkit**
+
+Symptoms: Polkit rules installed into wrong directory, hardcoded paths, distro config missing required keys.
+
+Actions:
+1. Verify `/etc/nftban/distros/*.conf` includes required keys
+2. Ensure the resolver writes resolved paths into the receipt
+3. Ensure all installation and audit logic reads polkit dir from receipt
+
+Severity: P0 on Tier 0, P1 on Tier 1.
+
+**Class E -- Receipt / Audit Contract**
+
+Symptoms: Receipt missing fields, audit fails due to leftovers, receipt claims differ from actual system state.
+
+Actions:
+1. Treat receipt as authoritative; reconcile actual system state with receipt
+2. Remove leftovers rather than ignoring them
+3. Ensure generator feeds receipt directories and executable lists
+
+Severity: P0 on Tier 0.
+
+### Required Evidence for Closing a CI Issue
+
+A CI failure is not "fixed" until:
+
+- [ ] Root cause is identified (one of classes A-E)
+- [ ] A patch is provided
+- [ ] Tier 0 runs pass
+- [ ] Receipt-based audit passes (`--strict`)
+- [ ] No cron artifacts exist
+
+### Anti-Patterns (Reject in Review)
+
+| Anti-Pattern | Why It's Wrong |
+|--------------|----------------|
+| Replacing systemd timers with cron | Violates scheduling contract |
+| Recursive chmod/chown "repair" logic | Bypasses FHS spec, race conditions |
+| Hardcoding polkit rules dir | Breaks cross-distro compatibility |
+| Writing to /etc as unprivileged service | Security violation |
+| Distro-specific hacks instead of central configs | Causes drift, maintenance burden |
+| Ignoring receipt audit failures | Masks real issues |
+
+### Failure Quick Reference
+
+| Error / Symptom | Class |
+|-----------------|-------|
+| `GLIBC_2.xx not found` | A |
+| `permission denied` on script | B |
+| `chown: invalid user` | B |
+| `Unit not found` | C |
+| `timer failed to start` | C |
+| `polkit: no authorization` | D |
+| `receipt validation failed` | E |
+| `unknown unit in system` | E |
 
 ---
 
-*This section is frozen for 2026.*
+## See Also
+
+- [Installation Guide](Installation-Guide) - Prerequisites and install procedures
+- [Security Architecture](Security-Architecture) - Polkit, access control, FHS
+- [FHS Compliance](FHS-Compliance) - Directory structure and permissions
+- [Configuration Reference](Configuration-Reference) - Distro configuration variables
+
+---
+
+If NFTBan builds and passes receipt-based audit on Ubuntu 24.04, Debian 12, and Rocky 9, it is correct. Everything else is compatibility, not design input.

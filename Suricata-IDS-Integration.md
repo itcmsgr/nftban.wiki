@@ -1,7 +1,5 @@
 # Suricata IDS Integration
 
-**Complete reference for NFTBan Suricata IDS integration (v1.0)**
-
 NFTBan integrates with Suricata IDS for deep packet inspection, providing automated threat detection and response beyond simple log parsing.
 
 ---

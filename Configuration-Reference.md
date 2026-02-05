@@ -1,8 +1,6 @@
-# NFTBan Configuration Reference
+# Configuration Reference
 
-**Complete reference for the central configuration file**
-
-**Version:** 1.9.3 | **Date:** February 2026
+Complete reference for the central configuration file.
 
 ---
 

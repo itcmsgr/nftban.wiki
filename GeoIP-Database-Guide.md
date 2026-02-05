@@ -1,6 +1,6 @@
 # GeoIP Database Guide
 
-> **Learn how NFTBan uses GeoIP databases for geographic blocking and threat analysis**
+How NFTBan uses GeoIP databases for geographic blocking and threat analysis.
 
 ---
 

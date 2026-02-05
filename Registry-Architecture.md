@@ -1,4 +1,4 @@
-# NFTBan Registry Architecture
+# Registry Architecture
 
 NFTBan uses a unified registry system to maintain single sources of truth for commands, configuration, and reporting metadata.
 

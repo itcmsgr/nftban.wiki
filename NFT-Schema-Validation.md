@@ -1,26 +1,24 @@
-# NFTBan NFT Schema Validation
+# NFT Schema Validation
 
-**Canonical nftables schema specification and validation system**
-
-**Version:** 1.0.0 | **Date:** December 2025
+Canonical nftables schema specification and validation system.
 
 ---
 
-## 🎯 Overview
+## Overview
 
 NFTBan uses a **canonical nftables schema** to ensure consistent table structure across installations and prevent configuration drift. The schema defines the exact table, set, and chain structure, along with comprehensive validation functions.
 
-**Key Features:**
-- ✅ Separate `ip nftban` and `ip6 nftban` tables (not inet dual-stack)
-- ✅ Security-critical rule ordering validation
-- ✅ CVE-2025-NFTBAN-001 detection (inet filter bypass)
-- ✅ 6 validation functions for comprehensive checking
-- ✅ Auto-detection of deprecated tables
-- ✅ Runtime health checks
+Key features:
+- Separate `ip nftban` and `ip6 nftban` tables (not inet dual-stack)
+- Security-critical rule ordering validation
+- CVE-2025-NFTBAN-001 detection (inet filter bypass)
+- 6 validation functions for comprehensive checking
+- Auto-detection of deprecated tables
+- Runtime health checks
 
 ---
 
-## 📐 Table Architecture
+## Table Architecture
 
 ### Why Separate ip/ip6 Tables (Not inet Dual-Stack)?
 
@@ -68,7 +66,7 @@ table ip6 nftban {
 
 ---
 
-## 🗂️ Schema Specification
+## Schema Specification
 
 ### Tables
 
@@ -113,7 +111,7 @@ Helper chains are created when protection features are enabled and MUST be calle
 
 ---
 
-## 🔒 SECURITY-CRITICAL: Rule Order
+## Rule Order (Security-Critical)
 
 ### The Problem
 
@@ -154,7 +152,7 @@ chain input {
 
 ---
 
-## 🛡️ CVE-2025-NFTBAN-001: inet filter Bypass
+## CVE-2025-NFTBAN-001: inet filter Bypass
 
 ### Vulnerability Description
 
@@ -208,7 +206,7 @@ nft list tables
 
 ---
 
-## 🔍 Validation Functions
+## Validation Functions
 
 NFTBan includes **6 validation functions** to ensure schema compliance.
 
@@ -371,7 +369,7 @@ Result: ✅ PASSED (0 warnings)
 
 ---
 
-## 🛠️ Running Validation
+## Running Validation
 
 ### CLI Commands
 
@@ -425,7 +423,7 @@ nft list set ip nftban blacklist_ipv4
 
 ---
 
-## 🐛 Common Issues and Fixes
+## Common Issues and Fixes
 
 ### Issue 1: Missing ip nftban Table
 
@@ -619,34 +617,11 @@ nftban_nft_validate_rule_order
 
 ---
 
-## 📚 Related Documentation
+## Related Documentation
 
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
 - **[Installation Guide](Installation-Guide#firewall-conflict-detection)** - Firewall conflict detection and migration
-- **[Package Prerequisites and Repositories](Package-Prerequisites-and-Repositories)** - Installation requirements
+- **[Installation Guide](Installation-Guide)** - Installation requirements
 - **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command list
 - **[Configuration Reference](Configuration-Reference)** - All config options
 
----
-
-## 📝 Summary
-
-✅ **Canonical Schema** - Single source of truth (1081 lines)
-✅ **Separate Tables** - Clean ip/ip6 architecture (not inet dual-stack)
-✅ **Security-Critical Rule Order** - Blacklist BEFORE established
-✅ **CVE Protection** - CVE-2025-NFTBAN-001 detection and blocking
-✅ **6 Validation Functions** - Comprehensive schema checking
-✅ **Health Integration** - Runtime validation via `nftban health`
-✅ **Auto-Fix** - `nftban firewall init` / `nftban firewall rebuild`
-
-**Run validation:**
-```bash
-nftban firewall validate    # Full schema validation
-nftban health               # Quick health check
-```
-
----
-
-**Last Updated:** December 26, 2025
-**Version:** 1.0.0
-**License:** MPL-2.0

@@ -875,8 +875,7 @@ export NFTBAN_BANNER_MODE=none
 - [Configuration Reference](./Configuration-Reference) — All configuration options
 - [Security Architecture](./Security-Architecture) — Security model and threat detection
 - [Metrics Architecture](./Metrics-Architecture) — Metrics pipeline, Zabbix, Prometheus, connectors
-- [Metrics Architecture](./Metrics-Architecture#connectors) — External system connectors
 - [Suricata IDS Integration](./Suricata-IDS-Integration) — Suricata setup and rules
-- [RBL Monitoring](./RBL-Monitoring) — RBL blacklist monitoring
+- [Security Operations Guide](./Security-Operations-Guide#rbl-monitoring) — RBL blacklist monitoring
 - [Installation Guide](./Installation-Guide) — Package installation
 - `man nftban` — Man page (`/usr/share/man/man8/nftban.8`)

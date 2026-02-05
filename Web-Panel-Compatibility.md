@@ -1,8 +1,6 @@
 # Web Panel Compatibility
 
-**NFTBan integration with web hosting control panels - auto-detection, firewall rules, and management**
-
-**Version:** 1.9.3 | **Date:** February 2026
+NFTBan integration with web hosting control panels -- auto-detection, firewall rules, and management.
 
 ---
 
@@ -241,7 +239,7 @@ NFTBan automatically:
 3. Removes incompatible `xt target`/`xt match` lines
 4. Allows cPanel mail routing to continue via `iptables-nft`
 
-See [[cPanel-Compatibility]] for detailed technical information.
+See the cPanel section below for detailed technical information.
 
 #### License Server Whitelist
 
@@ -700,10 +698,9 @@ Tests verify:
 
 ## Related Documentation
 
-- [[cPanel-Compatibility]] - Detailed cPanel technical guide
-- [[Installation-Guide]] - Full installation guide
-- [[Installation-Guide#firewall-conflict-detection]] - Firewall conflict resolution
-- [[CLI-Commands-Reference]] - Complete CLI reference
-- [[Configuration-Reference]] - All configuration options
-- [[Security-Architecture]] - Security model
+- [Installation Guide](Installation-Guide) - Full installation guide
+- [Installation Guide - Firewall Conflicts](Installation-Guide#firewall-conflict-detection) - Firewall conflict resolution
+- [CLI Commands Reference](CLI-Commands-Reference) - Complete CLI reference
+- [Configuration Reference](Configuration-Reference) - All configuration options
+- [Security Architecture](Security-Architecture) - Security model
 

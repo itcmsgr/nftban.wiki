@@ -1,6 +1,6 @@
 # Binary Verification (SLSA Level 3)
 
-**Version:** 1.0.0 | **Security Level:** SLSA 3
+NFTBan distributes pre-built Go binaries with SLSA Level 3 provenance verification.
 
 ---
 
@@ -293,4 +293,7 @@ gh release download v1.0.0 --repo itcmsgr/nftban-v1.0-dev
 
 ---
 
-**Next:** [Go Build Requirements](Go-Build-Requirements) | [Security Architecture](Security-Architecture)
+## See Also
+
+- [Security Architecture](Security-Architecture) - Security model
+- [Installation Guide](Installation-Guide) - Installation procedures

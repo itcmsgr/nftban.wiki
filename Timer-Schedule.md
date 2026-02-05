@@ -225,4 +225,4 @@ systemctl status nftban-unified-exporter.service
 - [Metrics Architecture](Metrics-Architecture) - Collection groups, export targets, Zabbix
 - [Configuration Reference](Configuration-Reference) - Timer configuration variables
 - [CLI Commands Reference](CLI-Commands-Reference) - Timer commands
-- [RBL Monitoring](RBL-Monitoring) - RBL monitoring documentation
+- [Security Operations Guide](Security-Operations-Guide#rbl-monitoring) - RBL monitoring

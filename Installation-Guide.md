@@ -1,8 +1,6 @@
-# NFTBan Installation Guide
+# Installation Guide
 
-**Complete installation guide for NFTBan - from quick install to production deployment**
-
-**Version:** 1.9.3 | **Date:** February 2026
+Complete installation guide -- from quick install to production deployment.
 
 ---
 
@@ -730,12 +728,6 @@ nftban debug disable
 - **[Configuration Reference](Configuration-Reference)** - All config options
 - **[FHS Compliance](FHS-Compliance)** - Directory structure details
 - **[Security Architecture](Security-Architecture#access-control-model)** - Access control and groups
-- **[Metrics Reference](Metrics-Reference)** - Available metrics
-- **[Grafana Dashboards](Grafana-Dashboards)** - Dashboard templates
-- **[Architecture](Architecture)** - System architecture
+- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline and export
+- **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture
 
----
-
-**Last Updated:** February 4, 2026
-**Version:** 1.9.3
-**License:** MPL-2.0

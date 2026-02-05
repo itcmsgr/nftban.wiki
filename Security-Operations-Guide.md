@@ -16,6 +16,7 @@ Hardening, monitoring, maintenance, and emergency procedures for NFTBan deployme
 - [Threat Feed Management](#threat-feed-management)
 - [Geo-Blocking Configuration](#geo-blocking-configuration)
 - [Monitoring and Alerting](#monitoring-and-alerting)
+- [RBL Monitoring](#rbl-monitoring)
 - [Regular Maintenance](#regular-maintenance)
 - [Backup and Recovery](#backup-and-recovery)
 - [Common Security Mistakes](#common-security-mistakes)
@@ -848,6 +849,146 @@ systemctl list-timers | grep nftban
 
 ---
 
+## RBL Monitoring
+
+RBL (Real-time Blackhole List) monitoring checks if your server's IP addresses are listed on spam/abuse blacklists. This is a monitoring-only feature -- it does not make any firewall changes.
+
+Key points:
+- Checks server IPs against 20+ DNS blackhole lists
+- Uses parallel DNS queries for fast results (~10-15 seconds)
+- Sends email alerts when IPs get blacklisted
+- Supports critical IPs (mail servers) and watchlists (external IPs)
+- Integrates with NFTBan health checks
+
+### Quick Start
+
+```bash
+sudo nftban rbl enable
+nftban rbl server check
+nftban rbl status
+```
+
+For the full RBL command reference, see [CLI Commands Reference](CLI-Commands-Reference).
+
+### RBL Configuration
+
+**Location:** `/etc/nftban/conf.d/rbl/main.conf`
+
+```bash
+NFTBAN_RBL_ENABLED="YES"
+NFTBAN_RBL_ALERT_EMAIL="admin@example.com"
+NFTBAN_RBL_ALERT_ON_NEW_LISTING="YES"
+NFTBAN_RBL_ALERT_ON_DEGRADED="NO"
+NFTBAN_RBL_TIMEOUT="4"
+NFTBAN_RBL_CACHE_TTL="24"
+NFTBAN_RBL_AUTO_DISCOVER_IPS="YES"
+NFTBAN_RBL_CHECK_IPV6="YES"
+NFTBAN_RBL_PARALLEL_JOBS="10"
+NFTBAN_RBL_CRITICAL_IPS="203.0.113.10:mail,203.0.113.20:web"
+```
+
+User overrides go in `main.conf.local` (survives package upgrades).
+
+| File | Purpose |
+|------|---------|
+| `main.conf` | Main RBL configuration (package defaults) |
+| `main.conf.local` | User overrides (survives upgrades) |
+| `rbls.conf` | List of RBL providers to check |
+| `custom.conf` | Enable/disable specific RBLs |
+| `watchlist.conf` | External IPs to monitor |
+
+### RBL Providers
+
+NFTBan checks against 20+ providers including: Spamhaus (zen, sbl, xbl, pbl), Barracuda, SpamCop, SORBS, URIBL, DroneRL, UCEProtect, PSBL, SpamRats.
+
+Custom RBL configuration (`/etc/nftban/conf.d/rbl/custom.conf`):
+```bash
+disablerbl:slow.rbl.example.com
+enablerbl:my.custom.rbl.net:https://example.com/info
+enableip:203.0.113.50
+disableip:10.0.0.1
+```
+
+### RBL Alert System
+
+Alerts trigger on:
+1. **New Listing** -- IP was clean, now listed (state transition)
+2. **Degraded Monitoring** (optional) -- >30% of RBLs timeout
+
+Severity levels by tag:
+
+| Tag | Severity | Impact |
+|-----|----------|--------|
+| mail, smtp, mta | CRITICAL | Email delivery fails |
+| web, http | HIGH | Security filters may block |
+| panel, cpanel | HIGH | Management access affected |
+| default | MEDIUM | General reputation damage |
+
+Test alerts: `nftban rbl alert test --ip 203.0.113.10`
+
+### Critical IPs
+
+Critical IPs are server IPs requiring special monitoring (mail servers, web servers, control panels).
+
+```bash
+sudo nftban rbl critical add 203.0.113.10 mail
+sudo nftban rbl critical add 203.0.113.20 web
+sudo nftban rbl critical add 203.0.113.30 panel
+nftban rbl critical list
+```
+
+Available tags: `mail` (critical), `smtp` (critical), `web` (high), `panel` (high), `dns` (medium), `default` (medium).
+
+### Watchlist (External IPs)
+
+Monitor external IPs (customers, partners, suppliers) for RBL listings.
+
+```bash
+sudo nftban rbl watchlist add 198.51.100.5 "Customer ABC mail server"
+sudo nftban rbl watchlist add 198.51.100.10 "Partner XYZ" "partner,mail,critical"
+nftban rbl watchlist check --alert
+```
+
+Watchlist file (`/etc/nftban/conf.d/rbl/watchlist.conf`):
+```
+# Format: IP|description|tags|notify_email
+203.0.113.10|Customer ABC mail server|customer,mail,critical|
+198.51.100.5|Partner XYZ web server|partner,web|alerts@partner.com
+```
+
+### RBL Health Integration
+
+Health check output includes:
+
+| Condition | Warning |
+|-----------|---------|
+| RBL enabled but timer not active | "RBL timer enabled but not running" |
+| Last check > 48 hours ago | "Last RBL check was Xh ago (stale)" |
+| IP currently blacklisted | "Server IP(s) currently BLACKLISTED on RBLs!" |
+
+### RBL Troubleshooting
+
+**Timer not running:**
+```bash
+systemctl status nftban-rbl-check.timer
+sudo nftban rbl enable
+journalctl -u nftban-rbl-check.timer --since '1 hour ago'
+```
+
+**No alerts being sent:**
+```bash
+grep NFTBAN_RBL_ALERT_EMAIL /etc/nftban/conf.d/rbl/main.conf
+nftban rbl alert test --ip 1.2.3.4
+```
+
+**Many timeouts:**
+```bash
+# In /etc/nftban/conf.d/rbl/main.conf.local
+NFTBAN_RBL_TIMEOUT="8"
+```
+
+---
+
 ## Regular Maintenance
 
 ### Weekly Security Checklist
@@ -1529,9 +1670,9 @@ Use this checklist to verify your security posture:
 
 ## References
 
-- [Security Architecture](./Security-Architecture) — Security model, access control, Polkit, FHS auto-heal
-- [CLI Commands Reference](./CLI-Commands-Reference) — All CLI commands
-- [Configuration Reference](./Configuration-Reference) — Full configuration options
-- [Suricata IDS Integration](./Suricata-IDS-Integration) — Suricata setup and rules
-- [DDoS Protection](./DDoS-Protection) — DDoS mitigation details
-- [Installation Guide](./Installation-Guide) — Installation and prerequisites
+- [Security Architecture](Security-Architecture) - Security model, access control, Polkit, FHS auto-heal
+- [CLI Commands Reference](CLI-Commands-Reference) - All CLI commands
+- [Configuration Reference](Configuration-Reference) - Full configuration options
+- [Suricata IDS Integration](Suricata-IDS-Integration) - Suricata setup and rules
+- [Timer Schedule](Timer-Schedule) - Timer architecture (RBL, health, maintenance)
+- [Installation Guide](Installation-Guide) - Installation and prerequisites
