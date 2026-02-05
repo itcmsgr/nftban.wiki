@@ -1418,7 +1418,7 @@ systemctl reload nftban-login-monitor.service
 ## Related Documentation
 
 - **[FHS Compliance](FHS-Compliance)** - Directory structure
-- **[Groups and Permissions](Groups-and-Permissions)** - Security model
+- **[Security Architecture](Security-Architecture#access-control-model)** - Access control and groups
 - **[CLI Commands Reference](CLI-Commands-Reference)** - All commands
 - **[Metrics Architecture](Metrics-Architecture)** - Metrics design
 - **[Debug & Troubleshooting](CLI-Commands-Reference#debug--troubleshooting)** - Debug tools

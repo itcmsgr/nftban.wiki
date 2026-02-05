@@ -63,7 +63,6 @@ nftban suricata enable   # Suricata IDS integration
 - **[Queue and Mail Contract](Queue-and-Mail-Contract)** - Task queue and mail delivery interface
 - **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
 - **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
-- **[Groups and Permissions](Groups-and-Permissions)** - Security model
 - **[GeoIP Database Guide](GeoIP-Database-Guide)** - Geographic blocking, database options, auto-updates
 
 ### 🔐 Binary Verification
@@ -81,18 +80,13 @@ nftban suricata enable   # Suricata IDS integration
 - **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
 ### 🔐 Security
-- **[Security Overview](Security)** - Security landing page, vulnerability reporting
-- **[Security Architecture](Security-Architecture)** - FHS Auto-Heal, Polkit integration, unique security model
-- **[Security Operations Guide](Security-Operations-Guide)** - Hardening, monitoring, emergency procedures
-- **[Groups and Permissions](Groups-and-Permissions)** - Access control model
+- **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
+- **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, monitoring, emergency procedures
+- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated hardening
 
 ### 🖥️ Panel Integration
 - **[Web Panel Compatibility](Web-Panel-Compatibility)** - cPanel, DirectAdmin, Plesk, CWP integration
 - **[Panel Commands](CLI-Commands-Reference#panel-commands)** - Panel port management
-
-### 🛡️ Security Guides
-- **[Portmapper Security](Portmapper-Security)** - BSI/Hetzner alerts, port 111 hardening
-- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated hardening
 
 ### 📋 Platform & CI
 - **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract (2026)

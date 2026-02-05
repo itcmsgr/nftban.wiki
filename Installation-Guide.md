@@ -702,7 +702,7 @@ nftban debug disable
 - **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command list
 - **[Configuration Reference](Configuration-Reference)** - All config options
 - **[FHS Compliance](FHS-Compliance)** - Directory structure details
-- **[Groups and Permissions](Groups-and-Permissions)** - Security model
+- **[Security Architecture](Security-Architecture#access-control-model)** - Access control and groups
 - **[Metrics Reference](Metrics-Reference)** - Available metrics
 - **[Grafana Dashboards](Grafana-Dashboards)** - Dashboard templates
 - **[Architecture](Architecture)** - System architecture

@@ -381,6 +381,6 @@ Auto-heal (`nftban-health.service`) handles non-root operations automatically. R
 - [install/systemd/sysusers.d/nftban.conf](https://github.com/itcmsgr/nftban/blob/main/install/systemd/sysusers.d/nftban.conf) — User/group creation (generated)
 - [Linux FHS 3.0 Specification](https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html)
 - [Configuration](./Configuration)
-- [Groups and Permissions](./Groups-and-Permissions)
+- [Security Architecture](./Security-Architecture#access-control-model)
 - [Polkit](./Polkit)
 - [Health Checks](./Health-Checks)

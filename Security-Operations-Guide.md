@@ -1,18 +1,18 @@
-# NFTBan Security Operations Guide
+# Security Operations Guide
 
-**Complete Security Hardening and Operations Manual for NFTBan v1.9.3**
-
-This comprehensive guide covers security operations, hardening, monitoring, and emergency procedures for NFTBan deployments.
+Hardening, monitoring, maintenance, and emergency procedures for NFTBan deployments.
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 - [Security Advisories](#security-advisories)
 - [Initial Security Setup](#initial-security-setup)
 - [SSH Hardening](#ssh-hardening)
 - [Firewall Hardening](#firewall-hardening)
+- [Portmapper Security](#portmapper-security)
 - [DDoS Protection Configuration](#ddos-protection-configuration)
+- [Port Scan Detection Configuration](#port-scan-detection-configuration)
 - [Threat Feed Management](#threat-feed-management)
 - [Geo-Blocking Configuration](#geo-blocking-configuration)
 - [Monitoring and Alerting](#monitoring-and-alerting)
@@ -22,10 +22,11 @@ This comprehensive guide covers security operations, hardening, monitoring, and 
 - [Emergency Procedures](#emergency-procedures)
 - [Compliance and Auditing](#compliance-and-auditing)
 - [Security Hardening Checklist](#security-hardening-checklist)
+- [References](#references)
 
 ---
 
-## 🚨 Security Advisories
+## Security Advisories
 
 ### CVE-2024-NFTBAN-001 - Rule Order Bypass (FIXED in v0.32.6)
 
@@ -282,6 +283,74 @@ net.ipv4.tcp_tw_reuse = 1
 **Apply changes:**
 ```bash
 sysctl -p /etc/sysctl.d/99-nftban-network.conf
+```
+
+---
+
+## Portmapper Security
+
+How to handle BSI/Hetzner portmapper exposure notifications and secure port 111.
+
+### Understanding the Alert
+
+The German BSI (Federal Office for Information Security) scans for `rpcbind`/portmapper on UDP/TCP port 111 accessible from the public Internet. This is a passive vulnerability scan — your server was NOT attacking anyone. No reply to Hetzner/BSI is needed.
+
+Port 111 exposure enables DDoS reflection attacks (~7x amplification), RPC service enumeration, NFS exploitation, and compliance violations.
+
+**Common causes:** `rpcbind` installed by default, `nfs-utils` pulls it as dependency, auto-started by systemd, no firewall rule blocking it.
+
+### Remediation
+
+**Option A: Disable rpcbind (recommended if NOT using NFS):**
+
+```bash
+systemctl stop rpcbind rpcbind.socket
+systemctl disable rpcbind rpcbind.socket
+ss -lunpt | grep :111   # should show no output
+```
+
+**Option B: Firewall block with NFTBan (if rpcbind is required internally):**
+
+```bash
+nftban port block 111/tcp
+nftban port block 111/udp
+
+# Or allow only from private networks
+nftban whitelist add 10.0.0.0/8 "Private network"
+nftban whitelist add 172.16.0.0/12 "Private network"
+nftban whitelist add 192.168.0.0/16 "Private network"
+```
+
+**Option C: Manual nftables rules:**
+
+```bash
+nft add rule inet nftban input udp dport 111 drop
+nft add rule inet nftban input tcp dport 111 drop
+```
+
+### Verification
+
+```bash
+ss -lunpt | grep :111                     # local check
+nmap -sU -sT -p 111 YOUR_SERVER_IP        # external scan
+nftban port status | grep 111             # NFTBan check
+```
+
+### Common Dangerous Ports
+
+| Port | Service | Risk | Recommendation |
+|------|---------|------|----------------|
+| 111 | rpcbind | DDoS amplification | Block or disable |
+| 135 | MSRPC | Windows exploitation | Block |
+| 137-139 | NetBIOS | SMB attacks | Block |
+| 445 | SMB | Ransomware vector | Block |
+| 1900 | SSDP | DDoS amplification | Block |
+| 11211 | Memcached | DDoS amplification | Block or bind localhost |
+
+Apply hardening profile to block all common dangerous ports:
+
+```bash
+nftban profile apply hardened
 ```
 
 ---
@@ -1032,7 +1101,7 @@ cd / && tar xzf /backup/nftban/latest.tar.gz etc/nftban/
 
 ## Common Security Mistakes
 
-### ❌ Mistake 1: Not Whitelisting Your Own IP
+### Mistake 1: Not Whitelisting Your Own IP
 
 **Problem:** Locking yourself out after enabling strict rules.
 
@@ -1042,7 +1111,7 @@ cd / && tar xzf /backup/nftban/latest.tar.gz etc/nftban/
 nftban whitelist add $(curl -s ifconfig.me) "My management IP"
 ```
 
-### ❌ Mistake 2: Too Aggressive DDoS Settings
+### Mistake 2: Too Aggressive DDoS Settings
 
 **Problem:** Blocking legitimate users.
 
@@ -1053,7 +1122,7 @@ DDOS_CLASSIC_SSH_CONN_LIMIT="10"     # Not too restrictive
 DDOS_CLASSIC_SYN_RATE="50/second"    # Allow legitimate traffic bursts
 ```
 
-### ❌ Mistake 3: Not Monitoring Logs
+### Mistake 3: Not Monitoring Logs
 
 **Problem:** Missing security incidents.
 
@@ -1068,7 +1137,7 @@ STATS_DAILY_TIME="08:00"
 systemctl enable --now nftban-health.timer
 ```
 
-### ❌ Mistake 4: Ignoring Updates
+### Mistake 4: Ignoring Updates
 
 **Problem:** Running outdated, vulnerable software.
 
@@ -1083,7 +1152,7 @@ apt install unattended-upgrades
 dpkg-reconfigure -plow unattended-upgrades
 ```
 
-### ❌ Mistake 5: Single Point of Failure
+### Mistake 5: Single Point of Failure
 
 **Problem:** Relying only on firewall.
 
@@ -1095,7 +1164,7 @@ dpkg-reconfigure -plow unattended-upgrades
 - Minimize attack surface
 - Defense in depth strategy
 
-### ❌ Mistake 6: Not Testing Backups
+### Mistake 6: Not Testing Backups
 
 **Problem:** Backup exists but restore doesn't work.
 
@@ -1458,62 +1527,11 @@ Use this checklist to verify your security posture:
 
 ---
 
-## Additional Resources
+## References
 
-### Official Documentation
-- [NFTBan GitHub Repository](https://github.com/itcmsgr/nftban)
-- [NFTBan Wiki Home](Home)
-- [Security Architecture](Security-Architecture) - NFTBan's unique security model
-- [Groups and Permissions](Groups-and-Permissions) - User access control
-- [CLI Commands Reference](CLI-Commands-Reference)
-
-### NFTBan Components
-- **nftables** - Linux kernel firewall
-- **Suricata IDS** - Intrusion detection system (optional deep packet inspection)
-- **MaxMind GeoIP** - Geographic IP blocking database
-- **Threat Feeds** - Real-time malicious IP databases
-
-### Security Standards
-- [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks/)
-- [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
-- [OWASP Guidelines](https://owasp.org/)
-
-### Testing Tools
-```bash
-# Port scanning and security auditing
-nmap -sV -sC target-server
-
-# Test Suricata IDS rules
-suricata -T -c /etc/suricata/suricata.yaml
-
-# View and test firewall rules
-nft list ruleset
-
-# Check open ports and connections
-ss -tlnp
-netstat -tlnp
-```
-
----
-
-## Need Help?
-
-**Community Support:**
-- [GitHub Issues](https://github.com/itcmsgr/nftban/issues)
-- [GitHub Discussions](https://github.com/itcmsgr/nftban/discussions)
-
-**Documentation:**
-- [Installation Guide](Installation-Prerequisites)
-- [Configuration Reference](Configuration-Reference)
-- [Security Architecture](Security-Architecture)
-
----
-
-<p align="center">
-  <b>Stay Secure! 🛡️</b><br>
-  <sub>Remember: Security is a process, not a product.</sub>
-</p>
-
-<p align="center">
-  <sub>NFTBan v1.0+ | Copyright © 2025 NFTBan Project | Licensed under MPL-2.0</sub>
-</p>
+- [Security Architecture](./Security-Architecture) — Security model, access control, Polkit, FHS auto-heal
+- [CLI Commands Reference](./CLI-Commands-Reference) — All CLI commands
+- [Configuration Reference](./Configuration-Reference) — Full configuration options
+- [Suricata IDS Integration](./Suricata-IDS-Integration) — Suricata setup and rules
+- [DDoS Protection](./DDoS-Protection) — DDoS mitigation details
+- [Installation Guide](./Installation-Guide) — Installation and prerequisites

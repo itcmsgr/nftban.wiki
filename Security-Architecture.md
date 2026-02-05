@@ -1,280 +1,236 @@
-# NFTBan Security Architecture
+# Security Architecture
 
-**Enterprise-Grade Security: FHS Auto-Heal + Polkit Integration**
-
-> NFTBAN is an enterprise firewall management engine built on Linux nftables with security as a foundational principle, not an afterthought.
+NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a 3-group access control model. No sudo required for service management.
 
 ---
 
-## 🎯 Core Security Principles
+## Table of Contents
 
-NFTBAN's security architecture is built on **three revolutionary principles** that set it apart from traditional firewall management tools:
-
-### 1. **FHS Auto-Heal** - Self-Healing File System
-- **Automatic detection** and **correction** of permission/ownership issues
-- **Privilege-aware**: fixes what it can, reports what needs root
-- **Single source of truth**: `/usr/lib/nftban/core/nftban_fhs_spec.sh`
-- **Daily health checks**: systemd timer runs auto-heal
-
-### 2. **Polkit Integration** - No Sudo, No Setuid
-- **Group-based authorization** (not sudoers)
-- **Scoped permissions**: only NFTBan and Suricata services
-- **No root escalation**: users NEVER get root shell
-- **Audit trail**: all actions logged by systemd
-
-### 3. **Principle of Least Privilege**
-- **nftban user** owns runtime data (`/var/lib/nftban`, `/var/log/nftban`)
-- **root** owns code and config (`/usr/lib/nftban`, `/etc/nftban`)
-- **Separation of concerns**: file permissions ≠ service management
-
----
-
-## 📋 FHS Specification (Single Source of Truth)
-
-**File:** `/usr/lib/nftban/core/nftban_fhs_spec.sh`
-
-```bash
-# ═══════════════════════════════════════════════════════════════════
-# CANONICAL FHS DIRECTORY SPECIFICATION
-# ═══════════════════════════════════════════════════════════════════
-
-# System Directories (root:root, 755) - System code
-/usr/sbin                         755|root|root      # System binaries (OS-managed)
-/usr/lib/nftban                   755|root|root      # Application libraries
-/usr/lib/nftban/core              755|root|root      # Core modules
-/usr/lib/nftban/cli               755|root|root      # CLI command modules
-/usr/lib/nftban/bin               755|root|root      # Go binaries
-
-# Configuration (root:nftban, 750) - Daemon reads via group
-/etc/nftban                       750|root|nftban    # Config files
-/etc/nftban/conf.d                750|root|nftban    # Module configs
-
-# Runtime Data (nftban:nftban, 750) - nftban user owns
-/var/lib/nftban                   750|nftban|nftban  # Application state
-/var/lib/nftban/reports           750|nftban|nftban  # Generated reports
-/var/lib/nftban/reports/baseline  750|nftban|nftban  # Baseline reports
-/var/lib/nftban/reports/auditors  770|root|nftban-auditors  # Auditor group
-/var/lib/nftban/metrics           750|nftban|nftban  # Statistics database
-/var/lib/nftban/snapshots         750|nftban|nftban  # Hourly snapshots
-/var/lib/nftban/exports           750|nftban|nftban  # JSON/CSV exports
-/var/lib/nftban/geoip             750|nftban|nftban  # GeoIP database
-
-# Logs (nftban:nftban, 750) - Daemon writes, group reads
-/var/log/nftban                   750|nftban|nftban  # Log files
-/var/log/nftban/reports           750|nftban|nftban  # Report logs
-
-# Cache & Runtime (nftban:nftban, 755) - Temporary
-/var/cache/nftban                 755|nftban|nftban  # Cache files
-/run/nftban                       755|nftban|nftban  # PID files, sockets
-
-# Shared Data (root:root, 755) - Read-only data
-/usr/share/nftban                 755|root|root      # Shared data
-/usr/share/nftban/templates       755|root|root      # Templates
-/usr/share/nftban/templates/mail  755|root|root      # Mail templates
-/usr/share/nftban/templates/reports 755|root|root    # Report templates
-```
+- [Reporting Vulnerabilities](#reporting-vulnerabilities)
+- [Access Control Model](#access-control-model)
+  - [nftban Group](#nftban-group-operators)
+  - [nftban-auditor Group](#nftban-auditor-group-read-only)
+  - [nftban-panel Group](#nftban-panel-group-panel-integration)
+  - [Permission Matrix](#permission-matrix)
+  - [Adding Users](#adding-users)
+  - [Setup Examples](#setup-examples)
+- [Polkit Integration](#polkit-integration)
+  - [Service Management Rules](#service-management-rules)
+  - [Auditor Rules](#auditor-rules)
+  - [Panel Rules](#panel-rules)
+  - [Attack Surface Analysis](#attack-surface-analysis)
+- [FHS Auto-Heal](#fhs-auto-heal)
+  - [How It Works](#how-it-works)
+  - [Commands](#commands)
+  - [Automatic Daily Heal](#automatic-daily-heal)
+  - [FHS Compliance Reporting](#fhs-compliance-reporting)
+- [FHS Directory Specification](#fhs-directory-specification)
+- [Security Testing](#security-testing)
+- [Platform Security Tiers](#platform-security-tiers)
+- [High-Risk Areas](#high-risk-areas)
+- [Migration from Previous Versions](#migration-from-previous-versions)
+- [Troubleshooting](#troubleshooting)
+- [References](#references)
 
 ---
 
-## 🔧 FHS Auto-Heal System
+## Reporting Vulnerabilities
 
-### How It Works
+**Do NOT report security vulnerabilities through public GitHub issues.**
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  1. CHECK: Scan all FHS directories for issues                  │
-│     - Missing directories                                        │
-│     - Wrong permissions (chmod)                                  │
-│     - Wrong ownership (chown)                                    │
-│                                                                   │
-│  2. SMART FIX: Privilege-aware healing                           │
-│     ┌──────────────────────────────────────────────────────────┐│
-│     │ If (directory owned by nftban) AND (parent writable):    ││
-│     │     ✅ CREATE IT (nftban user can fix this)              ││
-│     │     ✅ chmod to correct permissions                       ││
-│     │                                                            ││
-│     │ Else if (running as root):                                ││
-│     │     ✅ CREATE IT (root can fix anything)                  ││
-│     │     ✅ chown to correct owner:group                        ││
-│     │     ✅ chmod to correct permissions                        ││
-│     │                                                            ││
-│     │ Else:                                                      ││
-│     │     ⚠️  REPORT: "Need root for X"                         ││
-│     │     💡 SUGGEST: sudo nftban health fix                    ││
-│     └──────────────────────────────────────────────────────────┘│
-│                                                                   │
-│  3. REPORT: Show what was fixed, what needs root                 │
-│                                                                   │
-│  4. LOG: All actions to systemd journal                          │
-└─────────────────────────────────────────────────────────────────┘
-```
+Report via email: security@itcms.gr
 
-### Auto-Heal Commands
+See the [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) for disclosure timeline and supported versions.
+
+---
+
+## Access Control Model
+
+NFTBan v1.0 uses a **3-group security model**:
+
+| Group | Purpose | Service Management |
+|-------|---------|-------------------|
+| `nftban` | Operators (CLI and GUI) | Full (via Polkit — no sudo) |
+| `nftban-auditor` | Read-only auditors | None |
+| `nftban-panel` | Panel integration (DirectAdmin, cPanel) | Reload only |
+
+### `nftban` Group (Operators)
+
+Human operators who manage the firewall via CLI or Web GUI.
+
+**Service management (no sudo via Polkit):**
 
 ```bash
-# Check FHS compliance (no changes)
-nftban fhs status
-nftban fhs check       # alias for status
-nftban fhs detailed    # full table output
-
-# One-line summary
-nftban fhs summary
-# Output: ✓ FHS: 28/28 OK (100%)
-
-# JSON output (for automation)
-nftban fhs json
-
-# HTML report (with charts)
-nftban fhs html-report
-# Output: /var/lib/nftban/reports/fhs_20251119_143022.html
-
-# Email report
-nftban fhs mail-report admin@example.com
-
-# ═══════════════════════════════════════════════════════════════
-# AUTO-FIX COMMANDS (Smart Healing)
-# ═══════════════════════════════════════════════════════════════
-
-# Fix as nftban user (fixes what it owns)
-nftban health fix all
-
-# Fix as root (fixes everything)
-sudo nftban health fix all
-
-# Fix only directories
-nftban health fix directories
-
-# Fix only permissions
-nftban health fix permissions
+systemctl start nftban-core.service
+systemctl stop nftban-login-monitor.service
+systemctl restart nftban-core-feeds.service
+systemctl enable nftban-core-geoip.timer
+systemctl restart suricata.service
+systemctl daemon-reload
 ```
 
-### Example Output (as nftban user)
+**Allowed units (whitelist in Polkit rule):**
 
-```
-$ nftban health fix all
+- `nftband.service`, `nftban-core.service`, `nftban-core-feeds.service/.timer`
+- `nftban-core-geoip.service/.timer`, `nftban-login-monitor.service`
+- `nftban-health.service/.timer`, `nftban-health-fix.service`
+- `nftban-maintenance.service/.timer`, `nftban-watchdog.service/.timer`
+- `nftban-queue.service/.timer`, `nftban-unified-exporter.service/.timer`
+- `nftban-snapshot.service/.timer`, `nftban-rollback.service/.timer`
+- `nftban-ui.service`, `nftban-ui-auth.service/.socket`
+- `suricata.service`, `suricata-update.service/.timer`
 
-╔════════════════════════════════════════════════════════════════╗
-║  NFTBan Health Auto-Fix                                         ║
-║  Running as: nftban (UID 995)                                   ║
-╚════════════════════════════════════════════════════════════════╝
-
-[1/2] Creating missing directories...
-  ✅ Created /var/lib/nftban/exports (750 nftban:nftban)
-  ✅ Created /var/log/nftban/reports (750 nftban:nftban)
-  ✅ Created /var/cache/nftban (755 nftban:nftban)
-
-  ⚠️  Cannot create 1 directory (need root):
-     - /usr/lib/nftban/bin → 755 root:root
-       Reason: Parent /usr/lib/nftban owned by root (not writable)
-
-[2/2] Fixing permissions and ownership...
-  ✅ Fixed /var/lib/nftban → perms: 750 ✓
-  ✅ Fixed /var/log/nftban → perms: 750 ✓
-
-  ⚠️  Cannot fix 2 issues (need root):
-     - /etc/nftban: chmod 750 (currently 755, owned by root)
-     - /usr/lib/nftban: chown root:root (currently 1002:1002)
-
-╔════════════════════════════════════════════════════════════════╗
-║  Summary                                                        ║
-╠════════════════════════════════════════════════════════════════╣
-║  ✅ Fixed:    5 items                                           ║
-║  ⚠️  Needs root: 3 items                                        ║
-╚════════════════════════════════════════════════════════════════╝
-
-💡 To fix root-level issues, run:
-   sudo nftban health fix all
-```
-
-### Automatic Daily Heal
-
-**Systemd Timer:** Runs daily at 03:00 AM
-
-```ini
-# /etc/systemd/system/nftban-health.timer
-[Timer]
-OnCalendar=daily
-OnCalendar=*-*-* 03:00:00
-RandomizedDelaySec=30m
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-```
-
-**Service Configuration:**
-
-```ini
-# /etc/systemd/system/nftban-health.service
-[Service]
-Type=oneshot
-User=nftban          # ← Runs as nftban (least privilege!)
-Group=nftban
-ExecStart=/usr/sbin/nftban health fix all
-
-# Logs to systemd journal
-StandardOutput=journal
-StandardError=journal
-```
-
-**Check Heal Logs:**
+**CLI commands (no special permissions):**
 
 ```bash
-# View last health check
-journalctl -u nftban-health.service -n 50
+nftban status
+nftban health summary
+nftban stats
+nftban list
+nftban search 1.2.3.4
+nftban feeds list
+```
 
-# View all health checks today
-journalctl -u nftban-health.service --since today
+**Commands requiring root:**
+
+```bash
+sudo nftban ban 1.2.3.4
+sudo nftban unban 1.2.3.4
+sudo nftban feeds enable
+sudo nftban geoban block CN
+sudo nftban whitelist add 10.0.0.1
+sudo nftban firewall reload
+```
+
+**Web GUI access:**
+
+URL: `https://SERVER:3940` — PAM authentication. Members can log in, view dashboard, ban/unban IPs, manage whitelist, configure modules, view logs, generate reports. Root login is blocked by design.
+
+### `nftban-auditor` Group (Read-Only)
+
+Security auditors and compliance officers with read-only access.
+
+**File access:**
+
+```bash
+/var/log/nftban/*.log           # read-only
+/var/lib/nftban/*               # read-only
+/etc/nftban/*.conf              # read-only
+/var/lib/nftban/reports/auditors # write allowed (audit reports)
+```
+
+**Allowed actions:**
+
+```bash
+systemctl status nftban-core.service
+systemctl is-active nftban-*.service
+nftban status
+nftban list
+nftban search IP
+```
+
+**Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules, access Web GUI.
+
+### `nftban-panel` Group (Panel Integration)
+
+Hosting control panel service accounts (DirectAdmin, cPanel, Plesk, Webmin) with **reload-only** access.
+
+```
+Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
+```
+
+**Security layers:** Unix group membership → Polkit authorization (`30-nftban-panel.rules`) → `nftban-panelctl` wrapper (command registry RBAC).
+
+**Allowed operations:**
+
+```bash
+systemctl status nftban-core.service
+systemctl is-active nftban-*.service
+systemctl reload nftban-core.service       # reload ONLY
+systemctl reload nftban-core-feeds.service # reload ONLY
+```
+
+**Cannot:** start/stop/restart, enable/disable, modify rules directly, ban/unban, use pkexec, access GUI.
+
+### Permission Matrix
+
+| Action | nftban | nftban-auditor | nftban-panel |
+|--------|--------|----------------|--------------|
+| Start/stop/restart services | Yes (Polkit) | No | No |
+| Reload services | Yes (Polkit) | No | Yes (limited) |
+| Enable/disable services | Yes (Polkit) | No | No |
+| Query service status | Yes | Yes | Yes |
+| Ban/unban IPs | Yes (sudo) | No | No |
+| Modify whitelist | Yes (sudo) | No | No |
+| Read configs | Yes | Yes | No |
+| Read logs | Yes | Yes | No |
+| Write configs | Yes (sudo) | No | No |
+| Write audit reports | No | Yes | No |
+| Access Web GUI | Yes (PAM) | No | No |
+| Use nftban CLI | Yes | Yes (read-only) | No |
+| Use panelctl wrapper | No | No | Yes |
+
+### Adding Users
+
+```bash
+# Operators (CLI, Web, services)
+sudo usermod -aG nftban username
+
+# Auditors (read-only)
+sudo usermod -aG nftban-auditor username
+
+# Panel integration (reload-only)
+sudo useradd -r -s /sbin/nologin nftban-da
+sudo usermod -aG nftban-panel nftban-da
+
+# Verify
+id username
+
+# User must re-login for groups to take effect, or:
+newgrp nftban
+```
+
+### Setup Examples
+
+**Full administrator:**
+
+```bash
+sudo usermod -aG nftban alice
+# Alice: all CLI, manage services (no sudo), GUI, ban/unban (sudo)
+```
+
+**Read-only auditor:**
+
+```bash
+sudo usermod -aG nftban-auditor auditor
+# auditor: read logs, view status, generate compliance reports
+```
+
+**DirectAdmin panel integration:**
+
+```bash
+sudo useradd -r -s /sbin/nologin nftban-da
+sudo usermod -aG nftban-panel nftban-da
+# nftban-da: reload services only, query status, use panelctl wrapper
 ```
 
 ---
 
-## 🔐 Polkit Integration (No Sudo!)
+## Polkit Integration
 
-### The Problem with Sudo
+NFTBan uses Polkit instead of sudo for privilege separation. No root escalation, scoped permissions, full audit trail via systemd journal.
 
-**Traditional approach (BROKEN):**
-```bash
-# /etc/sudoers
-nftban ALL=(root) NOPASSWD: /bin/systemctl restart nftables
-```
+### Service Management Rules
 
-**Issues:**
-- ❌ Overly broad permissions (can sudo anything with crafted commands)
-- ❌ No audit trail (harder to track who did what)
-- ❌ setuid binaries (security risk)
-- ❌ Hard to maintain (sudoers file editing)
-
-### The NFTBan Way (Polkit)
-
-**Polkit Rule:** `/etc/polkit-1/rules.d/50-nftban-auth.rules`
+**File:** `/etc/polkit-1/rules.d/10-nftban-systemd.rules`
 
 ```javascript
-// NFTBan Auth Helper - Polkit Authorization Rule
-// Allows members of nftban groups to run auth helper via pkexec
-
-polkit.addRule(function(action, subject) {
-  // Allow running our helper via pkexec without prompt
-  if (action.id === "org.freedesktop.policykit.exec" &&
-      action.lookup("polkit.exec.path") === "/usr/libexec/nftban-auth-helper") {
-    if (subject.isInGroup("nftban")) {
-      return polkit.Result.YES; // non-interactive allow
-    }
-    return polkit.Result.NO;
-  }
-});
-```
-
-**For systemd service management:**
-```javascript
-// Allow nftban group to manage nftban-* services
 polkit.addRule(function(action, subject) {
     if (!(action.id == "org.freedesktop.systemd1.manage-units" ||
           action.id == "org.freedesktop.systemd1.manage-unit-files")) {
         return polkit.Result.NOT_HANDLED;
     }
 
-    // Check if user is in nftban group
     if (!subject.isInGroup("nftban")) {
         return polkit.Result.NOT_HANDLED;
     }
@@ -287,7 +243,6 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.NOT_HANDLED;
     }
 
-    // Allowed service lifecycle operations
     var allowedVerbs = [
         "start", "stop", "restart", "reload",
         "enable", "disable", "try-restart",
@@ -302,289 +257,339 @@ polkit.addRule(function(action, subject) {
 });
 ```
 
-### What This Grants
+### Auditor Rules
 
-**Users in `nftban` group can:**
+**File:** `/etc/polkit-1/rules.d/20-nftban-auditor.rules`
 
-```bash
-# Manage NFTBan services (NO sudo needed!)
-systemctl start nftban-core.service
-systemctl stop nftban-login-monitor.service
-systemctl restart nftban-ui.service
-systemctl enable nftban-suricata.service
-systemctl disable nftban-metrics-exporter.timer
+Read-only service queries for `nftban-auditor` group members.
 
-# Manage Suricata services
-systemctl restart suricata.service
-systemctl enable suricata-update.timer
+### Panel Rules
 
-# Run auth helper for Web GUI
-pkexec /usr/libexec/nftban-auth-helper
-```
+**File:** `/etc/polkit-1/rules.d/30-nftban-panel.rules`
 
-### What This DOES NOT Grant
+Reload-only for `nftban-panel` group members. Start/stop/restart/enable/disable are denied.
 
-**Users CANNOT:**
+**Rule processing:** Polkit evaluates rules in priority order (10 → 20 → 30).
 
-```bash
-# ❌ Manage other services
-systemctl restart sshd
-# ERROR: Access denied
-
-# ❌ Get root shell
-sudo -i
-# ERROR: Not in sudoers
-
-# ❌ Modify system files
-vi /etc/nftban/nftban.conf
-# ERROR: Permission denied (owned by root:nftban, read-only)
-
-# ❌ Modify code
-vi /usr/lib/nftban/core/firewall.sh
-# ERROR: Permission denied (owned by root:root)
-```
-
-### Security Benefits
+### Attack Surface Analysis
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  ATTACK SCENARIO: Compromised nftban-cli user                │
-├──────────────────────────────────────────────────────────────┤
-│                                                               │
-│  What attacker CAN do:                                        │
-│  ✅ Stop/start nftban-* services                              │
-│  ✅ Stop/start suricata.service                               │
-│  ✅ Read /etc/nftban/*.conf (group read)                      │
-│                                                               │
-│  What attacker CANNOT do:                                     │
-│  ❌ Modify /usr/lib/nftban/* (owned by root, not writable)    │
-│  ❌ Modify /etc/nftban/* (owned by root, read-only)           │
-│  ❌ Manage other services (sshd, httpd, postgresql, etc.)     │
-│  ❌ Escalate to root                                          │
-│  ❌ Install backdoors in code                                 │
-│  ❌ Modify polkit rules                                       │
-│                                                               │
-│  Mitigation:                                                  │
-│  📊 All actions logged to systemd journal (audit trail)       │
-│  🔔 Monitor for unexpected service restarts                   │
-│  👥 Review nftban-cli membership regularly                    │
-└──────────────────────────────────────────────────────────────┘
+Compromised nftban-group user can:
+  - Stop/start nftban-* and suricata services
+  - Read /etc/nftban/*.conf (group read)
+
+Compromised nftban-group user CANNOT:
+  - Modify /usr/lib/nftban/* (owned by root, not writable)
+  - Modify /etc/nftban/* (owned by root, read-only for group)
+  - Manage other services (sshd, httpd, postgresql)
+  - Escalate to root
+  - Install backdoors in code
+  - Modify polkit rules
+
+Mitigations:
+  - All actions logged to systemd journal
+  - Monitor for unexpected service restarts
+  - Review nftban group membership regularly
 ```
 
 ---
 
-## 👥 Group-Based Security Model
+## FHS Auto-Heal
 
-NFTBan v1.0 uses a **simplified 2-group model**:
+Automatic detection and correction of permission/ownership issues. Privilege-aware: fixes what the running user owns, reports what needs root.
 
-### 1. `nftban` Group (All Operators)
-- **Purpose:** All NFTBan operators - CLI, Web UI, service management
-- **Members:** System admins, CLI users, Web GUI users, `nftban` system user
-- **Permissions:**
-  - Owns `/var/lib/nftban`, `/var/log/nftban`, `/var/cache/nftban`
-  - Reads `/etc/nftban` (via group ownership)
-  - Writes logs and metrics
-  - Via Polkit: manage nftban-* services, suricata services
-  - Via Polkit: pkexec auth helper (PAM authentication for Web GUI)
-  - Access web GUI on port 3940
-  - Run `nftban` CLI commands
+### How It Works
 
-### 2. `nftban-auditors` Group (Read-Only)
-- **Purpose:** Read-only auditing
-- **Members:** Security auditors
-- **Permissions:**
-  - Read `/var/lib/nftban/reports/auditors`
-  - Read logs (via journald ACLs)
-  - Execute read-only helpers via Polkit
-  - NO write access
-  - NO service management
-  - NO GUI access
+1. **Check** — Scan all FHS directories for missing dirs, wrong permissions, wrong ownership
+2. **Fix** — If directory owned by nftban and parent is writable: create and chmod. If running as root: create, chown, chmod. Otherwise: report and suggest `sudo nftban health fix all`
+3. **Report** — Summary of fixed items and items needing root
+4. **Log** — All actions to systemd journal
 
-### Adding Users to Groups
+### Commands
 
 ```bash
-# Add user to operators group (CLI, Web, services)
-sudo usermod -aG nftban username
+# Check FHS compliance (no changes)
+nftban fhs status
+nftban fhs detailed    # full table output
+nftban fhs summary     # one-line: "FHS: 28/28 OK (100%)"
+nftban fhs json        # JSON output for automation
+nftban fhs html-report # HTML report with charts
+nftban fhs mail-report admin@example.com
 
-# Add user to auditors group (read-only)
-sudo usermod -aG nftban-auditors username
-
-# Verify membership
-id username
-
-# User must re-login for groups to take effect
-# Or use: newgrp nftban
+# Auto-fix (smart healing)
+nftban health fix all              # as nftban user (fixes owned dirs)
+sudo nftban health fix all         # as root (fixes everything)
+nftban health fix directories      # fix only directories
+nftban health fix permissions      # fix only permissions
 ```
+
+**Example output (as nftban user):**
+
+```
+$ nftban health fix all
+
+[1/2] Creating missing directories...
+  Created /var/lib/nftban/exports (750 nftban:nftban)
+  Created /var/log/nftban/reports (750 nftban:nftban)
+
+  Cannot create 1 directory (need root):
+     /usr/lib/nftban/bin → 755 root:root
+
+[2/2] Fixing permissions and ownership...
+  Fixed /var/lib/nftban → perms: 750
+  Fixed /var/log/nftban → perms: 750
+
+  Cannot fix 2 issues (need root):
+     /etc/nftban: chmod 750 (currently 755, owned by root)
+
+Summary: Fixed 5 items | Needs root: 3 items
+→ sudo nftban health fix all
+```
+
+### Automatic Daily Heal
+
+**Timer:** `nftban-health.timer` — runs daily at 03:00 with 30m jitter.
+
+```ini
+# /etc/systemd/system/nftban-health.service
+[Service]
+Type=oneshot
+User=nftban
+Group=nftban
+ExecStart=/usr/bin/flock -n /var/cache/nftban/health.lock \
+    /usr/sbin/nftban health check --auto-heal --cache-status
+```
+
+```bash
+# View heal logs
+journalctl -u nftban-health.service -n 50
+journalctl -u nftban-health.service --since today
+```
+
+### FHS Compliance Reporting
+
+```bash
+$ nftban fhs status
+
+┌──────────────────────────────────────────────────────────────────┐
+│ Path                          │ Status │ Perms │ Owner:Group     │
+├──────────────────────────────────────────────────────────────────┤
+│ /usr/lib/nftban               │   ✓    │ 755   │ root:root       │
+│ /etc/nftban                   │   ✓    │ 750   │ root:nftban     │
+│ /var/lib/nftban               │   ✓    │ 750   │ nftban:nftban   │
+│ /var/log/nftban               │   ✓    │ 750   │ nftban:nftban   │
+│ /var/cache/nftban             │   ✓    │ 755   │ nftban:nftban   │
+│ /run/nftban                   │   ✓    │ 755   │ nftban:nftban   │
+└──────────────────────────────────────────────────────────────────┘
+
+Summary: 28/28 directories OK (100% compliant)
+```
+
+HTML reports include compliance chart, full path table, issues highlighted, auto-fix suggestions.
 
 ---
 
-## 🧪 Testing Security Model
+## FHS Directory Specification
+
+**Single source of truth:** `build/fhs-spec.yaml`
+
+```bash
+# System directories (root:root, 755) — code
+/usr/sbin                         755|root|root
+/usr/lib/nftban                   755|root|root
+/usr/lib/nftban/core              755|root|root
+/usr/lib/nftban/cli               755|root|root
+/usr/lib/nftban/bin               755|root|root
+
+# Configuration (root:nftban, 750) — daemon reads via group
+/etc/nftban                       750|root|nftban
+/etc/nftban/conf.d                750|root|nftban
+
+# Runtime data (nftban:nftban, 750) — nftban user owns
+/var/lib/nftban                   750|nftban|nftban
+/var/lib/nftban/reports           750|nftban|nftban
+/var/lib/nftban/reports/auditors  770|root|nftban-auditor
+/var/lib/nftban/metrics           750|nftban|nftban
+/var/lib/nftban/snapshots         750|nftban|nftban
+/var/lib/nftban/exports           750|nftban|nftban
+/var/lib/nftban/geoip             750|nftban|nftban
+
+# Logs (nftban:nftban, 750)
+/var/log/nftban                   750|nftban|nftban
+/var/log/nftban/reports           750|nftban|nftban
+
+# Cache and runtime (nftban:nftban, 755)
+/var/cache/nftban                 755|nftban|nftban
+/run/nftban                       755|nftban|nftban
+
+# Shared data (root:root, 755) — read-only
+/usr/share/nftban                 755|root|root
+/usr/share/nftban/templates       755|root|root
+```
+
+**Key principle:** root owns code and config, nftban user owns runtime data.
+
+See [FHS Compliance](./FHS-Compliance) for the complete specification.
+
+---
+
+## Security Testing
 
 ### Test 1: FHS Auto-Heal (as nftban user)
 
 ```bash
-# Delete a directory nftban owns
 sudo rm -rf /var/lib/nftban/exports
-
-# Run auto-heal as nftban user
 sudo -u nftban nftban health fix all
-
 # Expected: Creates /var/lib/nftban/exports successfully
 ```
 
 ### Test 2: FHS Auto-Heal (as root)
 
 ```bash
-# Delete a root-owned directory
 sudo rm -rf /usr/lib/nftban/bin
-
-# Run auto-heal as root
 sudo nftban health fix all
-
 # Expected: Creates /usr/lib/nftban/bin with root:root 755
 ```
 
 ### Test 3: Polkit Service Management (Allowed)
 
 ```bash
-# As regular user in nftban group
+# As user in nftban group
 systemctl restart nftban-core.service
-systemctl restart nftban-login-monitor.service
-
-# Expected: Succeeds WITHOUT password prompt
+# Expected: Succeeds without password prompt
 ```
 
 ### Test 4: Polkit Scope Check (Denied)
 
 ```bash
-# Try to manage service NOT in allowlist
 systemctl restart sshd
-
-# Expected:
-# ==== AUTHENTICATION FAILED ====
-# Failed to restart sshd.service: Access denied
+# Expected: Access denied
 ```
 
 ### Test 5: File Permission Protection
 
 ```bash
-# As regular user in nftban group
-echo "malicious code" >> /usr/lib/nftban/core/firewall.sh
+echo "test" >> /usr/lib/nftban/core/firewall.sh
+# Expected: Permission denied
 
-# Expected:
-# bash: /usr/lib/nftban/core/firewall.sh: Permission denied
-
-# Try to modify config
-echo "EVIL=yes" >> /etc/nftban/nftban.conf
-
-# Expected:
-# bash: /etc/nftban/nftban.conf: Permission denied
+echo "test" >> /etc/nftban/nftban.conf
+# Expected: Permission denied
 ```
 
 ---
 
-## 📊 FHS Compliance Reporting
+## Platform Security Tiers
 
-### Terminal Output
+Security fixes are prioritized by tier:
+
+| Tier | Platforms | Priority |
+|------|-----------|----------|
+| **Tier 0** | Ubuntu 24.04, Debian 12, Rocky 9 | Immediate |
+| **Tier 1** | Debian 13, Rocky 10, Ubuntu 26.04 | High |
+| **Tier 2** | Ubuntu 22.04, Debian 11, Rocky 8 | Best-effort |
+
+See [Supported Platforms](Supported-Platforms) for the full platform contract.
+
+---
+
+## High-Risk Areas
+
+Changes to these require extra security review:
+
+- systemd unit files, timers, sockets
+- polkit rules or helpers
+- nftables rule generation
+- installer and maintainer scripts (deb/rpm)
+- receipt schema or validation logic
+- any code paths that modify `/etc/nftban` or firewall state
+
+---
+
+## Migration from Previous Versions
+
+### From v0.x (4-Group Model)
+
+If upgrading from the old 4-group model (`nftban`, `nftban-cli`, `nftban-web`, `nftban-auditors`):
 
 ```bash
-$ nftban fhs status
+# Migrate nftban-cli and nftban-web users to nftban group
+for old_group in nftban-cli nftban-web; do
+    if getent group "$old_group" >/dev/null 2>&1; then
+        for user in $(getent group "$old_group" | cut -d: -f4 | tr ',' ' '); do
+            echo "Migrating $user from $old_group to nftban"
+            sudo usermod -aG nftban "$user"
+        done
+    fi
+done
 
-╔════════════════════════════════════════════════════════════════╗
-║  NFTBan FHS Compliance Report                                   ║
-║  Generated: 2025-11-19 14:30:22                                 ║
-╚════════════════════════════════════════════════════════════════╝
+# Migrate nftban-auditors (plural) to nftban-auditor (singular)
+if getent group nftban-auditors >/dev/null 2>&1; then
+    for user in $(getent group nftban-auditors | cut -d: -f4 | tr ',' ' '); do
+        echo "Migrating $user from nftban-auditors to nftban-auditor"
+        sudo usermod -aG nftban-auditor "$user"
+    done
+fi
 
-┌──────────────────────────────────────────────────────────────────┐
-│ Path                          │ Status │ Perms │ Owner:Group     │
-├──────────────────────────────────────────────────────────────────┤
-│ /usr/lib/nftban               │   ✓    │ 755   │ root:root       │
-│ /usr/lib/nftban/core          │   ✓    │ 755   │ root:root       │
-│ /usr/lib/nftban/cli           │   ✓    │ 755   │ root:root       │
-│ /etc/nftban                   │   ✓    │ 750   │ root:nftban     │
-│ /etc/nftban/conf.d            │   ✓    │ 750   │ root:nftban     │
-│ /var/lib/nftban               │   ✓    │ 750   │ nftban:nftban   │
-│ /var/lib/nftban/reports       │   ✓    │ 750   │ nftban:nftban   │
-│ /var/lib/nftban/metrics       │   ✓    │ 750   │ nftban:nftban   │
-│ /var/log/nftban               │   ✓    │ 750   │ nftban:nftban   │
-│ /var/cache/nftban             │   ✓    │ 755   │ nftban:nftban   │
-│ /run/nftban                   │   ✓    │ 755   │ nftban:nftban   │
-└──────────────────────────────────────────────────────────────────┘
-
-Summary: ✅ 28/28 directories OK (100% compliant)
+# Clean up old groups after verification
+# sudo groupdel nftban-cli
+# sudo groupdel nftban-web
+# sudo groupdel nftban-auditors
 ```
 
-### HTML Report
+---
+
+## Troubleshooting
+
+### User Cannot Manage Services
 
 ```bash
-$ nftban fhs html-report
+# 1. Check group membership
+id username | grep nftban
 
-✓ HTML report generated successfully:
-  /var/lib/nftban/reports/fhs_20251119_143022.html
+# 2. Add to group if missing
+sudo usermod -aG nftban username
 
-View with: firefox '/var/lib/nftban/reports/fhs_20251119_143022.html'
+# 3. Re-login or activate immediately
+newgrp nftban
+
+# 4. Verify polkit rule exists
+ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules
 ```
 
-**HTML report includes:**
-- 📊 Compliance percentage chart
-- 📋 Full table of all paths
-- ⚠️ Issues highlighted in red
-- 💡 Auto-fix suggestions
-- 📅 Timestamp and system info
+### GUI Login Fails
 
----
+```bash
+# 1. Verify user is in nftban group
+id username | grep nftban
 
-## 🎯 Why This Is Unique
+# 2. Check PAM authentication
+pamtest nftban-ui username
 
-### Traditional Firewall Security
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  TRADITIONAL (iptables, ufw, firewalld):                     │
-├─────────────────────────────────────────────────────────────┤
-│  - Everything runs as root (ALL or NOTHING)                  │
-│  - No auto-heal (manual fixes required)                      │
-│  - Sudoers or setuid binaries (security risk)               │
-│  - No file system validation                                 │
-│  - No audit trail                                            │
-│  - No group-based permissions                                │
-└─────────────────────────────────────────────────────────────┘
+# 3. Check GUI service
+systemctl status nftban-ui.service
+systemctl status nftban-ui-auth.service
 ```
 
-### NFTBan Security Model
+### Security Best Practices
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  NFTBAN (REVOLUTIONARY):                                     │
-├─────────────────────────────────────────────────────────────┤
-│  ✅ Least privilege (nftban user, not root)                  │
-│  ✅ FHS auto-heal (self-correcting)                          │
-│  ✅ Polkit authorization (scoped, not sudo)                  │
-│  ✅ File system validation (automatic)                       │
-│  ✅ Complete audit trail (systemd journal)                   │
-│  ✅ Group-based security (granular permissions)              │
-│  ✅ Daily health checks (proactive)                          │
-│  ✅ Smart privilege detection (fixes what it can)            │
-└─────────────────────────────────────────────────────────────┘
+- Only add users who actually manage the firewall to `nftban`
+- Use `nftban-auditor` for read-only access — do not add auditors to `nftban`
+- Keep panel accounts in `nftban-panel` only — never in `nftban`
+- Review group membership quarterly:
+
+```bash
+getent group nftban
+getent group nftban-auditor
+getent group nftban-panel
 ```
 
 ---
 
-## 📚 Additional Resources
+## References
 
-- **FHS Auto-Heal Implementation:** Check `/usr/lib/nftban/core/nftban_fhs_spec.sh`
-- **Polkit Rules:** Check `/etc/polkit-1/rules.d/50-nftban-auth.rules` and `60-nftban-services.rules`
-- **Security Operations:** [Security-Operations-Guide](Security-Operations-Guide) - Hardening and operations
-- **CLI Commands:** [CLI-Commands-Reference](CLI-Commands-Reference)
-- **Groups and Permissions:** [Groups-and-Permissions](Groups-and-Permissions)
-
----
-
-**This security model is the heart of NFTBan. No other firewall system combines:**
-- ✅ FHS Auto-Heal
-- ✅ Polkit Integration
-- ✅ Least Privilege
-- ✅ Self-Validation
-- ✅ Group-Based Security
-
-**Status:** 🔥 **Production Ready - Battle Tested**
+- [FHS Compliance](./FHS-Compliance) — Filesystem hierarchy standard
+- [Security Operations Guide](./Security-Operations-Guide) — Hardening, monitoring, emergency procedures
+- [CLI Commands Reference](./CLI-Commands-Reference) — All CLI commands
+- [Configuration Reference](./Configuration-Reference) — Full configuration options
+- [Timer Schedule](./Timer-Schedule) — Timer architecture
+- [SECURITY.md](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) — Vulnerability reporting policy
