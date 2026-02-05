@@ -416,6 +416,6 @@ nftban connector push --dry-run --verbose
 
 ## See Also
 
-- [Zabbix Integration](Zabbix-Integration) - Native Zabbix trapper export
+- [Metrics Architecture](Metrics-Architecture#zabbix-integration) - Native Zabbix trapper export
 - [Configuration Reference](Configuration-Reference) - Full configuration options
 - [CLI Commands Reference](CLI-Commands-Reference) - Complete CLI documentation

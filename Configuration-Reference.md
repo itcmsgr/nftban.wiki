@@ -126,7 +126,7 @@ NFTBAN_ZABBIX_LLD_INTERVAL="3600"
 | `NFTBAN_ZABBIX_TLS_MODE` | "none" | TLS mode: none, psk, cert |
 | `NFTBAN_ZABBIX_LLD_ENABLED` | "YES" | Enable Low-Level Discovery |
 
-**[Full Zabbix Integration Guide](Zabbix-Integration)**
+**[Full Zabbix Integration Guide](Metrics-Architecture#zabbix-integration)**
 
 ---
 

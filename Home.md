@@ -76,9 +76,8 @@ nftban suricata enable   # Suricata IDS integration
 - **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
 
 ### 📈 Monitoring & Export
-- **[Zabbix Integration](Zabbix-Integration)** - Native Zabbix trapper export with LLD (NEW v1.3.0)
-- **[Connectors Guide](Connectors-Guide)** - Export to Elasticsearch, Kafka, syslog, files (NEW v1.3.0)
-- **[Metrics Architecture](Metrics-Architecture)** - Prometheus/VictoriaMetrics setup options
+- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, and connectors
+- **[Connectors Guide](Connectors-Guide)** - Export to Elasticsearch, Kafka, syslog, files
 - **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
 ### 🔐 Security

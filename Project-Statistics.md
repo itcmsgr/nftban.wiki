@@ -343,5 +343,5 @@
 - [Registry Architecture](Registry-Architecture)
 - [CLI Commands Reference](CLI-Commands-Reference)
 - [Configuration Reference](Configuration-Reference)
-- [Zabbix Integration](Zabbix-Integration)
+- [Metrics Architecture](Metrics-Architecture)
 - [Connectors Guide](Connectors-Guide)

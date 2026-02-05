@@ -234,6 +234,6 @@ systemctl status nftban-unified-exporter.service
 
 - [Metrics Architecture](Metrics-Architecture) - Metrics design
 - [Configuration Reference](Configuration-Reference) - Timer configuration
-- [Zabbix Integration](Zabbix-Integration) - Zabbix export
+- [Metrics Architecture](Metrics-Architecture#zabbix-integration) - Zabbix export
 - [CLI Commands Reference](CLI-Commands-Reference) - Timer commands
 - [RBL Monitoring](RBL-Monitoring) - RBL monitoring documentation

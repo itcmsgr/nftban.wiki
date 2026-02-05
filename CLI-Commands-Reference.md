@@ -874,8 +874,7 @@ export NFTBAN_BANNER_MODE=none
 - [FHS Compliance](./FHS-Compliance) — Filesystem layout and permissions
 - [Configuration Reference](./Configuration-Reference) — All configuration options
 - [Security Architecture](./Security-Architecture) — Security model and threat detection
-- [Metrics Architecture](./Metrics-Architecture) — Metrics collection and export
-- [Zabbix Integration](./Zabbix-Integration) — Zabbix monitoring setup
+- [Metrics Architecture](./Metrics-Architecture) — Metrics pipeline, Zabbix, Prometheus, connectors
 - [Connectors Guide](./Connectors-Guide) — External system connectors
 - [Suricata IDS Integration](./Suricata-IDS-Integration) — Suricata setup and rules
 - [RBL Monitoring](./RBL-Monitoring) — RBL blacklist monitoring
