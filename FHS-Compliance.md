@@ -1,320 +1,386 @@
-# NFTBan FHS Compliance
+# FHS Compliance
 
-**Filesystem Hierarchy Standard (FHS) compliant directory structure**
-
-**Version:** 1.0.0 | **Date:** December 2025
+NFTBan follows the Linux Filesystem Hierarchy Standard (FHS 3.0) for all file placement, ownership, and permissions.
 
 ---
 
-## 🎯 Overview
+## Table of Contents
 
-NFTBan follows the Linux Filesystem Hierarchy Standard (FHS) for consistent and predictable file placement. All paths are defined in the central configuration file `/etc/nftban/nftban.conf`.
+- [Purpose](#purpose)
+- [Source of Truth](#source-of-truth)
+- [System Users and Groups](#system-users-and-groups)
+- [Directory Layout](#directory-layout)
+  - [Binaries and Libraries](#binaries-and-libraries)
+  - [Configuration](#configuration)
+  - [Variable Data](#variable-data)
+  - [Logs](#logs)
+  - [Cache and Runtime](#cache-and-runtime)
+  - [Shared Data](#shared-data)
+- [Systemd Integration](#systemd-integration)
+  - [tmpfiles.d](#tmpfilesd)
+  - [sysusers.d](#sysusersd)
+  - [Service Units](#service-units)
+  - [Timer Units](#timer-units)
+- [Permission Model](#permission-model)
+  - [Ownership Rationale](#ownership-rationale)
+  - [Security Hardening](#security-hardening)
+  - [Permission Enforcement](#permission-enforcement)
+- [Polkit Authorization](#polkit-authorization)
+- [Configuration Variables](#configuration-variables)
+- [Validation Commands](#validation-commands)
+- [Common Errors](#common-errors)
+- [References](#references)
 
 ---
 
-## 📁 Complete Directory Structure
+## Purpose
 
-### System Binaries & Libraries
+Ensure all NFTBan files are placed according to Linux FHS 3.0 conventions for security, maintainability, and distribution compatibility. All paths, permissions, and ownership are defined in a single canonical specification and enforced at install time, runtime, and via periodic health checks.
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/usr/bin/nftban` | 755 | root:root | Main CLI entry point |
-| `/usr/sbin/nftban-ui` | 755 | root:root | Web GUI binary (optional) |
-| `/usr/lib/nftban/` | 755 | root:root | Application libraries and modules |
-| `/usr/lib/nftban/bin/` | 755 | root:root | Go binaries (nftban-core, etc.) |
-| `/usr/lib/nftban/cli/` | 755 | root:root | CLI command handlers |
-| `/usr/lib/nftban/core/` | 755 | root:root | Core modules |
-| `/usr/lib/nftban/helpers/` | 755 | root:root | Helper scripts |
-| `/usr/lib/nftban/tests/` | 755 | root:root | Test suites |
-| `/usr/libexec/nftban-ui-auth` | 755 | root:root | Web GUI auth helper |
+---
 
-### Configuration Files
+## Source of Truth
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/etc/nftban/` | 750 | root:nftban | Configuration directory |
-| `/etc/nftban/nftban.conf` | 640 | root:nftban | Central configuration file |
-| `/etc/nftban/conf.d/` | 750 | root:nftban | Module configurations |
-| `/etc/nftban/conf.d/ddos/` | 750 | root:nftban | DDoS protection configuration |
-| `/etc/nftban/conf.d/portscan/` | 750 | root:nftban | Port scan detection configuration |
-| `/etc/nftban/conf.d/login/` | 750 | root:nftban | Login monitoring configuration |
-| `/etc/nftban/conf.d/panels/` | 750 | root:nftban | Control panel configurations |
-| `/etc/nftban/conf.d/panels/directadmin/` | 750 | root:nftban | DirectAdmin panel configuration |
-| `/etc/nftban/whitelist.d/` | 750 | root:nftban | Whitelist files |
-| `/etc/nftban/blacklist.d/` | 750 | root:nftban | Blacklist files |
-| `/etc/nftban/feeds.d/` | 750 | root:nftban | Feed configurations |
-| `/etc/nftban/distros/` | 750 | root:nftban | Distro-specific configs |
+All filesystem paths are defined in [`build/fhs-spec.yaml`](https://github.com/itcmsgr/nftban/blob/main/build/fhs-spec.yaml). Packaging artifacts (`tmpfiles.d`, `sysusers.d`, RPM `%files`, DEB `postinst`) are **generated** from this file. Do not manually edit generated files.
 
-### Variable Data (Application State)
+The runtime implementation is in [`cli/lib/nftban/core/nftban_fhs_spec.sh`](https://github.com/itcmsgr/nftban/blob/main/cli/lib/nftban/core/nftban_fhs_spec.sh), which provides programmatic access to paths, permissions, and validation functions.
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/var/lib/nftban/` | 750 | nftban:nftban | Application state data |
-| `/var/lib/nftban/geoip/` | 750 | nftban:nftban | GeoIP database files |
-| `/var/lib/nftban/reports/` | 750 | nftban:nftban | Generated reports |
-| `/var/lib/nftban/reports/baseline/` | 750 | nftban:nftban | Baseline reports |
-| `/var/lib/nftban/reports/auditors/` | 770 | root:nftban-auditors | Auditor reports |
-| `/var/lib/nftban/metrics/` | 750 | nftban:nftban | Statistics database |
-| `/var/lib/nftban/snapshots/` | 750 | nftban:nftban | Hourly stats snapshots |
-| `/var/lib/nftban/exports/` | 750 | nftban:nftban | User exports (JSON, CSV) |
+---
 
-### Log Files
+## System Users and Groups
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/var/log/nftban/` | 750 | nftban:nftban | Log directory |
-| `/var/log/nftban/nftban.log` | 640 | nftban:nftban | Main log file |
-| `/var/log/nftban/login-monitor.log` | 640 | nftban:nftban | Login monitoring events |
-| `/var/log/nftban/bans.log` | 640 | nftban:nftban | Ban/unban actions |
-| `/var/log/nftban/portscan.log` | 640 | nftban:nftban | Port scan detections |
-| `/var/log/nftban/ddos.log` | 640 | nftban:nftban | DDoS events |
-| `/var/log/nftban/debug_trace.log` | 640 | nftban:nftban | Debug trace (when enabled) |
-| `/var/log/nftban/reports/` | 750 | nftban:nftban | Report files |
-| `/var/log/nftban/suricata/` | 750 | suricata:nftban | Suricata IDS logs |
-| `/var/log/nftban/suricata/eve-alerts.json` | 640 | suricata:nftban | Alert-only EVE output (daemon reads this) |
-| `/var/log/nftban/suricata/eve-audit.json` | 640 | suricata:nftban | Optional audit log (disabled by default) |
-| `/var/log/nftban/suricata/eve-stats.json` | 640 | suricata:nftban | Optional stats/flow log (disabled by default) |
-| `/var/log/nftban/suricata/suricata.log` | 640 | suricata:nftban | Suricata main log |
+Defined in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
+
+| Type | Name | Purpose |
+|------|------|---------|
+| Group | `nftban` | Service group (operators, full CLI + service management) |
+| Group | `nftban-auditor` | Auditor group (read-only report and log access) |
+| User | `nftban` | Service account (home: `/var/lib/nftban`, shell: `/usr/sbin/nologin`) |
+
+The `nftban` user is also a member of the `nftban-auditor` group.
+
+---
+
+## Directory Layout
+
+### Binaries and Libraries
+
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/usr/bin/nftban` | 0755 | root:root | Main CLI entry point |
+| `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
+| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftband`, `nftban-api`, `nftban-ui`, `nftban-ui-auth`) |
+| `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
+| `/usr/lib/nftban/cli/` | 0755 | root:root | CLI command modules |
+| `/usr/lib/nftban/lib/` | 0755 | root:root | Library modules |
+| `/usr/lib/nftban/exporters/` | 0755 | root:root | Metrics exporters |
+| `/usr/lib/nftban/helpers/` | 0755 | root:root | Helper scripts (trace, autoheal) |
+| `/usr/lib/nftban/modules/` | 0755 | root:root | Protection modules (portscan, ddos, login) |
+| `/usr/lib/nftban/sbin/` | 0755 | root:root | System helper binaries |
+| `/usr/lib/nftban/health/` | 0755 | root:root | Health check modules |
+| `/usr/lib/nftban/setup/` | 0755 | root:root | Setup and installation scripts |
+| `/usr/lib/nftban/cron/` | 0755 | root:root | Cron/timer job scripts |
+| `/usr/lib/nftban/tests/` | 0755 | root:root | Test scripts (smoke tests, validation) |
+| `/usr/lib/nftban/data/` | 0755 | root:root | Static data files (registries, schemas) |
+| `/usr/lib/nftban/tools/` | 0755 | root:root | Utility tools and scripts |
+
+### Configuration
+
+All configuration is under `/etc/nftban/`. Owned by `root:nftban` with mode `0750` so the daemon can read via group membership but cannot modify.
+
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/etc/nftban/` | 0750 | root:nftban | Configuration root |
+| `/etc/nftban/nftban.conf` | 0640 | root:nftban | Primary config (immutable, `chattr +i`) |
+| `/etc/nftban/conf.d/` | 0750 | root:nftban | Module configurations |
+| `/etc/nftban/conf.d/ddos/` | 0750 | root:nftban | DDoS protection configuration |
+| `/etc/nftban/conf.d/portscan/` | 0750 | root:nftban | Port scan detection configuration |
+| `/etc/nftban/conf.d/login/` | 0750 | root:nftban | Login monitoring configuration |
+| `/etc/nftban/conf.d/panels/` | 0750 | root:nftban | Control panel configurations |
+| `/etc/nftban/conf.d/botscan/` | 0750 | root:nftban | Bot scanner configuration |
+| `/etc/nftban/whitelist.d/` | 0750 | root:nftban | Whitelist entries |
+| `/etc/nftban/blacklist.d/` | 0750 | root:nftban | Blacklist entries |
+| `/etc/nftban/ports.d/` | 0750 | root:nftban | Port whitelist entries |
+| `/etc/nftban/rules.d/` | 0750 | root:nftban | Custom nftables rules |
+| `/etc/nftban/patterns.d/` | 0750 | root:nftban | Detection pattern files |
+| `/etc/nftban/patterns.d/botscan/` | 0750 | root:nftban | Bot scanner patterns |
+| `/etc/nftban/connectors/` | 0750 | root:nftban | Connector configs (Zabbix, Elasticsearch, Kafka) |
+| `/etc/nftban/distros/` | 0755 | root:root | Distribution-specific configuration |
+
+**Distro configs** in `/etc/nftban/distros/`: `almalinux.conf`, `centos.conf`, `debian.conf`, `fedora.conf`, `rhel.conf`, `rocky.conf`, `ubuntu.conf`.
+
+### Variable Data
+
+Top-level `/var/lib/nftban/` is owned by `root:nftban` as a **security boundary** to prevent privilege escalation. Subdirectories where the daemon writes are `nftban:nftban`.
+
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/var/lib/nftban/` | 0750 | root:nftban | Application state (security boundary) |
+| `/var/lib/nftban/banned/` | 0750 | nftban:nftban | Banned IP state files |
+| `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | Whitelist state files |
+| `/var/lib/nftban/feeds/` | 0750 | nftban:nftban | Threat feed data |
+| `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | GeoIP databases (`.mmdb` files) |
+| `/var/lib/nftban/reports/` | 0750 | nftban:nftban | Generated reports |
+| `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | Baseline reports |
+| `/var/lib/nftban/reports/watchdog/` | 0750 | nftban:nftban | Watchdog system reports |
+| `/var/lib/nftban/reports/auditors/` | 0770 | root:nftban-auditor | Auditor reports (compliance access) |
+| `/var/lib/nftban/metrics/` | 0750 | nftban:nftban | Metrics database |
+| `/var/lib/nftban/stats/` | 0750 | nftban:nftban | Runtime statistics |
+| `/var/lib/nftban/stats/history/` | 0750 | nftban:nftban | Stats history |
+| `/var/lib/nftban/stats/profiles/` | 0750 | nftban:nftban | Stats profiles |
+| `/var/lib/nftban/snapshots/` | 0750 | nftban:nftban | Hourly stats snapshots |
+| `/var/lib/nftban/exports/` | 0750 | nftban:nftban | User data exports (JSON, CSV) |
+| `/var/lib/nftban/queue/` | 0750 | nftban:nftban | Task queue root |
+| `/var/lib/nftban/queue/pending/` | 0750 | nftban:nftban | Pending tasks |
+| `/var/lib/nftban/queue/work/` | 0750 | nftban:nftban | In-progress tasks |
+| `/var/lib/nftban/queue/dlq/` | 0750 | nftban:nftban | Dead letter queue |
+| `/var/lib/nftban/mailspool/` | 0750 | nftban:nftban | Failed mail retry queue |
+| `/var/lib/nftban/pro/` | 0750 | root:nftban | Pro subscription data |
+
+### Logs
+
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/var/log/nftban/` | 0750 | nftban:nftban | Log root |
+| `/var/log/nftban/bans.log` | 0640 | nftban:nftban-auditor | Ban/unban actions |
+| `/var/log/nftban/nftban-actions.log` | 0640 | nftban:nftban-auditor | Action log |
+| `/var/log/nftban/portscan.log` | 0640 | nftban:nftban-auditor | Port scan detections |
+| `/var/log/nftban/login_alert.log` | 0640 | nftban:nftban-auditor | Login monitoring events |
+| `/var/log/nftban/cloudflare.log` | 0640 | nftban:nftban-auditor | Cloudflare integration |
+| `/var/log/nftban/maintenance.log` | 0640 | nftban:nftban-auditor | Maintenance tasks |
+| `/var/log/nftban/cli-errors.log` | 0640 | nftban:nftban-auditor | CLI errors |
+| `/var/log/nftban/watchdog/` | 0750 | nftban:nftban | Watchdog logs |
+| `/var/log/nftban/reports/` | 0750 | nftban:nftban | Report logs |
+| `/var/log/nftban/rbl/` | 0750 | nftban:nftban | RBL check cache |
+
+All log files use `nftban:nftban-auditor 0640` to ensure the auditor group has read access for compliance.
+
+Log rotation is configured in `/etc/logrotate.d/nftban` (auto-generated by health fix if missing).
 
 ### Cache and Runtime
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/var/cache/nftban/` | 755 | nftban:nftban | Cache files |
-| `/run/nftban/` | 755 | nftban:nftban | Runtime data (PIDs, sockets) |
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/var/cache/nftban/` | 0755 | nftban:nftban | Cache files |
+| `/var/cache/nftban/health/` | 0750 | nftban:nftban | Health check status cache |
+| `/run/nftban/` | 0755 | nftban:nftban | Runtime data (PID files, sockets, locks) |
 
-### Shared Data (Read-Only)
+`/run/nftban/` is managed by `tmpfiles.d` only. Do not use `RuntimeDirectory=` in unit files to avoid ownership conflicts.
 
-| Path | Permissions | Owner | Purpose |
-|------|-------------|-------|---------|
-| `/usr/share/nftban/` | 755 | root:root | Shared application data |
-| `/usr/share/nftban/templates/` | 755 | root:root | Templates |
-| `/usr/share/nftban/templates/mail/` | 755 | root:root | Email templates |
-| `/usr/share/nftban/templates/reports/` | 755 | root:root | Report templates |
+### Shared Data
+
+Read-only application data, installed by the package.
+
+| Path | Mode | Owner | Purpose |
+|------|------|-------|---------|
+| `/usr/share/nftban/` | 0755 | root:root | Shared application data |
+| `/usr/share/nftban/templates/` | 0755 | root:root | Templates root |
+| `/usr/share/nftban/templates/mail/` | 0755 | root:root | Mail templates |
+| `/usr/share/nftban/templates/reports/` | 0755 | root:root | Report templates |
+| `/usr/share/nftban/templates/zabbix/` | 0755 | root:root | Zabbix import templates |
+| `/usr/share/nftban/dashboards/grafana/` | 0755 | root:root | Grafana dashboard JSON files |
+| `/usr/share/nftban/specs/` | 0755 | root:root | Specification files |
+| `/usr/share/bash-completion/completions/nftban` | 0644 | root:root | Bash tab completion |
+| `/usr/share/man/man8/nftban.8` | 0644 | root:root | Man page |
 
 ---
 
-## 🔧 Central Configuration Paths
+## Systemd Integration
 
-All paths are defined in `/etc/nftban/nftban.conf`:
+### tmpfiles.d
+
+`/usr/lib/tmpfiles.d/nftban.conf` creates and enforces runtime directories. Generated from `fhs-spec.yaml`.
 
 ```bash
-# Canonical binary paths
+# Create directories (d) and enforce ownership on existing (z)
+systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
+```
+
+The `z` directive enforces ownership on **existing** directories, which is critical when `/run/nftban/` is created by `nftband.socket` before tmpfiles runs.
+
+### sysusers.d
+
+`/usr/lib/sysusers.d/nftban.conf` creates system users and groups. Generated from `fhs-spec.yaml`.
+
+```bash
+systemd-sysusers /usr/lib/sysusers.d/nftban.conf
+```
+
+### Service Units
+
+All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian).
+
+| Unit | Purpose |
+|------|---------|
+| `nftband.service` | Main daemon (single nftables writer) |
+| `nftban-core.service` | Core service |
+| `nftban-core-feeds.service` | Threat feed updater |
+| `nftban-core-geoip.service` | GeoIP database updater |
+| `nftban-health.service` | Periodic health check with auto-heal |
+| `nftban-health-fix.service` | On-demand privileged health fix (root, manual) |
+| `nftban-maintenance.service` | Maintenance tasks |
+| `nftban-watchdog.service` | Runtime monitoring |
+| `nftban-queue.service` | Queue processor |
+| `nftban-unified-exporter.service` | Unified metrics exporter |
+| `nftban-snapshot.service` | Stats snapshot |
+| `nftban-rollback.service` | Rollback service |
+| `nftban-login-monitor.service` | Login monitoring daemon |
+| `nftban-suricata.service` | Suricata integration wrapper |
+| `nftban-suricata-update.service` | Suricata rule updater |
+| `nftban-firewall-init.service` | Firewall initialization |
+| `nftban-ui.service` | Web UI server |
+
+### Timer Units
+
+| Timer | Purpose |
+|-------|---------|
+| `nftban-health.timer` | Daily health check (03:00, 15min after boot) |
+| `nftban-maintenance.timer` | Periodic maintenance |
+| `nftban-watchdog.timer` | Periodic runtime monitoring |
+| `nftban-queue.timer` | Queue processing |
+| `nftban-unified-exporter.timer` | Metrics export |
+| `nftban-snapshot.timer` | Hourly stats snapshot |
+| `nftban-rollback.timer` | Daily rollback cleanup |
+| `nftban-core-feeds.timer` | Daily threat feed update |
+| `nftban-core-geoip.timer` | Monthly GeoIP update |
+| `nftban-suricata-update.timer` | Daily Suricata rule update |
+
+---
+
+## Permission Model
+
+### Ownership Rationale
+
+| Path | Owner | Reason |
+|------|-------|--------|
+| `/etc/nftban/` | root:nftban (0750) | Config readable by daemon via group, not writable |
+| `/var/lib/nftban/` | root:nftban (0750) | Security boundary: root-owned top-level prevents privilege escalation |
+| `/var/lib/nftban/*/` | nftban:nftban (0750) | Subdirectories are daemon-writable |
+| `/var/lib/nftban/reports/auditors/` | root:nftban-auditor (0770) | Auditor group has access for compliance |
+| `/var/log/nftban/` | nftban:nftban (0750) | Daemon-written logs |
+| `/var/log/nftban/*.log` | nftban:nftban-auditor (0640) | Auditor group can read logs |
+| `/usr/lib/nftban/` | root:root (0755) | Read-only libraries, executable by all |
+
+### Security Hardening
+
+**Immutable files** (`chattr +i`):
+- `/etc/nftban/nftban.conf` — prevent config tampering
+- `/usr/lib/nftban/lib/nft_schema.sh` — prevent nftables command injection
+
+The immutable attribute is set by the package `%post` script and removed by `%preun` before upgrades.
+
+**Linux capabilities** (`setcap`):
+- `/usr/lib/nftban/bin/nftban-core` — `CAP_NET_ADMIN` for non-root nftables operations
+
+Capabilities are set by the package install script and verified by the health check.
+
+### Permission Enforcement
+
+Permissions are enforced through three layers:
+
+1. **tmpfiles.d** (runtime) — Creates directories and enforces ownership on boot and timer trigger.
+2. **Package scripts** (installation) — RPM `%post` / DEB `postinst` set initial ownership and permissions.
+3. **Health auto-heal** (ongoing) — `nftban-health.service` periodically checks and fixes permissions. Runs as `nftban` user with `CAP_NET_ADMIN`; root-only operations (chown) are skipped gracefully.
+
+For manual enforcement as root:
+
+```bash
+sudo nftban health fix all
+```
+
+---
+
+## Polkit Authorization
+
+Polkit rules control which systemd units the `nftban` group can manage without root. Rules are installed to `/etc/polkit-1/rules.d/`.
+
+| Rule File | Group | Access Level |
+|-----------|-------|-------------|
+| `10-nftban-systemd.rules` | `nftban` | Start/stop/restart/reload whitelisted units |
+| `20-nftban-auditor.rules` | `nftban-auditor` | Read-only status queries |
+| `30-nftban-panel.rules` | `nftban-panel` | Limited reload access |
+
+The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting** only. No wildcards or prefix matching. See [Polkit](./Polkit) for the full allowlist.
+
+---
+
+## Configuration Variables
+
+`/etc/nftban/nftban.conf` defines canonical path variables. Scripts must source this file and reference variables rather than hardcoding paths.
+
+```bash
 NFTBAN_BIN="/usr/bin/nftban"
 NFTBAN_CORE_BIN="/usr/lib/nftban/bin/nftban-core"
-NFTBAN_UI_BIN="/usr/sbin/nftban-ui"
-NFTBAN_AUTH_BIN="/usr/libexec/nftban-ui-auth"
-
-# Directory paths
 NFTBAN_LIB_DIR="/usr/lib/nftban"
 NFTBAN_CONFIG_DIR="/etc/nftban"
 NFTBAN_DATA_DIR="/var/lib/nftban"
 NFTBAN_LOG_DIR="/var/log/nftban"
 NFTBAN_CACHE_DIR="/var/cache/nftban"
 NFTBAN_RUN_DIR="/run/nftban"
-
-# Distro config directory
 NFTBAN_DISTRO_CONF_DIR="/etc/nftban/distros"
 ```
 
-**Important:** Scripts should source the central config and use these variables instead of hardcoding paths.
-
 ---
 
-## 🛡️ Permission Model
-
-### Why These Permissions?
-
-| Directory | Permissions | Reason |
-|-----------|-------------|--------|
-| `/etc/nftban/` | 750 root:nftban | Config readable by daemon (via group), writable only by root |
-| `/var/lib/nftban/` | 750 nftban:nftban | Application state, daemon writes, group reads |
-| `/var/log/nftban/` | 750 nftban:nftban | Logs written by daemon, readable by group |
-| `/usr/lib/nftban/` | 755 root:root | Read-only libraries, executable by all |
-
-### Security Groups
-
-| Group | Purpose |
-|-------|---------|
-| `nftban` | System daemon group - file ownership **ONLY** (no human users) |
-| `nftban-cli` | CLI and Web GUI operators - manage via CLI and GUI |
-| `nftban-auditors` | Read-only auditors - read logs and reports |
-
-👉 **[Groups and Permissions Guide](Groups-and-Permissions)**
-
----
-
-## ✅ FHS Compliance Check
-
-Use the built-in FHS check command:
+## Validation Commands
 
 ```bash
-# Check FHS compliance
-nftban fhs
-
-# Check with details
+# Check FHS compliance status
 nftban fhs status
 
-# Auto-fix permissions (requires root)
-sudo nftban permissions enforce
-```
+# Fix permissions (requires root)
+sudo nftban health fix permissions
 
-### Example Output
+# Fix all detected issues (requires root)
+sudo nftban health fix all
 
-```
-NFTBan FHS Compliance Check
-===========================
-
-Directory Structure:
-  ✅ /usr/lib/nftban         755 root:root
-  ✅ /etc/nftban             750 root:nftban
-  ✅ /var/lib/nftban         750 nftban:nftban
-  ✅ /var/log/nftban         750 nftban:nftban
-  ✅ /var/cache/nftban       755 nftban:nftban
-  ✅ /run/nftban             755 nftban:nftban
-
-Configuration Files:
-  ✅ /etc/nftban/nftban.conf 640 root:nftban
-  ✅ /etc/nftban/conf.d/     750 root:nftban
-
-Summary: All 15 paths compliant
+# Run health check with auto-heal (as nftban user or root)
+nftban health check --auto-heal
 ```
 
 ---
 
-## 🔄 Distro-Specific Configuration
+## Common Errors
 
-NFTBan supports multiple Linux distributions with distro-specific configs:
+**`Permission denied` when running CLI commands**
 
-**Location:** `/etc/nftban/distros/`
-
-```
-/etc/nftban/distros/
-├── almalinux.conf
-├── centos.conf
-├── debian.conf
-├── fedora.conf
-├── rhel.conf
-├── rocky.conf
-└── ubuntu.conf
-```
-
-### Example Distro Config
+Cause: User is not in the `nftban` group.
 
 ```bash
-# /etc/nftban/distros/fedora.conf
-
-# Package names
-PKG_NFTABLES="nftables"
-PKG_SURICATA="suricata"
-PKG_CURL="curl"
-
-# Service names
-SVC_NFTABLES="nftables"
-SVC_SURICATA="suricata"
-
-# Paths (distro-specific)
-SURICATA_CONFIG="/etc/suricata/suricata.yaml"
-SURICATA_RULES="/var/lib/suricata/rules"
+sudo usermod -aG nftban $USER
+# Log out and back in for group membership to take effect
 ```
 
-The installer auto-detects the distribution and loads the appropriate config.
+**`/run/nftban/` owned by `root:root` after reboot**
 
----
-
-## 📋 Module Configuration Files
-
-Module configs are stored in `/etc/nftban/conf.d/`:
-
-| File | Purpose |
-|------|---------|
-| `login_monitor.conf` | Login monitoring settings |
-| `feeds.conf` | Threat feed configuration |
-| `geoban.conf` | Geographic blocking settings |
-| `portscan.conf` | Port scan detection |
-| `ddos.conf` | DDoS protection settings |
-| `cloudflare.conf` | Cloudflare IP management |
-| `suricata.conf` | Suricata IDS integration (optional) |
-
----
-
-## 🔐 Auto-Heal Feature
-
-NFTBan can automatically fix permission issues:
+Cause: `nftband.socket` created the directory before `tmpfiles.d` ran.
 
 ```bash
-# Check permissions
-nftban permissions check
-
-# Fix permissions (auto-heal)
-sudo nftban permissions enforce
-
-# Or use health command
-sudo nftban health --auto-heal
+sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
 ```
 
-### What Auto-Heal Fixes
+The `z` directive in `tmpfiles.d/nftban.conf` handles this automatically.
 
-- ✅ Directory ownership (user:group)
-- ✅ Directory permissions (chmod)
-- ✅ File permissions within directories
-- ✅ Missing directories (creates them)
-- ✅ SELinux contexts (if applicable)
+**`run as root` during health fix**
 
----
-
-## 📚 Related Documentation
-
-- **[Central Configuration Reference](Configuration-Reference)** - All config options
-- **[Groups and Permissions](Groups-and-Permissions)** - Security model
-- **[Security Architecture](Security-Architecture)** - System design
-- **[CLI Commands Reference](CLI-Commands-Reference)** - All CLI commands
-
----
-
-## 🔍 Technical Notes
-
-### Why FHS Matters
-
-1. **Predictability** - Admins know where to find files
-2. **Package Management** - Clean integration with RPM/DEB
-3. **Security** - Proper ownership prevents privilege escalation
-4. **Multi-user** - Group-based access control
-5. **Compliance** - Meets enterprise standards
-
-### FHS Spec Implementation
-
-The FHS specification is defined in:
-- `/usr/lib/nftban/core/nftban_fhs_spec.sh`
-
-This file contains:
-- All canonical paths
-- Required permissions
-- Owner/group specifications
-- Validation functions
+Cause: Operations like `chown` require root privileges.
 
 ```bash
-# Load FHS spec programmatically
-source /usr/lib/nftban/core/nftban_fhs_spec.sh
-
-# Get all defined paths
-nftban_fhs_get_all_paths
-
-# Get spec for a specific path
-nftban_fhs_get_spec "/var/lib/nftban"
-# Output: 750|nftban|nftban|Application state data
+sudo nftban health fix all
 ```
+
+Auto-heal (`nftban-health.service`) handles non-root operations automatically. Root-only operations are skipped with a warning.
 
 ---
 
-**Summary:**
+## References
 
-NFTBan follows FHS for consistent file placement:
-- **Binaries:** `/usr/bin/`, `/usr/sbin/`, `/usr/lib/nftban/bin/`
-- **Config:** `/etc/nftban/` (root:nftban 750)
-- **Data:** `/var/lib/nftban/` (nftban:nftban 750)
-- **Logs:** `/var/log/nftban/` (nftban:nftban 750)
-- **Cache:** `/var/cache/nftban/`
-- **Runtime:** `/run/nftban/`
-
-All paths are centrally defined in `/etc/nftban/nftban.conf`.
+- [build/fhs-spec.yaml](https://github.com/itcmsgr/nftban/blob/main/build/fhs-spec.yaml) — Canonical FHS specification (single source of truth)
+- [cli/lib/nftban/core/nftban_fhs_spec.sh](https://github.com/itcmsgr/nftban/blob/main/cli/lib/nftban/core/nftban_fhs_spec.sh) — Runtime FHS implementation
+- [install/systemd/tmpfiles.d/nftban.conf](https://github.com/itcmsgr/nftban/blob/main/install/systemd/tmpfiles.d/nftban.conf) — Directory creation (generated)
+- [install/systemd/sysusers.d/nftban.conf](https://github.com/itcmsgr/nftban/blob/main/install/systemd/sysusers.d/nftban.conf) — User/group creation (generated)
+- [Linux FHS 3.0 Specification](https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html)
+- [Configuration](./Configuration)
+- [Groups and Permissions](./Groups-and-Permissions)
+- [Polkit](./Polkit)
+- [Health Checks](./Health-Checks)
