@@ -23,15 +23,15 @@ flowchart TD
     end
 
     subgraph "Core Services"
-        INIT[nftban-firewall-init.service<br/>Type: oneshot]
-        DAEMON[nftband.service<br/>Type: notify]
-        UI[nftban-ui.service<br/>Type: notify]
-        AUTH[nftban-ui-auth.service<br/>Type: simple]
+        INIT["nftban-firewall-init.service"]
+        DAEMON["nftband.service"]
+        UI["nftban-ui.service"]
+        AUTH["nftban-ui-auth.service"]
     end
 
     subgraph "Detection Services"
-        SURI[nftban-suricata.service<br/>Type: simple]
-        LOGIN[nftban-login-monitor.service<br/>Type: simple]
+        SURI["nftban-suricata.service"]
+        LOGIN["nftban-login-monitor.service"]
     end
 
     subgraph "Timer Units"

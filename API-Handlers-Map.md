@@ -32,7 +32,7 @@ NFTBan exposes two API surfaces:
 ```mermaid
 flowchart TD
     subgraph "Entry Point"
-        REQ[HTTPS Request<br/>:3940]
+        REQ["HTTPS Request on port 3940"]
     end
 
     subgraph "Middleware Stack"
@@ -49,14 +49,14 @@ flowchart TD
         AUTH3[Session Validation]
     end
 
-    subgraph "API Router (/api/v1)"
-        API_AUTH[/login, /logout]
-        API_BANS[/ban, /unban, /bans]
-        API_STATUS[/status, /health]
-        API_CONFIG[/config/*]
-        API_LOGS[/logs/*]
-        API_FEEDS[/feeds/*]
-        API_STATS[/stats/*]
+    subgraph "API Router"
+        API_AUTH["Auth Endpoints"]
+        API_BANS["Ban Endpoints"]
+        API_STATUS["Status Endpoints"]
+        API_CONFIG["Config Endpoints"]
+        API_LOGS["Log Endpoints"]
+        API_FEEDS["Feed Endpoints"]
+        API_STATS["Stats Endpoints"]
     end
 
     subgraph "UI Router (/ui)"
@@ -179,7 +179,7 @@ sequenceDiagram
     Note over R: Wrap with panic recovery
 
     R->>S: Forward
-    Note over S: Add security headers:<br/>X-Content-Type-Options<br/>X-Frame-Options<br/>CSP
+    Note over S: Add security headers
 
     S->>A: Forward
     Note over A: Validate JWT/Session
@@ -215,7 +215,7 @@ sequenceDiagram
     participant AUTH as nftban-ui-auth
     participant PAM as PAM
 
-    U->>UI: POST /api/v1/login<br/>{username, password}
+    U->>UI: POST login with credentials
     UI->>AUTH: Unix socket auth request
     AUTH->>PAM: pam_authenticate()
 
@@ -223,7 +223,7 @@ sequenceDiagram
         PAM-->>AUTH: Authenticated
         AUTH-->>UI: Success + groups
         UI->>UI: Generate JWT
-        UI-->>U: 200 OK<br/>{token, expires}
+        UI-->>U: 200 OK with token
     else PAM Failure
         PAM-->>AUTH: Failed
         AUTH-->>UI: Error

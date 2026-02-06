@@ -33,33 +33,33 @@ The following diagram shows the high-level system architecture and component rel
 ```mermaid
 graph TB
     subgraph "User Interfaces"
-        CLI[nftban CLI<br/>/usr/sbin/nftban]
-        WEB[Web Browser]
+        CLI["nftban CLI"]
+        WEB["Web Browser"]
     end
 
     subgraph "Go Services"
-        UI[nftban-ui<br/>:3940/tcp]
-        AUTH[nftban-ui-auth<br/>PAM Helper]
-        DAEMON[nftband<br/>Daemon]
+        UI["nftban-ui :3940"]
+        AUTH["nftban-ui-auth"]
+        DAEMON["nftband Daemon"]
     end
 
     subgraph "Shell Libraries"
-        CORE[nftban Core<br/>/usr/lib/nftban/core/]
-        LIB[nftban Lib<br/>/usr/lib/nftban/lib/]
-        CMDS[CLI Commands<br/>/usr/lib/nftban/cli/]
+        CORE["nftban Core"]
+        LIB["nftban Lib"]
+        CMDS["CLI Commands"]
     end
 
     subgraph "System Layer"
-        NFT[nftables<br/>Kernel Firewall]
-        SURI[Suricata IDS<br/>EVE JSON Logs]
-        JOURNAL[systemd-journal]
+        NFT["nftables"]
+        SURI["Suricata IDS"]
+        JOURNAL["systemd-journal"]
     end
 
     subgraph "Data Storage"
-        CONF[/etc/nftban/<br/>Configuration]
-        STATE[/var/lib/nftban/<br/>State & Reports]
-        LOG[/var/log/nftban/<br/>Logs]
-        CACHE[/var/cache/nftban/<br/>Cache Files]
+        CONF["Configuration"]
+        STATE["State Data"]
+        LOG["Logs"]
+        CACHE["Cache"]
     end
 
     WEB --> UI
@@ -93,6 +93,18 @@ graph TB
     class NFT,SURI,JOURNAL system
     class CONF,STATE,LOG,CACHE storage
 ```
+
+**Path Reference:**
+| Component | Path |
+|-----------|------|
+| CLI | `/usr/sbin/nftban` |
+| Core | `/usr/lib/nftban/core/` |
+| Lib | `/usr/lib/nftban/lib/` |
+| Commands | `/usr/lib/nftban/cli/` |
+| Configuration | `/etc/nftban/` |
+| State | `/var/lib/nftban/` |
+| Logs | `/var/log/nftban/` |
+| Cache | `/var/cache/nftban/` |
 
 **Diagram Legend:**
 - Blue nodes: Go binaries
@@ -256,9 +268,9 @@ Configuration is loaded in a specific order to allow layered overrides.
 ```mermaid
 flowchart TD
     subgraph "Load Order"
-        A["/etc/nftban/main.conf<br/>(defaults)"] --> B["/etc/nftban/main.conf.local<br/>(user overrides)"]
-        B --> C["Environment Variables<br/>(NFTBAN_*)"]
-        C --> D["Command Line Flags<br/>(--config, --port)"]
+        A["Main Config"] --> B["Local Overrides"]
+        B --> C["Environment Variables"]
+        C --> D["Command Line Flags"]
     end
 
     subgraph "Resulting Config"

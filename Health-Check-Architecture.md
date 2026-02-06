@@ -259,21 +259,21 @@ WantedBy=timers.target
 ```mermaid
 flowchart LR
     subgraph "nftban user"
-        A[Health Check<br/>CAP_NET_ADMIN]
-        B[Read /proc]
-        C[Restart allowed services]
-        D[Write to /var/lib/nftban]
+        A["Health Check with CAP_NET_ADMIN"]
+        B["Read Process Info"]
+        C["Restart Allowed Services"]
+        D["Write State Data"]
     end
 
     subgraph "root only"
-        E[System config changes]
-        F[Arbitrary service restarts]
-        G[Permission fixes]
-        H[Package operations]
+        E["System Config Changes"]
+        F["Arbitrary Service Restarts"]
+        G["Permission Fixes"]
+        H["Package Operations"]
     end
 
     A -.->|via Polkit| C
-    A -->|nft list/add| NFT[nftables]
+    A -->|nft list/add| NFT["nftables"]
     E -.->|health-fix service| G
 ```
 
