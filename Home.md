@@ -4,6 +4,34 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 
 ---
 
+## Project Information
+
+| Property | Value |
+|----------|-------|
+| **Version** | 1.9.4 |
+| **License** | MPL-2.0 |
+| **Repository** | `/home/gituser/github/nftban` |
+| **Config Path** | `/etc/nftban/` |
+| **Library Path** | `/usr/lib/nftban/` |
+
+---
+
+## Audit Status
+
+**Last Audit:** 2026-02-06
+**Overall Risk:** MEDIUM
+
+| Severity | Count | Status |
+|----------|-------|--------|
+| Critical | 1 | Open |
+| High | 5 | Open |
+| Medium | 19 | Open |
+| Low | 28 | Tracked |
+
+See [Security Audit Summary](Security-Audit-Summary) for details.
+
+---
+
 ## Documentation Index
 
 ### Getting Started
@@ -29,6 +57,7 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 ### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
+- **[Security Audit Summary](Security-Audit-Summary)** - February 2026 security audit findings
 
 ### Feature Guides
 - **[Suricata IDS Integration](Suricata-IDS-Integration)** - Deep packet inspection setup and rules
@@ -41,6 +70,8 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 ### Development
 - **[Coding Standards](Coding-Standards)** - Bash coding standards and best practices
 - **[Project Statistics](Project-Statistics)** - Codebase metrics and project size
+- **[Code Quality Report](Code-Quality-Report)** - Duplicate code, dead code, and complexity analysis
+- **[Implementation Roadmap](Implementation-Roadmap)** - Phased remediation plan
 
 ---
 
@@ -141,6 +172,18 @@ See [FHS Compliance](FHS-Compliance) for details.
 3. Run smoke test: `nftban smoke quick`
 4. Check debug trace: `nftban debug trace orphans`
 5. View logs: `nftban debug logs main 100`
+
+---
+
+## Documentation Standards
+
+This wiki follows the NFTBan documentation style guide:
+
+- Professional, concise tone
+- FHS-compliant paths (e.g., `/etc/nftban/`, not `~/.nftban/`)
+- Exact systemd unit names (e.g., `nftban-ui.service`)
+- Mermaid diagrams with evidence-based relationships
+- Code blocks with appropriate language tags
 
 ---
 
