@@ -28,7 +28,6 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 | Medium | 19 | Open |
 | Low | 28 | Tracked |
 
-See [Security Audit Summary](Security-Audit-Summary) for details.
 
 ---
 
@@ -57,7 +56,6 @@ See [Security Audit Summary](Security-Audit-Summary) for details.
 ### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
-- **[Security Audit Summary](Security-Audit-Summary)** - February 2026 security audit findings
 
 ### Feature Guides
 - **[Suricata IDS Integration](Suricata-IDS-Integration)** - Deep packet inspection setup and rules
@@ -70,8 +68,6 @@ See [Security Audit Summary](Security-Audit-Summary) for details.
 ### Development
 - **[Coding Standards](Coding-Standards)** - Bash coding standards and best practices
 - **[Project Statistics](Project-Statistics)** - Codebase metrics and project size
-- **[Code Quality Report](Code-Quality-Report)** - Duplicate code, dead code, and complexity analysis
-- **[Implementation Roadmap](Implementation-Roadmap)** - Phased remediation plan
 
 ---
 
