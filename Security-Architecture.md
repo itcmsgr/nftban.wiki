@@ -90,11 +90,7 @@ systemctl daemon-reload
 - `nftban-ui.service`, `nftban-ui-auth.service/.socket`
 - `suricata.service`, `suricata-update.service/.timer`
 
-### `nftban-cli` Group (Admin/Operators)
-
-Human operators who manage the firewall via CLI or Web GUI.
-
-**CLI commands (no special permissions):**
+**CLI commands:**
 
 ```bash
 nftban status
@@ -103,17 +99,11 @@ nftban stats
 nftban list
 nftban search 1.2.3.4
 nftban feeds list
-```
-
-**Commands requiring root:**
-
-```bash
-sudo nftban ban 1.2.3.4
-sudo nftban unban 1.2.3.4
-sudo nftban feeds enable
-sudo nftban geoban block CN
-sudo nftban whitelist add 10.0.0.1
-sudo nftban firewall reload
+nftban ban 1.2.3.4
+nftban unban 1.2.3.4
+nftban feeds enable
+nftban geoban block CN
+nftban whitelist add 10.0.0.1
 ```
 
 **Web GUI access:**
