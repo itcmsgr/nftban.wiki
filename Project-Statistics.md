@@ -228,7 +228,8 @@ Codebase metrics and project size evaluation.
 | v1.0.30 | 2026-01-13 | 173,788 | +28% |
 | v1.3.0 | 2026-01-22 | 220,785 | +27% |
 | v1.8.0 | 2026-01-28 | 231,318 | +5% |
-| **v1.9.3** | **2026-02-04** | **~249,500** | **+8%** |
+| v1.9.3 | 2026-02-04 | ~249,500 | +8% |
+| **v1.10.0** | **2026-02-08** | **~250,000** | **+0.2%** |
 
 ---
 
@@ -238,17 +239,17 @@ Codebase metrics and project size evaluation.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.9.3                           │
+│                     NFTBAN v1.10.0                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  BASH LAYER (~118,000 lines - 61.0%)                       │
+│  BASH LAYER (~113,000 lines - 58.3%)                       │
 │  ├─ CLI Interface (62 commands)                            │
 │  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
 │  ├─ Unified Exporter (Prometheus, Zabbix, Connectors)     │
 │  ├─ Health & Auto-Heal (FHS, tmpfiles.d)                  │
 │  └─ System Integration                                     │
 │                                                             │
-│  GO LAYER (~75,500 lines - 39.0%)                          │
+│  GO LAYER (~81,000 lines - 41.7%)                          │
 │  ├─ nftband (Main daemon - NETLINK backend, IPC, modules) │
 │  │   └─ pkg/nftbackend (Single point of truth)            │
 │  │   └─ pkg/sync/NFTManager (google/nftables netlink)     │
