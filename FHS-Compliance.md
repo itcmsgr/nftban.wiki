@@ -53,7 +53,8 @@ Defined in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
 
 | Type | Name | Purpose |
 |------|------|---------|
-| Group | `nftban` | Service group (operators, full CLI + service management) |
+| Group | `nftban` | Service group (daemon operations, Polkit service management) |
+| Group | `nftban-cli` | Admin/Operator group (CLI access, Web GUI login) |
 | Group | `nftban-auditor` | Auditor group (read-only report and log access) |
 | User | `nftban` | Service account (home: `/var/lib/nftban`, shell: `/usr/sbin/nologin`) |
 

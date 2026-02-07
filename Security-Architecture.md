@@ -50,13 +50,15 @@ NFTBan v1.0 uses a **3-group security model**:
 
 | Group | Purpose | Service Management |
 |-------|---------|-------------------|
-| `nftban` | Operators (CLI and GUI) | Full (via Polkit — no sudo) |
-| `nftban-auditor` | Read-only auditors | None |
-| `nftban-panel` | Panel integration (DirectAdmin, cPanel) | Reload only |
+| `nftban` | Service group (daemon operations) | Full (via Polkit — no sudo) |
+| `nftban-cli` | Admin/Operators (CLI and Web GUI) | Full (via Polkit — no sudo) |
+| `nftban-auditor` | Read-only auditors | Status queries only (via Polkit) |
 
-### `nftban` Group (Operators)
+> **Note:** The `nftban-panel` group for hosting panel integration has been **retired**. For DirectAdmin, cPanel, or Plesk integration, see [Web Panel Compatibility](Web-Panel-Compatibility).
 
-Human operators who manage the firewall via CLI or Web GUI.
+### `nftban` Group (Service)
+
+System group for daemon operations and Polkit-based service management.
 
 **Service management (no sudo via Polkit):**
 
@@ -79,6 +81,10 @@ systemctl daemon-reload
 - `nftban-snapshot.service/.timer`, `nftban-rollback.service/.timer`
 - `nftban-ui.service`, `nftban-ui-auth.service/.socket`
 - `suricata.service`, `suricata-update.service/.timer`
+
+### `nftban-cli` Group (Admin/Operators)
+
+Human operators who manage the firewall via CLI or Web GUI.
 
 **CLI commands (no special permissions):**
 
@@ -119,17 +125,33 @@ Security auditors and compliance officers with read-only access.
 /var/lib/nftban/reports/auditors # write allowed (audit reports)
 ```
 
-**Allowed actions:**
+**Allowed systemd actions (via Polkit):**
 
 ```bash
-systemctl status nftban-core.service
-systemctl is-active nftban-*.service
-nftban status
-nftban list
-nftban search IP
+systemctl status nftban-core.service    # service status
+systemctl show nftban-core.service      # service properties
+systemctl is-active nftban-*.service    # check if running
+systemctl is-enabled nftban-*.service   # check if enabled
+systemctl is-failed nftban-*.service    # check if failed
+systemctl list-units 'nftban-*'         # list units
+systemctl list-unit-files 'nftban-*'    # list unit files
 ```
 
-**Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules, access Web GUI.
+**Allowed CLI commands:**
+
+```bash
+nftban status
+nftban health
+nftban list
+nftban search IP
+nftban stats
+nftban report
+nftban config --view
+```
+
+**Web GUI access:** Yes (read-only view, cannot modify)
+
+**Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules.
 
 ### `nftban-panel` Group (Panel Integration)
 
@@ -154,40 +176,38 @@ systemctl reload nftban-core-feeds.service # reload ONLY
 
 ### Permission Matrix
 
-| Action | nftban | nftban-auditor | nftban-panel |
-|--------|--------|----------------|--------------|
-| Start/stop/restart services | Yes (Polkit) | No | No |
-| Reload services | Yes (Polkit) | No | Yes (limited) |
-| Enable/disable services | Yes (Polkit) | No | No |
-| Query service status | Yes | Yes | Yes |
-| Ban/unban IPs | Yes (sudo) | No | No |
-| Modify whitelist | Yes (sudo) | No | No |
-| Read configs | Yes | Yes | No |
-| Read logs | Yes | Yes | No |
-| Write configs | Yes (sudo) | No | No |
-| Write audit reports | No | Yes | No |
-| Access Web GUI | Yes (PAM) | No | No |
-| Use nftban CLI | Yes | Yes (read-only) | No |
-| Use panelctl wrapper | No | No | Yes |
+| Action | nftban | nftban-cli | nftban-auditor |
+|--------|--------|------------|----------------|
+| Start/stop/restart services | Yes (Polkit) | Yes (Polkit) | No |
+| Reload services | Yes (Polkit) | Yes (Polkit) | No |
+| Enable/disable services | Yes (Polkit) | Yes (Polkit) | No |
+| Query service status | Yes | Yes | Yes (Polkit) |
+| Ban/unban IPs | Yes (sudo) | Yes (sudo) | No |
+| Modify whitelist | Yes (sudo) | Yes (sudo) | No |
+| Read configs | Yes | Yes | Yes |
+| Read logs | Yes | Yes | Yes |
+| Write configs | Yes (sudo) | Yes (sudo) | No |
+| Write audit reports | No | No | Yes |
+| Access Web GUI | No | Yes (PAM) | Yes (read-only) |
+| Use nftban CLI | Yes | Yes | Yes (read-only) |
 
 ### Adding Users
 
 ```bash
-# Operators (CLI, Web, services)
+# Operators (CLI, Web GUI, full access)
+sudo usermod -aG nftban-cli username
+
+# Service management (Polkit-based systemctl access)
 sudo usermod -aG nftban username
 
 # Auditors (read-only)
 sudo usermod -aG nftban-auditor username
 
-# Panel integration (reload-only)
-sudo useradd -r -s /sbin/nologin nftban-da
-sudo usermod -aG nftban-panel nftban-da
-
 # Verify
 id username
 
 # User must re-login for groups to take effect, or:
-newgrp nftban
+newgrp nftban-cli
 ```
 
 ### Setup Examples
@@ -195,15 +215,16 @@ newgrp nftban
 **Full administrator:**
 
 ```bash
+sudo usermod -aG nftban-cli alice
 sudo usermod -aG nftban alice
-# Alice: all CLI, manage services (no sudo), GUI, ban/unban (sudo)
+# Alice: all CLI, Web GUI, manage services (no sudo), ban/unban (sudo)
 ```
 
 **Read-only auditor:**
 
 ```bash
 sudo usermod -aG nftban-auditor auditor
-# auditor: read logs, view status, generate compliance reports
+# auditor: read logs, view status, generate compliance reports, access Web GUI (read-only)
 ```
 
 **DirectAdmin panel integration:**
@@ -261,7 +282,13 @@ polkit.addRule(function(action, subject) {
 
 **File:** `/etc/polkit-1/rules.d/20-nftban-auditor.rules`
 
-Read-only service queries for `nftban-auditor` group members.
+Read-only systemd queries for `nftban-auditor` group members.
+
+**Allowed verbs:** `status`, `show`, `is-active`, `is-enabled`, `is-failed`, `list-units`, `list-unit-files`
+
+**Denied verbs:** `start`, `stop`, `restart`, `reload`, `enable`, `disable`, `try-restart`, `reload-or-restart`, `kill`, `reset-failed`
+
+**Denied actions:** `daemon-reload`, `pkexec` (no command execution)
 
 ### Panel Rules
 
