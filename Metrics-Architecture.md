@@ -77,7 +77,7 @@ Always active. No configuration required.
   "daemon": {
     "uptime": 86400,
     "status": "running",
-    "version": "1.9.4"
+    "version": "1.10.0"
   },
   "bans": {
     "active": 142,

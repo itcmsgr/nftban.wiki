@@ -332,4 +332,4 @@ Suggested rate limits for security:
 
 ---
 
-*Documentation based on NFTBan v1.9.3 API implementation. See source code for complete handler details.*
+*Documentation based on NFTBan v1.10.0 API implementation. See source code for complete handler details.*

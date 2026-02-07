@@ -377,4 +377,4 @@ sudo systemctl edit nftban-ui.service
 
 ---
 
-*Documentation for NFTBan v1.9.3 systemd integration. See source files in `/home/gituser/github/nftban/install/systemd/` for complete unit definitions.*
+*Documentation for NFTBan v1.10.0 systemd integration. See source files in `/home/gituser/github/nftban/install/systemd/` for complete unit definitions.*

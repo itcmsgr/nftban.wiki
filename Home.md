@@ -8,7 +8,7 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.9.4 |
+| **Version** | 1.10.0 |
 | **License** | MPL-2.0 |
 | **Repository** | `/home/gituser/github/nftban` |
 | **Config Path** | `/etc/nftban/` |

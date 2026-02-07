@@ -11,7 +11,7 @@ Codebase metrics and project size evaluation.
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
 | Large | 50,000 - 250,000 | |
-| **Very Large** | > 250,000 | **~193,500** |
+| **Very Large** | > 250,000 | **~194,000** |
 
 ---
 
@@ -19,9 +19,9 @@ Codebase metrics and project size evaluation.
 
 | Category | Lines |
 |----------|------:|
-| **Pure Code (Go)** | ~75,500 |
-| **Pure Code (Bash)** | ~118,000 |
-| **TOTAL PURE CODE** | **~193,500** |
+| **Pure Code (Go)** | ~81,000 |
+| **Pure Code (Bash)** | ~113,000 |
+| **TOTAL PURE CODE** | **~194,000** |
 | | |
 | Config Files | 10,500 |
 | Data (JSON/YAML) | 23,200 |
@@ -35,8 +35,8 @@ Codebase metrics and project size evaluation.
 
 | Type | Count |
 |------|------:|
-| Go files | 218 |
-| Bash scripts | 207 |
+| Go files | 228 |
+| Bash scripts | 204 |
 | Config files | 49 |
 | JSON/YAML | 42 |
 | HTML/CSS/JS | 55 |
@@ -49,9 +49,9 @@ Codebase metrics and project size evaluation.
 
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
-| **Bash/Shell** | 207 | ~118,000 | 61.0% | 570 lines |
-| **Go** | 218 | ~75,500 | 39.0% | 346 lines |
-| **TOTAL (Code)** | **425** | **~193,500** | **100%** | - |
+| **Bash/Shell** | 204 | ~113,000 | 58.3% | 553 lines |
+| **Go** | 228 | ~81,000 | 41.7% | 355 lines |
+| **TOTAL (Code)** | **432** | **~194,000** | **100%** | - |
 
 ---
 
