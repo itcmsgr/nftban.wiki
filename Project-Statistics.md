@@ -328,7 +328,8 @@ Codebase metrics and project size evaluation.
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-04** | **v1.9.3** | **~193,500** | **~249,500** | **Quick sync, perf optimizations, bugfixes** |
+| **2026-02-08** | **v1.10.0** | **~194,000** | **~250,000** | **Code consolidation, security hardening, FHS expansion** |
+| 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
 | 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
 | 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |
 | 2026-01-13 | v1.0.30 | 97,015 | 173,788 | Botscan, Scorer, RBL, Registries |
