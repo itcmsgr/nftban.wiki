@@ -48,13 +48,21 @@ See the [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/m
 
 NFTBan v1.0 uses a **3-group security model**:
 
-| Group | Purpose | Service Management |
-|-------|---------|-------------------|
-| `nftban` | Service group (daemon operations) | Full (via Polkit — no sudo) |
-| `nftban-cli` | Admin/Operators (CLI and Web GUI) | Full (via Polkit — no sudo) |
-| `nftban-auditor` | Read-only auditors | Status queries only (via Polkit) |
+| Group | Purpose | Permissions |
+|-------|---------|-------------|
+| `nftban` | **Admin/Operator** - humans, CLI, Web GUI | Full access (config, actions, service management via Polkit) |
+| `nftban-auditor` | **Read-only** - compliance, SOC, reports | View only (status, logs, reports - NO actions) |
+| `nftban-panel` | **Panel Operator** - cPanel, DirectAdmin, Plesk | Limited actions (ban/unban, status - NO config, NO restart) |
 
-> **Note:** The `nftban-panel` group for hosting panel integration has been **retired**. For DirectAdmin, cPanel, or Plesk integration, see [Web Panel Compatibility](Web-Panel-Compatibility).
+### Authorization Hierarchy
+
+```
+CanConfig() → nftban only (configuration changes)
+CanAct()    → nftban OR nftban-panel (runtime actions: ban/unban)
+CanRead()   → nftban OR nftban-auditor OR nftban-panel (view logs/status)
+```
+
+> **Deprecated:** The `nftban-cli` group is no longer used. Use `nftban` for admin access.
 
 ### `nftban` Group (Service)
 
@@ -176,38 +184,38 @@ systemctl reload nftban-core-feeds.service # reload ONLY
 
 ### Permission Matrix
 
-| Action | nftban | nftban-cli | nftban-auditor |
-|--------|--------|------------|----------------|
-| Start/stop/restart services | Yes (Polkit) | Yes (Polkit) | No |
-| Reload services | Yes (Polkit) | Yes (Polkit) | No |
-| Enable/disable services | Yes (Polkit) | Yes (Polkit) | No |
-| Query service status | Yes | Yes | Yes (Polkit) |
-| Ban/unban IPs | Yes (sudo) | Yes (sudo) | No |
-| Modify whitelist | Yes (sudo) | Yes (sudo) | No |
+| Action | nftban | nftban-auditor | nftban-panel |
+|--------|--------|----------------|--------------|
+| Start/stop/restart services | Yes (Polkit) | No | No |
+| Reload services | Yes (Polkit) | No | Yes (limited) |
+| Enable/disable services | Yes (Polkit) | No | No |
+| Query service status | Yes | Yes (Polkit) | Yes |
+| Ban/unban IPs | Yes | No | Yes |
+| Modify whitelist | Yes | No | Yes |
 | Read configs | Yes | Yes | Yes |
 | Read logs | Yes | Yes | Yes |
-| Write configs | Yes (sudo) | Yes (sudo) | No |
-| Write audit reports | No | No | Yes |
-| Access Web GUI | No | Yes (PAM) | Yes (read-only) |
-| Use nftban CLI | Yes | Yes | Yes (read-only) |
+| Write configs | Yes | No | No |
+| Write audit reports | No | Yes | No |
+| Access Web GUI | Yes (PAM) | Yes (read-only) | No |
+| Use nftban CLI | Yes | Yes (read-only) | Yes (limited) |
 
 ### Adding Users
 
 ```bash
-# Operators (CLI, Web GUI, full access)
-sudo usermod -aG nftban-cli username
-
-# Service management (Polkit-based systemctl access)
+# Admin/Operators (CLI, Web GUI, full access)
 sudo usermod -aG nftban username
 
 # Auditors (read-only)
 sudo usermod -aG nftban-auditor username
 
+# Panel integration (operator actions only)
+sudo usermod -aG nftban-panel panel_account
+
 # Verify
 id username
 
 # User must re-login for groups to take effect, or:
-newgrp nftban-cli
+newgrp nftban
 ```
 
 ### Setup Examples
@@ -215,9 +223,8 @@ newgrp nftban-cli
 **Full administrator:**
 
 ```bash
-sudo usermod -aG nftban-cli alice
 sudo usermod -aG nftban alice
-# Alice: all CLI, Web GUI, manage services (no sudo), ban/unban (sudo)
+# Alice: all CLI, Web GUI, manage services (Polkit), ban/unban, config changes
 ```
 
 **Read-only auditor:**
@@ -232,7 +239,15 @@ sudo usermod -aG nftban-auditor auditor
 ```bash
 sudo useradd -r -s /sbin/nologin nftban-da
 sudo usermod -aG nftban-panel nftban-da
-# nftban-da: reload services only, query status, use panelctl wrapper
+# nftban-da: ban/unban, status, reload - NO config changes, NO restart
+```
+
+**cPanel panel integration:**
+
+```bash
+sudo useradd -r -s /sbin/nologin nftban-cp
+sudo usermod -aG nftban-panel nftban-cp
+# nftban-cp: operator actions via nftban-panelctl wrapper
 ```
 
 ---
