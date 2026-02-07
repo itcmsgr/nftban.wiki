@@ -62,7 +62,7 @@ See [Metrics Architecture](Metrics-Architecture#unified-exporter) for collection
 
 | Timer | Schedule | Jitter | Purpose |
 |-------|----------|--------|---------|
-| core-geoip | Sun 02:00 | 60m | GeoIP database update |
+| core-geoip | Sun 02:30 | 30m | GeoIP database update |
 | suricata-update | Sun 03:00 | 60m | Suricata rules update |
 
 ---
