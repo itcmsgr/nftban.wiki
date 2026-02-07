@@ -32,6 +32,8 @@ RULES MANAGEMENT:
   rules-generate      Generate enabled rules list from config
   rules-stats         Show rule statistics (enabled/disabled/total)
   rules-init          Initialize rule management system
+  rules-verify        Verify rules are present and loadable
+  rules-ensure        Auto-download rules if missing
 
 SID STATISTICS:
   sid-stats           Show signature trigger statistics
@@ -55,6 +57,31 @@ RECOMMENDATIONS:
   recommend           Get rule recommendations based on detected services
   recommend-summary   Show recommendation summary
 ```
+
+---
+
+## Prerequisites
+
+Before using Suricata integration, ensure rules are downloaded:
+
+```bash
+# Download Suricata rules (required once after install)
+suricata-update update-sources
+suricata-update
+
+# Restart Suricata to load rules
+systemctl restart suricata
+
+# Verify rules are loaded
+nftban suricata status
+# Should show: Rules Loaded: 45,234 (or similar non-zero count)
+```
+
+**IMPORTANT:** Suricata can start and run with 0 rules loaded. This is a valid state for EVE logging, but provides NO IDS protection. Always verify `rules_loaded > 0` before relying on Suricata for threat detection.
+
+NFTBan will detect this condition and show:
+- `nftban status` → `Suricata IDS........ BROKEN (0 rules loaded!)`
+- `nftban health check` → `CRITICAL: Suricata running with 0 rules loaded`
 
 ---
 
@@ -504,6 +531,31 @@ suricata -T -c /etc/suricata/suricata.yaml
 # View recent alerts
 tail -f /var/log/nftban/suricata/eve-alerts.json | jq '.alert'
 ```
+
+### Rules Not Loading (0 rules)
+
+If `nftban suricata status` shows 0 rules loaded:
+
+```bash
+# Check if suricata-update was run
+ls -la /var/lib/suricata/rules/suricata.rules
+
+# If file missing or empty, download rules:
+suricata-update update-sources
+suricata-update
+systemctl restart suricata
+
+# Verify rules loaded
+nftban suricata rules verify
+
+# Or auto-fix (downloads if missing)
+sudo nftban suricata rules ensure
+```
+
+**Common causes:**
+- Package installed but `suricata-update` never ran
+- Rules path mismatch between suricata.yaml and actual location
+- Network issues preventing rule download
 
 ### Performance Tuning
 
