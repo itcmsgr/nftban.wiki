@@ -180,6 +180,79 @@ nftban suricata set-action SSH_BRUTE_FORCE drop
 
 ---
 
+## Alert Routing (v1.11.0+)
+
+NFTBan uses deterministic routing to assign each Suricata alert to exactly one module, preventing duplicate scoring and double-bans.
+
+### Routing Precedence
+
+```
+1. SID Override     → Explicit SID-to-module mapping
+2. Category Match   → Normalized category contains/prefix match
+3. Service/Port     → Destination port context (SSH=22 → login)
+4. Keywords         → Fallback pattern matching
+5. Priority         → ddos (100) > portscan (50) > login (25)
+```
+
+### Module Ownership
+
+| Module | Categories | Keywords |
+|--------|------------|----------|
+| `login` | attempted-admin, unsuccessful-user | brute, auth, password, login, credential |
+| `portscan` | attempted-recon, network-scan | portscan, nmap, masscan, recon |
+| `ddos` | attempted-dos, denial-of-service | flood, amplification, slowloris |
+
+### Category Normalization
+
+EVE categories are normalized before matching:
+
+```
+"Attempted Administrator Privilege Gain"
+    ↓ lowercase, trim, spaces→hyphens
+"attempted-administrator-privilege-gain"
+    ↓ contains "attempted-admin"
+    → Routes to: login
+```
+
+### Tiebreak Rules
+
+When an alert matches multiple modules:
+
+| Condition | Winner |
+|-----------|--------|
+| Port 22 + brute/auth/password/login | `login` (not portscan) |
+| Port 21 + brute | `login` |
+| "brute" + "scan" in signature | `login` |
+| DDoS category but rate gate not met | `other` |
+
+### Rate Gate (DDoS)
+
+DDoS classification requires volume threshold:
+- Minimum 10 events from same source IP in 10 seconds
+- Single slow-loris probe → classified as `other` (not ddos)
+
+### Deduplication
+
+Each alert is processed exactly once:
+- EventID = hash(timestamp + IPs + ports + SID + proto)
+- 100K event capacity with LRU eviction
+- 1 hour TTL before re-processing allowed
+
+### Configuration
+
+```
+/etc/nftban/suricata/routing.conf
+├── [sid_override]     # SID → module explicit mappings
+├── [category_map]     # Category → module mappings
+├── [service_ports]    # Port → module context
+├── [keywords]         # Fallback pattern matching
+├── [tiebreak]         # Conflict resolution rules
+├── [rate_gate]        # Volume thresholds
+└── [dedup]            # Deduplication settings
+```
+
+---
+
 ## Service Scanning
 
 NFTBan auto-detects running services to recommend appropriate rules.
