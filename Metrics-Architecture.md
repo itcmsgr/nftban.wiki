@@ -29,6 +29,7 @@ NFTBan uses a file-based metrics backend with optional export adapters. No exter
   - [Troubleshooting](#troubleshooting)
 - [CLI Commands](#cli-commands)
 - [Configuration Reference](#configuration-reference)
+- [Module Resource Metrics](#module-resource-metrics-v1110)
 - [References](#references)
 
 ---
@@ -646,6 +647,40 @@ systemctl enable --now nftban-unified-exporter.timer
 # Verify
 systemctl list-timers 'nftban-*'
 ```
+
+---
+
+## Module Resource Metrics (v1.11.0)
+
+NFTBan tracks resource usage per-module for capacity planning and performance monitoring.
+
+### Timer Modules (Actual Measurements)
+
+Timer modules run as separate systemd oneshot services, enabling actual resource tracking via systemd properties.
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `nftban_module_feeds_last_run_duration_seconds` | gauge | Last feeds timer execution duration |
+| `nftban_module_feeds_last_run_memory_bytes` | gauge | Peak memory used (MemoryPeak) |
+| `nftban_module_feeds_last_run_status` | gauge | Exit status (1=success, 0=failed) |
+| `nftban_module_rbl_last_run_duration_seconds` | gauge | Last RBL timer execution duration |
+| `nftban_module_rbl_last_run_memory_bytes` | gauge | Peak memory used (MemoryPeak) |
+| `nftban_module_rbl_last_run_status` | gauge | Exit status (1=success, 0=failed) |
+
+### Embedded Modules (Estimated from Ban Ratios)
+
+Embedded modules (portscan, ddos, geoban) share the daemon process. Resource usage is estimated using ban contribution ratios.
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `nftban_module_portscan_cpu_percent_estimated` | gauge | Estimated CPU % allocated to portscan |
+| `nftban_module_portscan_memory_percent_estimated` | gauge | Estimated memory % allocated to portscan |
+| `nftban_module_ddos_cpu_percent_estimated` | gauge | Estimated CPU % allocated to DDoS |
+| `nftban_module_ddos_memory_percent_estimated` | gauge | Estimated memory % allocated to DDoS |
+| `nftban_module_geoban_cpu_percent_estimated` | gauge | Estimated CPU % (static ~5% of daemon) |
+| `nftban_module_geoban_memory_percent_estimated` | gauge | Estimated memory % (static ~5% of daemon) |
+
+**Estimation method:** Ban contribution ratio = module bans / total bans. Applied to daemon CPU/memory to estimate per-module impact.
 
 ---
 
