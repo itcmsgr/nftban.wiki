@@ -630,6 +630,138 @@ If experiencing high CPU:
 
 ---
 
+## System-Level Performance Tuning (v1.12.6+)
+
+NFTBan Suricata profiles include optimized YAML settings, but maximum performance requires system-level tuning.
+
+### Baseline Profile Optimizations (v1.12.6)
+
+All NFTBan Suricata profiles now include:
+
+| Setting | Value | Impact |
+|---------|-------|--------|
+| `tpacket-v3` | yes | 75-81% memory savings on RHEL-family |
+| `mpm-algo` | hs | Hyperscan pattern matching (auto-fallback) |
+| `stream.inline` | yes | Faster alert emission |
+| `checksum-validation` | no | Skip redundant validation (kernel/NIC does this) |
+| `stream.bypass` | yes | Skip deep inspection after 1MB transferred |
+| `cpu-affinity` | yes | Prevent scheduler jitter (all profiles) |
+
+### Disable irqbalance
+
+irqbalance can cause jitter on multi-core systems by moving IRQs between CPUs. Disable it for consistent Suricata performance:
+
+```bash
+# Stop and disable irqbalance
+sudo systemctl stop irqbalance
+sudo systemctl disable irqbalance
+
+# Verify it's disabled
+systemctl is-enabled irqbalance
+# Expected: disabled
+```
+
+### Disable NIC Offloading
+
+Hardware offloading can interfere with Suricata's deep packet inspection. Disable offloading on the capture interface:
+
+```bash
+# Replace eth0 with your interface name
+IFACE="eth0"
+
+# Disable all offloading features
+sudo ethtool -K $IFACE gro off lro off gso off tso off rx off tx off
+
+# Verify settings
+ethtool -k $IFACE | grep -E 'generic-receive-offload|large-receive-offload|generic-segmentation-offload|tcp-segmentation-offload'
+# All should show: off
+```
+
+To make this persistent across reboots, create a systemd service:
+
+```bash
+# Create /etc/systemd/system/disable-nic-offload.service
+[Unit]
+Description=Disable NIC offloading for Suricata
+After=network.target
+Before=suricata.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/ethtool -K eth0 gro off lro off gso off tso off rx off tx off
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable disable-nic-offload
+```
+
+### RSS Queue Tuning
+
+For multi-core systems, tune RSS (Receive Side Scaling) to match worker threads:
+
+```bash
+# Check current RSS queue count
+ethtool -l eth0
+
+# Set RSS queues (match to Suricata worker count)
+# Standard profile: 4 queues, Maximum profile: 8 queues
+sudo ethtool -L eth0 combined 4
+```
+
+### Memory Sizing Guide
+
+Expected memory usage with tpacket-v3 enabled:
+
+| Profile | With tpacket-v3 | Without v3 (legacy) |
+|---------|-----------------|---------------------|
+| Minimal | 150-300 MB | 600-900 MB |
+| Standard | 300-500 MB | 900-1500 MB |
+| Maximum | 500-800 MB | 1500-2500 MB |
+
+**Note:** RHEL-family distributions (RHEL, Rocky, AlmaLinux) default to tpacket-v2. NFTBan profiles explicitly enable tpacket-v3 for optimal memory usage.
+
+### Verification Commands
+
+After applying system tuning:
+
+```bash
+# 1. Verify tpacket-v3 is active (no warning in log)
+sudo grep -i "tpacket" /var/log/suricata/suricata.log
+
+# 2. Check Suricata memory usage
+ps aux | grep suricata | awk '{print $6/1024 " MB"}'
+
+# 3. Check for packet drops
+sudo suricatasc -c "iface-stat eth0" 2>/dev/null | grep -i drop
+
+# 4. Check Hyperscan is being used
+sudo grep -i "mpm" /var/log/suricata/suricata.log
+
+# 5. Verify offloading is disabled
+ethtool -k eth0 | grep -E "(gro|lro|gso|tso|rx-checksumming|tx-checksumming)"
+
+# 6. Check capture statistics (kernel packets should be > 0)
+sudo grep "capture.kernel_packets" /var/log/suricata/stats.log | tail -3
+```
+
+### Complete Tuning Checklist
+
+```
+□ NFTBan profile applied (minimal/standard/maximum)
+□ irqbalance disabled
+□ NIC offloading disabled
+□ RSS queues configured (multi-core systems)
+□ Suricata restarted after changes
+□ Verification commands passed
+```
+
+---
+
 ## See Also
 
 - [Configuration Reference](Configuration-Reference) - All config options
