@@ -109,11 +109,11 @@ nftban suricata filters
 
 NFTBan provides three resource-optimized Suricata profiles:
 
-| Profile | CPU/RAM | Ring Size | HTTP Body | TCP Timeout | Use Case |
-|---------|---------|-----------|-----------|-------------|----------|
-| **minimal** | 2c/2GB | 50k | Disabled | 60s | Small VPS |
-| **standard** | 4c/4-8GB | 100k | 20KB request | 60s | Most servers (default) |
-| **maximum** | 8c+/8-16GB | 300k | 30KB request | 60s | High-traffic servers |
+| Profile | CPU/RAM | Ring Size | Memory (approx) | HTTP Body | TCP Timeout | Use Case |
+|---------|---------|-----------|-----------------|-----------|-------------|----------|
+| **minimal** | 2c/2GB | 20k | ~80 MB | Disabled | 60s | Small VPS |
+| **standard** | 4c/4-8GB | 50k | ~400 MB | 20KB request | 60s | Most servers (default) |
+| **maximum** | 8c+/8-16GB | 100k | ~1.6 GB | 30KB request | 60s | High-traffic servers |
 
 ### Profile Commands
 
@@ -634,18 +634,21 @@ If experiencing high CPU:
 
 NFTBan Suricata profiles include optimized YAML settings, but maximum performance requires system-level tuning.
 
-### Baseline Profile Optimizations (v1.12.6)
+### Baseline Profile Optimizations (v1.12.6, updated v1.12.7)
 
 All NFTBan Suricata profiles now include:
 
 | Setting | Value | Impact |
 |---------|-------|--------|
-| `tpacket-v3` | yes | 75-81% memory savings on RHEL-family |
+| `ring-size` | 20k/50k/100k | **PRIMARY memory factor** (see Memory Sizing below) |
+| `tpacket-v3` | yes | Better packet batching under load (all distros default to V2) |
 | `mpm-algo` | hs | Hyperscan pattern matching (auto-fallback) |
 | `stream.inline` | yes | Faster alert emission |
 | `checksum-validation` | no | Skip redundant validation (kernel/NIC does this) |
 | `stream.bypass` | yes | Skip deep inspection after 1MB transferred |
 | `cpu-affinity` | yes | Prevent scheduler jitter (all profiles) |
+
+**Note (v1.12.7):** Memory is determined by `ring-size`, NOT tpacket version. Verified via strace testing (Feb 2026): V2 vs V3 difference at idle is ~1MB. All distributions (Ubuntu, Debian, RHEL, AlmaLinux, Rocky) default to tpacket-v2 when not explicitly configured.
 
 ### Disable irqbalance
 
@@ -715,15 +718,43 @@ sudo ethtool -L eth0 combined 4
 
 ### Memory Sizing Guide
 
-Expected memory usage with tpacket-v3 enabled:
+Memory usage is determined by `ring-size`, NOT tpacket version:
 
-| Profile | With tpacket-v3 | Without v3 (legacy) |
-|---------|-----------------|---------------------|
-| Minimal | 150-300 MB | 600-900 MB |
-| Standard | 300-500 MB | 900-1500 MB |
-| Maximum | 500-800 MB | 1500-2500 MB |
+```
+RAM ≈ ring-size × 2KB × capture_threads
+```
 
-**Note:** RHEL-family distributions (RHEL, Rocky, AlmaLinux) default to tpacket-v2. NFTBan profiles explicitly enable tpacket-v3 for optimal memory usage.
+| Profile | ring-size | Threads | Memory (approx) |
+|---------|-----------|---------|-----------------|
+| Minimal | 20,000 | 2 | ~80 MB |
+| Standard | 50,000 | 4 | ~400 MB |
+| Maximum | 100,000 | 8 | ~1.6 GB |
+
+**Quick Reference (4 threads):**
+
+| ring-size | Memory |
+|-----------|--------|
+| 20,000 | ~160 MB |
+| 50,000 | ~400 MB |
+| 100,000 | ~800 MB |
+| 200,000 | ~1.6 GB |
+
+**Recommended by link speed:**
+
+| Workload | ring-size | Notes |
+|----------|-----------|-------|
+| 1–2.5 Gbps typical | 20000 | Conservative, most VPS |
+| 5–10 Gbps or bursty | 50000 | Good cross-distro default |
+| 10+ Gbps, DDoS bursts | 100000 | Only if RAM allows |
+
+**Tuning procedure:**
+1. Start with `ring-size: 20000` (or 50000 if busy link)
+2. Run under load for 10-30 minutes
+3. Check for drops: `grep -i drop /var/log/suricata/stats.log`
+4. If drops occur, increase by +10k or +25k
+5. Stop when drops disappear or you hit RAM budget
+
+**Note:** All distributions default to tpacket-v2. NFTBan profiles explicitly enable tpacket-v3 for better batching under load, but this has minimal memory impact (~1MB difference).
 
 ### Verification Commands
 
