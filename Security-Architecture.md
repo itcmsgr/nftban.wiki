@@ -46,7 +46,7 @@ See the [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/m
 
 ## Access Control Model
 
-NFTBan v1.0 uses a **3-group security model**:
+NFTBan uses a **3-group security model**:
 
 | Group | Purpose | Permissions |
 |-------|---------|-------------|

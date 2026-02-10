@@ -1,6 +1,8 @@
 # NFTBan Documentation
 
-NFTBan is a firewall management engine built on Linux nftables. It combines native nftables control with privilege separation, real-time threat intelligence, and self-healing infrastructure.
+NFTBan is an open-source Linux Intrusion Prevention System (IPS) and firewall manager built on nftables, designed to integrate cleanly with modern Linux security stacks.
+
+It provides automated threat detection and response with native nftables control, Polkit-based privilege separation, and real-time threat intelligence.
 
 ---
 
@@ -8,9 +10,9 @@ NFTBan is a firewall management engine built on Linux nftables. It combines nati
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.10.0 |
+| **Version** | 1.12.6 |
 | **License** | MPL-2.0 |
-| **Repository** | `/home/gituser/github/nftban` |
+| **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
 | **Library Path** | `/usr/lib/nftban/` |
 
