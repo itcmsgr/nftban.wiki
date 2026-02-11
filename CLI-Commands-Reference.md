@@ -467,7 +467,7 @@ nftban modes --json
 |------|-------------|
 | `auto` | Choose based on Suricata availability |
 | `classic` | Traditional log-based detection (no IDS) |
-| `suricata` | Use Suricata IDS for intelligent detection |
+| `suricata` | Use Suricata IDS for signature-based detection |
 | `hybrid` | Use both classic and Suricata together |
 
 **Output columns:** Module, Config (from conf.d), Effective (after auto-detection), Reason.

@@ -842,7 +842,7 @@ PORTSCAN_SURICATA_LOG_TOOLS="true"
 
 ### Login Monitoring (`/etc/nftban/conf.d/login/`)
 
-NFTBan's login monitor uses a **point-based scoring system** for intelligent ban decisions. Each failed login adds points; when thresholds are reached, bans are triggered.
+NFTBan's login monitor uses a **point-based scoring system** for automated ban decisions. Each failed login adds points; when thresholds are reached, bans are triggered.
 
 **Main Config** (`main.conf`):
 ```bash

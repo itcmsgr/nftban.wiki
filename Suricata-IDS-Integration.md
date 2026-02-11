@@ -180,7 +180,7 @@ nftban suricata set-action SSH_BRUTE_FORCE drop
 
 ---
 
-## Alert Routing (v1.11.0+)
+## Alert Routing (v1.12.6+)
 
 NFTBan routes each Suricata alert to exactly one module, preventing duplicate scoring.
 
@@ -471,7 +471,7 @@ nftban suricata custom-rollback custom-rules-2024-01-15.bak
 
 ## Recommendations Engine
 
-Get intelligent rule recommendations based on your server's services.
+Get rule recommendations based on your server's services.
 
 ```bash
 # Get full recommendations

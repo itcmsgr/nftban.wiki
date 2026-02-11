@@ -650,7 +650,7 @@ systemctl list-timers 'nftban-*'
 
 ---
 
-## Module Resource Metrics (v1.11.0)
+## Module Resource Metrics (v1.12.6)
 
 NFTBan tracks resource usage per-module for capacity planning and performance monitoring.
 
