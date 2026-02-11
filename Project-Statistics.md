@@ -154,22 +154,8 @@ Codebase metrics and project size evaluation.
 
 ---
 
-## v1.9.3 New Features
+## Performance Benchmarks
 
-### Enhanced Sync Operations
-- **Quick sync mode** with `--quick` flag to skip feeds/geoban during postinst
-- **Performance optimizations** with pre-allocated CIDR slices to reduce memory churn
-- **Improved update detection** with corrected immutable flag detection in lsattr output
-- **Fixed geoban sync** with corrected field names (IPv4 not IPv4CIDRs)
-
-### Previous: Netlink Backend Architecture (v1.8.0)
-- **Direct kernel communication** via google/nftables library
-- **~50x performance improvement** over CLI fork/exec
-- **Single point of truth** - daemon owns all nftables writes
-- **Mutex-protected** serialized operations
-- **Atomic updates** - no partial rule application
-
-### Performance (Lab Tested)
 | Operation | Latency |
 |-----------|---------|
 | Ban (IPv4) | ~50ms |
@@ -178,58 +164,6 @@ Codebase metrics and project size evaluation.
 | Search | ~150ms |
 | GeoIP lookup | 4-6 μs |
 | Daemon memory | 24 MB |
-
-### Search Optimization
-- Replaced slow bash CIDR scanning with nftban-core
-- **200x faster** search operations (39s → 0.2s)
-- Uses Go's netip library for efficient IP matching
-
-### Health Auto-Heal
-- FHS runtime directory detection
-- systemd-tmpfiles as PRIMARY fix method
-- Automatic ownership/permission correction
-
----
-
-## v1.3.0 Features (Previous)
-
-### Zabbix Integration
-- Native trapper protocol support
-- Multi-target with failover
-- TLS/PSK encryption
-- Low-Level Discovery (LLD)
-- 85+ metrics
-- Auto-firewall configuration
-
-### Generic Connectors
-- Elasticsearch (bulk API, ILM)
-- Kafka (SASL, TLS)
-- NDJSON file (rotation, compression)
-- Syslog (RFC 5424)
-- Webhook (HTTP POST)
-
-### Unified Exporter
-- Single metric collection
-- 66% less timer overhead
-- Consistent timestamps
-- Smart scheduling with jitter
-
----
-
-## Growth Over Time
-
-| Version | Release Date | Total Lines | Change |
-|---------|--------------|-------------|--------|
-| v0.7.0 | 2024-Q1 | ~45,000 | - |
-| v0.8.0 | 2024-Q2 | ~68,000 | +51% |
-| v0.9.0 | 2024-Q3 | ~92,000 | +35% |
-| v1.0.0 | 2024-Q4 | ~118,000 | +28% |
-| v1.0.21 | 2025-12-31 | ~136,000 | +15% |
-| v1.0.30 | 2026-01-13 | 173,788 | +28% |
-| v1.3.0 | 2026-01-22 | 220,785 | +27% |
-| v1.8.0 | 2026-01-28 | 231,318 | +5% |
-| v1.9.3 | 2026-02-04 | ~249,500 | +8% |
-| **v1.12.6** | **2026-02-11** | **~254,000** | **+2%** |
 
 ---
 
@@ -260,15 +194,15 @@ Codebase metrics and project size evaluation.
 │  ├─ 41 packages (protection, networking, observability)   │
 │  └─ Analytics, GeoIP, Suricata integration                │
 │                                                             │
-│  WEB LAYER (19,200 lines)                                  │
+│  WEB LAYER (~4,000 lines)                                  │
 │  ├─ Dashboard UI (HTML/JS/CSS)                             │
 │  ├─ REST API (25+ endpoints)                               │
 │  └─ Real-time Monitoring                                   │
 │                                                             │
-│  CONFIGURATION (36,800 lines)                              │
+│  CONFIGURATION (~36,800 lines)                             │
 │  ├─ Config Files (49 files)                                │
 │  ├─ JSON/YAML Data (42 files)                              │
-│  └─ Systemd Units (38 files)                               │
+│  └─ Systemd Units (41 files)                               │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -289,7 +223,7 @@ Codebase metrics and project size evaluation.
 
 ---
 
-## Metrics & Monitoring (v1.3.0)
+## Metrics & Monitoring
 
 | Target | Protocol | Status |
 |--------|----------|--------|
@@ -344,4 +278,3 @@ Codebase metrics and project size evaluation.
 - [CLI Commands Reference](CLI-Commands-Reference)
 - [Configuration Reference](Configuration-Reference)
 - [Metrics Architecture](Metrics-Architecture)
-- [Metrics Architecture](Metrics-Architecture#connectors)
