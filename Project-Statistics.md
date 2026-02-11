@@ -10,8 +10,8 @@ Codebase metrics and project size evaluation.
 |---------------|---------------|--------|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| Large | 50,000 - 250,000 | |
-| **Very Large** | > 250,000 | **~194,000** |
+| **Large** | 50,000 - 250,000 | **~214,200** |
+| Very Large | > 250,000 | |
 
 ---
 
@@ -19,15 +19,15 @@ Codebase metrics and project size evaluation.
 
 | Category | Lines |
 |----------|------:|
-| **Pure Code (Go)** | ~81,000 |
-| **Pure Code (Bash)** | ~113,000 |
-| **TOTAL PURE CODE** | **~194,000** |
+| **Pure Code (Bash)** | ~132,200 |
+| **Pure Code (Go)** | ~82,000 |
+| **TOTAL PURE CODE** | **~214,200** |
 | | |
 | Config Files | 10,500 |
 | Data (JSON/YAML) | 23,200 |
-| Web (HTML/CSS/JS) | 19,200 |
+| Web (HTML/CSS/JS) | 4,000 |
 | Systemd Units | 3,100 |
-| **GRAND TOTAL** | **~249,500** |
+| **GRAND TOTAL** | **~254,000** |
 
 ---
 
@@ -35,13 +35,13 @@ Codebase metrics and project size evaluation.
 
 | Type | Count |
 |------|------:|
-| Go files | 228 |
-| Bash scripts | 204 |
+| Bash scripts | 242 |
+| Go files | 229 |
 | Config files | 49 |
 | JSON/YAML | 42 |
-| HTML/CSS/JS | 55 |
-| Systemd units | 38 |
-| **TOTAL FILES** | **609** |
+| HTML/CSS/JS | 16 |
+| Systemd units | 41 |
+| **TOTAL FILES** | **619** |
 
 ---
 
@@ -49,13 +49,13 @@ Codebase metrics and project size evaluation.
 
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
-| **Bash/Shell** | 204 | ~113,000 | 58.3% | 553 lines |
-| **Go** | 228 | ~81,000 | 41.7% | 355 lines |
-| **TOTAL (Code)** | **432** | **~194,000** | **100%** | - |
+| **Bash/Shell** | 242 | ~132,200 | 61.7% | 546 lines |
+| **Go** | 229 | ~82,000 | 38.3% | 358 lines |
+| **TOTAL (Code)** | **471** | **~214,200** | **100%** | - |
 
 ---
 
-## Bash Distribution (~118,000 lines)
+## Bash Distribution (~132,200 lines)
 
 | Category | Files | Lines | Percentage |
 |----------|-------|-------|------------|
@@ -73,7 +73,7 @@ Codebase metrics and project size evaluation.
 
 ---
 
-## Go Distribution (~75,500 lines)
+## Go Distribution (~82,000 lines)
 
 | Package | Files | Lines | Percentage |
 |---------|-------|-------|------------|
@@ -126,7 +126,7 @@ Codebase metrics and project size evaluation.
 | **Zabbix Metrics** | 85+ |
 | **Connector Types** | 5 |
 | **Threat Feed Sources** | 14 |
-| **Git Commits** | 2,100+ |
+| **Git Commits** | 2,380+ |
 
 ---
 
@@ -229,7 +229,7 @@ Codebase metrics and project size evaluation.
 | v1.3.0 | 2026-01-22 | 220,785 | +27% |
 | v1.8.0 | 2026-01-28 | 231,318 | +5% |
 | v1.9.3 | 2026-02-04 | ~249,500 | +8% |
-| **v1.12.6** | **2026-02-08** | **~250,000** | **+0.2%** |
+| **v1.12.6** | **2026-02-11** | **~254,000** | **+2%** |
 
 ---
 
@@ -242,14 +242,14 @@ Codebase metrics and project size evaluation.
 │                     NFTBAN v1.12.6                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  BASH LAYER (~113,000 lines - 58.3%)                       │
+│  BASH LAYER (~132,200 lines - 61.7%)                      │
 │  ├─ CLI Interface (54 commands)                            │
 │  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
 │  ├─ Unified Exporter (Prometheus, Zabbix, Connectors)     │
 │  ├─ Health & Auto-Heal (FHS, tmpfiles.d)                  │
 │  └─ System Integration                                     │
 │                                                             │
-│  GO LAYER (~81,000 lines - 41.7%)                          │
+│  GO LAYER (~82,000 lines - 38.3%)                          │
 │  ├─ nftband (Main daemon - NETLINK backend, IPC, modules) │
 │  │   └─ pkg/nftbackend (Single point of truth)            │
 │  │   └─ pkg/sync/NFTManager (google/nftables netlink)     │
@@ -328,7 +328,7 @@ Codebase metrics and project size evaluation.
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-08** | **v1.12.6** | **~194,000** | **~250,000** | **Code consolidation, security hardening, FHS expansion** |
+| **2026-02-11** | **v1.12.6** | **~214,200** | **~254,000** | **Suricata optimizations, brand alignment, documentation** |
 | 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
 | 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
 | 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |
