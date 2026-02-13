@@ -209,6 +209,35 @@ Two-tier mail system:
 1. `nftban_mail_send()` - Single attempt, immediate
 2. `nftban_mail_send_with_retry()` - Retry wrapper with queue fallback
 
+### Quick Setup
+
+```bash
+# One command to enable all email notifications:
+nftban mail setup admin@example.com --all --test
+```
+
+See [Configuration Reference](Configuration-Reference#quick-setup) for details.
+
+### Recipient Resolution
+
+All modules resolve email recipients using this priority:
+
+```
+1. Module-specific override (if set and non-empty)
+2. Global fallback: NFTBAN_MAIL_RECIPIENT
+```
+
+**Implementation Pattern:**
+```bash
+# Correct pattern for module email sending:
+local recipient="${MODULE_SPECIFIC_VAR:-${NFTBAN_MAIL_RECIPIENT:-}}"
+if [[ -z "$recipient" ]]; then
+    echo "Warning: No recipient configured" >&2
+    return 0
+fi
+nftban_mail_send "$content" "$recipient"
+```
+
 ### Transport Detection Priority
 
 Detected automatically in this order: postfix, sendmail, exim, msmtp, curl (direct SMTP), mailx. For transport configuration, see [Configuration Reference](Configuration-Reference#mail-configuration).

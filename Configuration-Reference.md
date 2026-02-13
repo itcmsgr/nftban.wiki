@@ -1158,15 +1158,59 @@ Attempt 4 -> fail -> spool to queue
 NFTBAN_SMTP_PASS="your-password-here"
 ```
 
+### Quick Setup
+
+```bash
+# One command to enable all email notifications:
+nftban mail setup admin@example.com --all --test
+
+# Minimal setup (recipient only, enable triggers manually):
+nftban mail setup admin@example.com
+
+# View current configuration:
+nftban mail setup --show
+```
+
 ### General Mail Settings
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `NFTBAN_MAIL_ENABLED` | `NO` | Master switch for email notifications |
 | `NFTBAN_MAIL_RECIPIENT` | (none) | Default recipient for all alerts |
 | `NFTBAN_MAIL_METHOD` | auto-detect | Force specific transport |
 | `NFTBAN_MAIL_USE_HTML` | `YES` | Wrap content in HTML template |
 | `NFTBAN_SENDER` | `nftban@$(hostname)` | From address |
 | `NFTBAN_FROM_NAME` | `NFTBan Security System` | From display name |
+
+### Notification Triggers
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `NFTBAN_MAIL_ON_HEALTH_CRITICAL` | `NO` | Email on critical health failures |
+| `NFTBAN_MAIL_DAILY_REPORT` | `NO` | Send daily summary report |
+| `NFTBAN_MAIL_ON_BAN` | `NO` | Email on new ban (can be noisy) |
+| `NFTBAN_MAIL_ON_LOGIN_ALERT` | `NO` | Email on login alerts |
+
+### Email Recipient Resolution
+
+All modules resolve email recipients using this priority:
+
+```
+1. Module-specific override (if set)
+2. Global: NFTBAN_MAIL_RECIPIENT (fallback)
+```
+
+**Per-Module Overrides (optional):**
+
+| Module | Override Variable | Fallback |
+|--------|-------------------|----------|
+| Portscan | `PORTSCAN_NOTIFY_EMAIL_TO` | `NFTBAN_MAIL_RECIPIENT` |
+| RBL | `NFTBAN_RBL_ALERT_EMAIL` | `NFTBAN_MAIL_RECIPIENT` |
+| Updates | `NFTBAN_UPDATE_NOTIFY_EMAIL` | `NFTBAN_MAIL_RECIPIENT` |
+| Reports | `STATS_EMAIL_RECIPIENTS` | `NFTBAN_MAIL_RECIPIENT` |
+| CLI Reports | `NFTBAN_MAIL_REPORT_RECIPIENT` | `NFTBAN_MAIL_RECIPIENT` |
+
+> **Note:** Setting `NFTBAN_MAIL_RECIPIENT` is sufficient for all modules. Per-module overrides are only needed when different recipients are required.
 
 ### Transport Detection Priority
 
@@ -1182,9 +1226,12 @@ NFTBAN_SMTP_PASS="your-password-here"
 ### Mail Commands
 
 ```bash
-nftban mail test                 # Send test email
+nftban mail setup <email> [opts] # Quick email configuration
+nftban mail setup --show         # View current configuration
+nftban mail test [email]         # Send test email
+nftban mail status               # Show mail system status
+nftban mail port-status          # Check firewall ports
 nftban mail spool status         # Show spooled mail count
-nftban mail status               # Show mail configuration
 ```
 
 ---

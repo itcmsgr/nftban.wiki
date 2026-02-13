@@ -611,9 +611,27 @@ nftban timers status
 ### mail
 
 ```bash
-nftban mail test
-nftban mail status
+# Quick setup - one command to configure email
+nftban mail setup admin@example.com --all --test
+
+# Setup options
+nftban mail setup <email> [--all] [--test] [--dry-run]
+nftban mail setup --show              # View current config
+
+# Other mail commands
+nftban mail test [email]              # Send test email
+nftban mail status                    # Check mail system status
+nftban mail port-status               # Check firewall ports
+nftban mail spool status              # Show queued mail
 ```
+
+**Setup Options:**
+| Option | Description |
+|--------|-------------|
+| `--all` | Enable all notification triggers |
+| `--test` | Send test email after setup |
+| `--dry-run` | Show what would be written |
+| `--show` | Display current email configuration |
 
 ---
 
