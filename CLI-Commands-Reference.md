@@ -276,12 +276,54 @@ Profiles: `basic`, `standard`, `advanced`, `enterprise`.
 
 ### port
 
+Port management with explicit protocol and direction control.
+
+**Syntax:** `nftban port add <port> <protocol> <direction>`
+
+| Argument | Values | Description |
+|----------|--------|-------------|
+| port | 1-65535 | Port number |
+| protocol | `tcp`, `udp`, `both` | Protocol to allow |
+| direction | `in`, `out`, `inout` | Traffic direction |
+
+**Examples:**
+
 ```bash
-nftban port add 8080
+# Web server (incoming requests)
+nftban port add 80 tcp in
+nftban port add 443 both inout      # HTTPS + HTTP/3 QUIC
+
+# Zabbix agent (server polls us on 10050, we connect to 10051)
+nftban port add 10050 tcp in        # Agent passive checks
+nftban port add 10051 tcp out       # Agent active checks (outbound to server)
+
+# DNS server (queries + responses)
+nftban port add 53 both inout
+
+# SMTP relay (outbound only)
+nftban port add 25 tcp out
+
+# Remove/block ports
 nftban port remove 8080
-nftban port block 25
-nftban port unblock 25
+nftban port block 3389              # Block RDP
+nftban port unblock 3389            # Unblock (adds with both/inout)
+
+# Status
+nftban port status
+nftban port status --json
+nftban port detailed
 ```
+
+**4-Set nftables Architecture:**
+
+| Set | Description |
+|-----|-------------|
+| `tcp_ports_in` | TCP ports allowed inbound |
+| `tcp_ports_out` | TCP ports allowed outbound |
+| `udp_ports_in` | UDP ports allowed inbound |
+| `udp_ports_out` | UDP ports allowed outbound |
+
+**Config format:** `PORT/PROTOCOL/DIRECTION` (e.g., `80/T/I`, `443/B/IO`)
 
 ### permissions
 

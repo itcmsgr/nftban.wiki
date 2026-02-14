@@ -313,8 +313,8 @@ ss -lunpt | grep :111   # should show no output
 **Option B: Firewall block with NFTBan (if rpcbind is required internally):**
 
 ```bash
-nftban port block 111/tcp
-nftban port block 111/udp
+# Remove port 111 from whitelist (blocks by default DROP policy)
+nftban port remove 111
 
 # Or allow only from private networks
 nftban whitelist add 10.0.0.0/8 "Private network"

@@ -428,7 +428,26 @@ Import via: **Data collection > Templates > Import**
 
 **Configuration > Hosts** > Select host > **Templates** tab > Link `NFTBan` template.
 
-**5. Test:**
+**5. Open firewall ports:**
+
+NFTBan hosts need outbound access to Zabbix server on port 10051:
+
+```bash
+# Allow outbound to Zabbix server (trapper port)
+nftban port add 10051 tcp out
+```
+
+If using Zabbix agent on the monitored host (passive checks), also allow inbound:
+
+```bash
+# Zabbix agent passive checks (server connects to us)
+nftban port add 10050 tcp in
+
+# Zabbix agent active checks (we connect to server)
+nftban port add 10051 tcp out
+```
+
+**6. Test:**
 
 ```bash
 nftban zabbix test
@@ -590,9 +609,10 @@ nftban zabbix push --dry-run --verbose
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
-| Connection refused | Firewall blocking | Allow outbound 10051/tcp |
+| Connection refused | Firewall blocking | `nftban port add 10051 tcp out` |
 | Host not found | Wrong hostname | Verify `NFTBAN_ZABBIX_HOSTNAME` matches Zabbix host |
 | Items not updating | Template not linked | Link NFTBan template to host |
+| Agent not responding | Inbound blocked | `nftban port add 10050 tcp in` |
 | TLS handshake failed | PSK mismatch | Verify PSK identity and key file |
 
 ---
