@@ -19,6 +19,11 @@ NFTBan integration with web hosting control panels -- auto-detection, firewall r
   - [Port Management](#port-management)
   - [nftables Isolation](#nftables-isolation)
   - [xtables Compatibility](#xtables-compatibility)
+- [Panel Service Accounts](#panel-service-accounts)
+  - [Security Model](#security-model)
+  - [Service Accounts](#service-accounts)
+  - [Creating Service Accounts](#creating-service-accounts)
+  - [Allowed Operations](#allowed-operations)
 - [Login Monitoring](#login-monitoring)
 - [Configuration Files](#configuration-files)
 - [Troubleshooting](#troubleshooting)
@@ -495,6 +500,60 @@ This is caused by iptables REDIRECT rules (commonly from cPanel mail routing) be
 # or
 NFTBAN_SKIP_XTABLES_FIX=1 ./install.sh
 ```
+
+---
+
+## Panel Service Accounts
+
+NFTBan provides a secure integration model for hosting panels using dedicated service accounts and the `nftban-panel` group.
+
+### Security Model
+
+```
+Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
+```
+
+**Layers:**
+1. **Unix group membership** — Service account must be in `nftban-panel` group
+2. **Polkit authorization** — `30-nftban-panel.rules` grants limited systemd access
+3. **nftban-panelctl wrapper** — Validates commands against registry RBAC (`panel_expose=true`)
+
+### Service Accounts
+
+| Panel | Account Name | Group |
+|-------|--------------|-------|
+| DirectAdmin | `nftban-da` | `nftban-panel` |
+| cPanel/WHM | `nftban-cp` | `nftban-panel` |
+| Plesk | `nftban-pl` | `nftban-panel` |
+| Webmin | `nftban-wm` | `nftban-panel` |
+
+### Creating Service Accounts
+
+```bash
+# DirectAdmin
+sudo useradd -r -s /sbin/nologin -c "DirectAdmin NFTBan Integration" nftban-da
+sudo usermod -aG nftban-panel nftban-da
+
+# cPanel/WHM
+sudo useradd -r -s /sbin/nologin -c "cPanel NFTBan Integration" nftban-cp
+sudo usermod -aG nftban-panel nftban-cp
+```
+
+### Allowed Operations
+
+Panel service accounts can:
+- Query service status (`systemctl status nftban-core.service`)
+- Reload services (`systemctl reload nftban-core.service`)
+- Run read-only CLI commands via `nftban-panelctl` (status, health, list, stats)
+
+Panel service accounts **cannot**:
+- Start/stop/restart services
+- Enable/disable services
+- Modify configuration
+- Ban/unban IPs directly (must use wrapper)
+- Access Web GUI
+
+For the full permission matrix, see [Security Architecture - Permission Matrix](./Security-Architecture#permission-matrix).
 
 ---
 

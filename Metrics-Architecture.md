@@ -419,8 +419,6 @@ Templates are at `/usr/share/nftban/templates/zabbix/`:
 | Zabbix Version | Template File | Format |
 |----------------|---------------|--------|
 | 7.0+ | `nftban_template_7x.yaml` | YAML (`template_groups`) |
-| 6.x | `nftban_template_6x.yaml` | YAML (`groups`) |
-| 5.x | `nftban_template_5x.xml` | XML |
 
 Import via: **Data collection > Templates > Import**
 
