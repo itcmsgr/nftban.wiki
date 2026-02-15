@@ -173,7 +173,7 @@ Codebase metrics and project size evaluation.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.12.6                           │
+│                     NFTBAN v1.15.0                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  BASH LAYER (~132,200 lines - 61.7%)                      │
@@ -262,7 +262,7 @@ Codebase metrics and project size evaluation.
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-11** | **v1.12.6** | **~214,200** | **~254,000** | **Suricata optimizations, brand alignment, documentation** |
+| **2026-02-11** | **v1.15.0** | **~214,200** | **~254,000** | **Suricata optimizations, brand alignment, documentation** |
 | 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
 | 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
 | 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |

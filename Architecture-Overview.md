@@ -1,6 +1,6 @@
 # NFTBan Architecture Overview
 
-System architecture documentation for NFTBan v1.12.6, a modular firewall management tool built on nftables.
+System architecture documentation for NFTBan v1.15.0, a modular firewall management tool built on nftables.
 
 ## Table of Contents
 
@@ -307,4 +307,4 @@ flowchart TD
 
 ---
 
-*Documentation generated from NFTBan v1.12.6 source code analysis.*
+*Documentation generated from NFTBan v1.15.0 source code analysis.*

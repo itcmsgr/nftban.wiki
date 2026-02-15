@@ -587,7 +587,6 @@ systemctl status nftban-login-monitor.service
 **`/etc/nftban/nftban.conf`:**
 ```bash
 # Core settings
-NFTBAN_VERSION="1.9.3"
 NFTBAN_LOG_LEVEL="INFO"
 NFTBAN_COLOR_OUTPUT="true"
 
