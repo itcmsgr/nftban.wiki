@@ -45,15 +45,15 @@ Hardening, monitoring, maintenance, and emergency procedures for NFTBan deployme
 **Root Cause:**
 ```nft
 # VULNERABLE (v0.32.5):
-tcp dport @tcp_ports accept    ← Port 22 accepted FIRST
-ip saddr @blacklist_v4 drop    ← NEVER REACHED!
+tcp dport @tcp_ports_in accept    ← Port 22 accepted FIRST
+ip saddr @blacklist_v4 drop       ← NEVER REACHED!
 ```
 
 **Fix (v0.32.6):**
 ```nft
 # SECURE (v0.32.6+):
-ip saddr @blacklist_v4 counter drop    ← Check blacklist FIRST
-tcp dport @tcp_ports counter accept    ← Then allow ports
+ip saddr @blacklist_v4 counter drop       ← Check blacklist FIRST
+tcp dport @tcp_ports_in counter accept    ← Then allow ports
 ```
 
 **Recommended Action:**
@@ -185,13 +185,16 @@ Changing the SSH port reduces automated attack noise but is NOT a security measu
 4. Document the new port securely
 
 **Changes required:**
-1. **NFTBan configuration** - Add new port to allowed ports in `/etc/nftban/conf.d/firewall.conf`
+1. **NFTBan configuration** - Add new port with direction:
+   ```bash
+   nftban port add 2222 tcp in    # SSH is inbound only
+   ```
 2. **SSH daemon** - Update `/etc/ssh/sshd_config` with `Port` directive
 3. **Suricata rules** - Update SSH monitoring rules (if customized)
 4. **SELinux** (if enabled) - Update SSH port policy: `semanage port -a -t ssh_port_t -p tcp 2222`
 
 **Testing procedure:**
-1. Apply NFTBan rules with new port
+1. Apply NFTBan rules with new port (direction `in` for SSH)
 2. Restart SSH daemon: `systemctl restart sshd`
 3. Test connection in NEW terminal before closing current session
 4. Only close original session after confirming new port works

@@ -2,6 +2,8 @@
 
 Complete command reference for NFTBan. All commands follow the pattern `nftban <command> [subcommand] [options]`.
 
+**Command Count:** 76 shell commands (cmd_*.sh) + 15 Go commands (cmd_*.go) = 91 total CLI entry points.
+
 ---
 
 ## Table of Contents
@@ -12,6 +14,7 @@ Complete command reference for NFTBan. All commands follow the pattern `nftban <
 - [Firewall & Security](#firewall--security)
 - [Protection Modules](#protection-modules)
 - [Monitoring & Reporting](#monitoring--reporting)
+- [System & Maintenance](#system--maintenance)
 - [Debug & Testing](#debug--testing)
 - [Emulate Command](#emulate-command)
 - [Environment Variables](#environment-variables)
@@ -31,12 +34,15 @@ CORE:
   health           Diagnostics and auto-heal
   validate         Firewall validation (tables, sets, chains)
   config           Configuration management
+  configaudit      Configuration audit (alias for: config audit)
+  configtest       Configuration test (alias for: config test)
   sync             Atomic nftables reload
   version          Version and component info
   help             Show help
 
 FIREWALL & SECURITY:
   firewall         nftables management (init, reload, reset)
+  firewall-logs    Firewall log analysis
   nftables         Direct nftables control (start, stop, reload)
   ban              Ban IP (--timeout 1h for temporary)
   unban            Unban IP
@@ -48,8 +54,10 @@ FIREWALL & SECURITY:
   profile          Security profiles (basic, standard, advanced)
   panel            Web hosting panel integration
   permissions      File permission audit and enforcement
+  polkit           Polkit authorization management (RBAC)
   port             Port management (add, remove, block, unblock)
   cloudflare       Cloudflare integration (alias for: trust CLOUDFLARE)
+  flush            Emergency flush/reset nftables sets
 
 PROTECTION MODULES:
   ddos             DDoS protection (SYN flood, rate limiting)
@@ -76,6 +84,17 @@ MONITORING & REPORTING:
   services         Systemd services status
   timers           Systemd timer management
   mail             Email notifications
+  snapshot         Configuration and statistics snapshots
+
+SYSTEM & MAINTENANCE:
+  system           System enable/disable (nftables + suricata + login)
+  update           Automated updates (RPM, DEB, Git, Local)
+  cleanup          Evict old permanent bans to free memory
+  protect          Mark bans as protected (never auto-evict)
+  unprotect        Remove protection from bans
+  queue            Task queue and dead-letter queue management
+  support          Collect diagnostic bundle for troubleshooting
+  pro              NFTBan Pro subscription management
 
 DEBUG & TESTING:
   debug            Debug mode (verbose logging, trace)
@@ -210,6 +229,25 @@ sudo nftban config reload portscan
 | login | `nftban-login-monitor.service` | SIGHUP |
 | feeds, zabbix | Timer-based | Automatic |
 
+### configaudit
+
+Alias for `nftban config audit`. Check configuration for drift, deprecated keys, and new options.
+
+```bash
+nftban configaudit
+nftban configaudit --json
+nftban configaudit --verbose
+```
+
+### configtest
+
+Alias for `nftban config test`. Validate configuration syntax and values.
+
+```bash
+nftban configtest
+nftban configtest --verbose
+```
+
 ### version
 
 ```bash
@@ -330,6 +368,60 @@ nftban port detailed
 ```bash
 nftban permissions
 sudo nftban permissions enforce
+```
+
+### polkit
+
+Validate and manage Polkit authorization rules for RBAC.
+
+```bash
+nftban polkit status
+nftban polkit validate
+nftban polkit install
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `status` | Show current Polkit rules status |
+| `validate` | Check rules for correctness |
+| `install` | Install NFTBan Polkit rules |
+
+**Roles:** `nftban-operator`, `nftban-auditor`, `nftban-panel`
+
+### flush
+
+Emergency flush/reset commands for nftables sets.
+
+```bash
+# Flush specific sets
+sudo nftban flush blacklist
+sudo nftban flush whitelist
+sudo nftban flush feeds
+sudo nftban flush geoban
+
+# Flush all sets
+sudo nftban flush all
+sudo nftban flush all --confirm
+```
+
+| Target | Description |
+|--------|-------------|
+| `blacklist` | Clear blacklist_ipv4 and blacklist_ipv6 sets |
+| `whitelist` | Clear whitelist sets |
+| `feeds` | Clear all threat feed sets |
+| `geoban` | Clear geographic block sets |
+| `all` | Flush all NFTBan sets (requires --confirm) |
+
+**Warning:** Use with caution. Flushing sets removes all blocks/allows immediately.
+
+### firewall-logs
+
+Analyze firewall logs for blocked traffic patterns.
+
+```bash
+nftban firewall-logs
+nftban firewall-logs --lines 100
+nftban firewall-logs --json
 ```
 
 ---
@@ -675,6 +767,163 @@ nftban mail spool status              # Show queued mail
 | `--dry-run` | Show what would be written |
 | `--show` | Display current email configuration |
 
+### snapshot
+
+Create and manage configuration snapshots for backup and restore.
+
+```bash
+nftban snapshot create
+nftban snapshot create --comment "Pre-upgrade backup"
+nftban snapshot list
+nftban snapshot restore <id>
+nftban snapshot delete <id>
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `create` | Create new snapshot |
+| `list` | List available snapshots |
+| `restore <id>` | Restore from snapshot |
+| `delete <id>` | Delete a snapshot |
+
+**Systemd Timer:** `nftban-snapshot.timer` creates automatic snapshots.
+
+---
+
+## System & Maintenance
+
+### system
+
+Enable, disable, or restart the entire NFTBan system with comprehensive validation.
+
+```bash
+nftban system enable
+nftban system disable
+nftban system restart
+nftban system status
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `enable` | Enable NFTBan with config validation and safety checks |
+| `disable` | Gracefully stop NFTBan services |
+| `restart` | Stop then start all NFTBan components |
+| `status` | Show overall system status |
+
+### update
+
+Automated updates supporting multiple installation methods.
+
+```bash
+nftban update check
+nftban update install
+nftban update install --force
+nftban update status
+nftban update rollback
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `check` | Check for available updates |
+| `install` | Download and install latest version |
+| `install --force` | Force reinstall even if up to date |
+| `status` | Show current version and update history |
+| `rollback` | Restore previous version from backup |
+
+**Supported sources:** RPM, DEB, Git, Local install (auto-detected).
+
+**Configuration:** `/etc/nftban/update.conf`
+
+### cleanup
+
+Manage and evict old permanent bans to free memory.
+
+```bash
+nftban cleanup --dry-run
+nftban cleanup --execute
+nftban cleanup --stats
+nftban cleanup --execute --count 50
+```
+
+| Option | Description |
+|--------|-------------|
+| `--dry-run` | Show what would be evicted (default) |
+| `--execute` | Actually evict old bans |
+| `--stats` | Show ban age statistics |
+| `--count N` | Number of bans to evict (default: 100) |
+| `--json` | JSON output |
+
+### protect / unprotect
+
+Mark permanent bans as protected to prevent automatic eviction.
+
+```bash
+# Protect a ban from cleanup
+nftban protect 1.2.3.4
+nftban protect 1.2.3.4 --json
+
+# Remove protection
+nftban unprotect 1.2.3.4
+```
+
+Protected bans are never removed by the cleanup command or automatic eviction.
+
+### queue
+
+Task queue and dead-letter queue (DLQ) management.
+
+```bash
+nftban queue status
+nftban queue list
+nftban queue dlq list
+nftban queue dlq retry
+nftban queue dlq purge
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `status` | Show queue health and statistics |
+| `list` | List pending tasks |
+| `dlq list` | List failed tasks in dead-letter queue |
+| `dlq retry` | Retry failed tasks |
+| `dlq purge` | Remove all failed tasks |
+
+### support
+
+Collect diagnostic information for troubleshooting.
+
+```bash
+nftban support bundle
+nftban support bundle --output /tmp/support.tar.gz
+```
+
+Creates a tarball containing:
+- System information (OS, kernel, resources)
+- NFTBan configuration (secrets redacted)
+- Recent logs (last 24 hours)
+- Service status
+- nftables ruleset
+
+**Output:** `/tmp/nftban-support-<timestamp>.tar.gz`
+
+### pro
+
+NFTBan Pro subscription management.
+
+```bash
+nftban pro status
+nftban pro enroll <token>
+nftban pro features
+nftban pro inventory
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `status` | Show subscription status |
+| `enroll <token>` | Enroll with Pro license token |
+| `features` | List Pro features and availability |
+| `inventory` | Report server inventory to Pro API |
+
 ---
 
 ## Debug & Testing
@@ -838,7 +1087,7 @@ The emulate command checks sets in the same order as nftables rules:
 | 1 | Whitelist (`whitelist_ipv4/ipv6`) | ALLOW |
 | 2 | Blacklist (`blacklist_ipv4/ipv6`) | BLOCK |
 | 3 | GeoBan (country sets) | BLOCK |
-| 4 | Port Filter (`tcp_ports/udp_ports`) | BLOCK if port not allowed |
+| 4 | Port Filter (`tcp_ports_in/out`, `udp_ports_in/out`) | BLOCK if port not allowed for direction |
 | 5 | Default Policy | BLOCK for new, ALLOW for established |
 
 ### CIDR Matching

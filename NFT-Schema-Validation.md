@@ -81,8 +81,19 @@ table ip6 nftban {
 |----------|------|-------|---------|
 | **whitelist_ipv4** / **whitelist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval` | Trusted IPs (admin + internal networks) |
 | **blacklist_ipv4** / **blacklist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval,timeout` | Blocked IPs (permanent + temporary) |
-| **tcp_ports** | `inet_service` | - | Allowed TCP ports (SSH, HTTP, etc.) |
-| **udp_ports** | `inet_service` | - | Allowed UDP ports (DNS, etc.) |
+| **tcp_ports_in** | `inet_service` | - | Allowed TCP ports inbound (INPUT chain) |
+| **tcp_ports_out** | `inet_service` | - | Allowed TCP ports outbound (OUTPUT chain) |
+| **udp_ports_in** | `inet_service` | - | Allowed UDP ports inbound (INPUT chain) |
+| **udp_ports_out** | `inet_service` | - | Allowed UDP ports outbound (OUTPUT chain) |
+
+**Directional Port Architecture (v1.15.0+):**
+
+Port rules now support explicit direction control:
+- `in` - Allow inbound traffic (INPUT chain)
+- `out` - Allow outbound traffic (OUTPUT chain)
+- `inout` - Allow both directions (adds to both sets)
+
+All port operations automatically apply to both IPv4 (`ip nftban`) and IPv6 (`ip6 nftban`) tables.
 
 **Blacklist Set Details:**
 - Supports **permanent** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 }`
@@ -144,7 +155,7 @@ chain input {
 | 5. | `ct state established,related accept` | ✅ **NOW SAFE** (after blacklist checked) |
 | 6. | `icmp type echo-request accept` | ICMP (ping, etc.) |
 | 7. | `ct count over 100 drop` | DDoS protection (connection limits) |
-| 8. | `tcp dport @tcp_ports accept` | Public services (SSH, HTTP, etc.) |
+| 8. | `tcp dport @tcp_ports_in accept` | Public services inbound (SSH, HTTP, etc.) |
 | 9. | `(default deny)` | Drop everything else |
 
 **Key Principle:**
@@ -234,13 +245,13 @@ NFTBan includes **6 validation functions** to ensure schema compliance.
 - ✅ Required sets exist in `ip nftban`:
   - `whitelist_ipv4`
   - `blacklist_ipv4`
-  - `tcp_ports`
-  - `udp_ports`
+  - `tcp_ports_in`, `tcp_ports_out`
+  - `udp_ports_in`, `udp_ports_out`
 - ✅ Required sets exist in `ip6 nftban`:
   - `whitelist_ipv6`
   - `blacklist_ipv6`
-  - `tcp_ports`
-  - `udp_ports`
+  - `tcp_ports_in`, `tcp_ports_out`
+  - `udp_ports_in`, `udp_ports_out`
 
 **IPv4 sets missing:** ERROR
 **IPv6 sets missing:** WARNING (IPv6 support optional)
@@ -257,8 +268,8 @@ NFTBan includes **6 validation functions** to ensure schema compliance.
 - ✅ Set types match schema:
   - `whitelist_ipv4`: type `ipv4_addr`
   - `blacklist_ipv4`: type `ipv4_addr`
-  - `tcp_ports`: type `inet_service`
-  - `udp_ports`: type `inet_service`
+  - `tcp_ports_in`, `tcp_ports_out`: type `inet_service`
+  - `udp_ports_in`, `udp_ports_out`: type `inet_service`
 - ✅ Set flags match schema:
   - `whitelist_ipv4`: flags `interval`
   - `blacklist_ipv4`: flags `interval,timeout`
@@ -357,7 +368,7 @@ Architecture: Separate ip/ip6 tables
    ✅ No deprecated tables found
 
 7. Current Set Sizes:
-   IPv4: whitelist=5, blacklist=active, tcp_ports=3, udp_ports=2
+   IPv4: whitelist=5, blacklist=active, tcp_ports_in=3, tcp_ports_out=2, udp_ports_in=2, udp_ports_out=1
    IPv6: whitelist=2, blacklist=active
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
