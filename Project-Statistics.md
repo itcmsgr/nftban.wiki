@@ -59,7 +59,7 @@ Codebase metrics and project size evaluation.
 
 | Category | Files | Lines | Percentage |
 |----------|-------|-------|------------|
-| **CLI Commands** (`cli/lib/nftban/cli/`) | 54 | 40,000+ | 33.9% |
+| **CLI Commands** (`cli/lib/nftban/cli/`) | 76 | 40,000+ | 33.9% |
 | **Core Modules** (`cli/lib/nftban/core/`) | 48 | 50,000+ | 42.4% |
 | **Exporters** (`cli/lib/nftban/exporters/`) | 8 | 4,500+ | 3.8% |
 | **Libraries** (`cli/lib/nftban/lib/`) | 15 | 8,500+ | 7.2% |
@@ -67,7 +67,7 @@ Codebase metrics and project size evaluation.
 
 **Key Bash Files:**
 - `cli/sbin/nftban` - Main CLI entrypoint
-- 54 command modules in `cli/lib/nftban/cli/`
+- 76 command modules in `cli/lib/nftban/cli/`
 - 48 core modules for firewall logic
 - 8 exporters for Prometheus/Zabbix/Connectors
 
@@ -109,7 +109,7 @@ Codebase metrics and project size evaluation.
 
 | Feature | Count |
 |---------|-------|
-| **CLI Commands** | 54 |
+| **CLI Commands** | 76 |
 | **Go Packages** | 41 |
 | **Config Keys** | 1,000+ |
 | **Report Types** | 14 |
@@ -134,7 +134,7 @@ Codebase metrics and project size evaluation.
 
 | Registry | File | Purpose |
 |----------|------|---------|
-| **CLI Commands** | `commands.registry.yml` | 54 commands, capabilities, RBAC |
+| **CLI Commands** | `commands.registry.yml` | 76 commands, capabilities, RBAC |
 | **Config Files** | `config-registry.json` | 27 config files, mode-aware activation |
 | **Config Keys** | `config-schema.json` | 1,000+ keys with types, defaults, validation |
 | **Reports** | `reports-registry.json` | 14 report types, delivery, metrics |
@@ -193,7 +193,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  BASH LAYER (~132,200 lines - 61.7%)                      │
-│  ├─ CLI Interface (54 commands)                            │
+│  ├─ CLI Interface (76 commands)                            │
 │  ├─ Core Modules (DDoS, Portscan, Login, Botscan, RBL)    │
 │  ├─ Unified Exporter (Prometheus, Zabbix, Connectors)     │
 │  ├─ Health & Auto-Heal (FHS, tmpfiles.d)                  │

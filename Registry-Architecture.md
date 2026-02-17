@@ -13,7 +13,7 @@ NFTBan uses a unified registry system to maintain single sources of truth for co
 │  │ commands.registry   │  │ config-registry     │  │ reports-registry    │  │
 │  │       .yml          │  │       .json         │  │       .json         │  │
 │  │                     │  │                     │  │                     │  │
-│  │  54 CLI commands    │  │  24 config files    │  │  18 report types    │  │
+│  │  76 CLI commands    │  │  24 config files    │  │  18 report types    │  │
 │  │  • categories       │  │  • mode activation  │  │  • CLI commands     │  │
 │  │  • RBAC/audience    │  │  • runtime checks   │  │  • metrics          │  │
 │  │  • capabilities     │  │  • categories       │  │  • API endpoints    │  │
@@ -36,7 +36,7 @@ NFTBan uses a unified registry system to maintain single sources of truth for co
 
 | Registry | File | Purpose | Count |
 |----------|------|---------|-------|
-| CLI Commands | `commands.registry.yml` | Command definitions, RBAC, capabilities | 54 commands |
+| CLI Commands | `commands.registry.yml` | Command definitions, RBAC, capabilities | 76 commands |
 | Config Files | `cli/lib/nftban/data/config-registry.json` | Config file metadata, mode activation | 24 files |
 | Config Schema | `cli/lib/nftban/data/config-schema.json` | Key definitions, types, validation | 960 keys |
 | Reports | `cli/lib/nftban/data/reports-registry.json` | Report types, metrics, delivery | 18 reports |
