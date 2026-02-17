@@ -29,11 +29,12 @@ Hardening, monitoring, maintenance, and emergency procedures for NFTBan deployme
 
 ## Security Advisories
 
-### CVE-2024-NFTBAN-001 - Rule Order Bypass (FIXED in v0.32.6)
+### NFTBan-SA-2024-001 - Rule Order Bypass (FIXED in v0.32.6)
 
+**Advisory ID:** NFTBan-SA-2024-001 (No CVE assigned)
 **Severity:** HIGH
 **Affected Versions:** v0.32.5 and earlier
-**Fixed in:** v0.32.6 (2025-11-05)
+**Fixed in:** v0.32.6 (2024-11-05)
 
 **Issue:** Blacklist checks ran AFTER port allow rules, allowing blacklisted IPs to bypass firewall and access SSH/services.
 
