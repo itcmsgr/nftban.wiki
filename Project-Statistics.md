@@ -151,6 +151,22 @@ Codebase metrics and project size evaluation.
 | **Systemd Units** | 38 service/timer/socket units |
 | **Test Coverage** | Smoke tests + validators |
 | **Config Pattern** | Standard .conf/.conf.local |
+| **OpenSSF Scorecard** | **7+ (enterprise-grade)** |
+
+### OpenSSF Scorecard Achievement (v1.16.0)
+
+NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterprise-grade security practices:
+
+| Check | Status |
+|-------|--------|
+| **Code-Review** | Enforced via branch protection |
+| **Branch-Protection** | Required reviews + signed commits |
+| **Signed-Releases** | SLSA Level 3 provenance |
+| **Vulnerabilities** | govulncheck + Trivy CVE scanning |
+| **SAST** | gosec + CodeQL analysis |
+| **Secret Scanning** | gitleaks in CI pipeline |
+| **Dependency Updates** | Dependabot enabled |
+| **SBOM** | Syft-generated SPDX artifacts |
 
 ---
 
@@ -173,7 +189,7 @@ Codebase metrics and project size evaluation.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.15.0                           │
+│                     NFTBAN v1.16.0                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  BASH LAYER (~132,200 lines - 61.7%)                      │
@@ -262,7 +278,8 @@ Codebase metrics and project size evaluation.
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-11** | **v1.15.0** | **~214,200** | **~254,000** | **Suricata optimizations, brand alignment, documentation** |
+| **2026-02-17** | **v1.16.0** | **~214,200** | **~254,000** | **OpenSSF Scorecard 7+, enterprise security hardening** |
+| 2026-02-11 | v1.15.0 | ~214,200 | ~254,000 | Suricata optimizations, brand alignment, documentation |
 | 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
 | 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
 | 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |

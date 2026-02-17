@@ -10,7 +10,7 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.15.0 |
+| **Version** | 1.16.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
@@ -20,8 +20,9 @@ It provides automated threat detection and response with native nftables control
 
 ## Audit Status
 
-**Last Audit:** 2026-02-06
+**Last Audit:** 2026-02-17
 **Overall Risk:** MEDIUM
+**OpenSSF Scorecard:** 7+ (supply-chain hardened)
 
 | Severity | Count | Status |
 |----------|-------|--------|

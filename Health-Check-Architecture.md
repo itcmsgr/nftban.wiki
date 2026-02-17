@@ -368,4 +368,4 @@ Configure alerting based on health status:
 
 ---
 
-*Documentation based on NFTBan v1.15.0 health check implementation.*
+*Documentation based on NFTBan v1.16.0 health check implementation.*
