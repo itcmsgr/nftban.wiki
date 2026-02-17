@@ -29,7 +29,7 @@ NFTBan uses a file-based metrics backend with optional export adapters. No exter
   - [Troubleshooting](#troubleshooting)
 - [CLI Commands](#cli-commands)
 - [Configuration Reference](#configuration-reference)
-- [Module Resource Metrics](#module-resource-metrics-v1110)
+- [Module Resource Metrics](#module-resource-metrics-v1160)
 - [References](#references)
 
 ---
@@ -668,7 +668,7 @@ systemctl list-timers 'nftban-*'
 
 ---
 
-## Module Resource Metrics (v1.15.0)
+## Module Resource Metrics (v1.16.0)
 
 NFTBan tracks resource usage per-module for capacity planning and performance monitoring.
 
