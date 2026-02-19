@@ -551,6 +551,89 @@ nftban firewall validate
 
 ---
 
+### Issue 6: Rogue Tables Detected (v1.17.6+)
+
+**Symptom:**
+```
+WARNING: Rogue table detected: ip raw
+WARNING: Rogue table detected: ip6 raw
+```
+
+**Cause:** `iptables-nft`, Docker, or fail2ban created additional tables
+
+**Fix:**
+```bash
+# Auto-remove rogue tables (runs every 15 min via autoheal)
+nftban firewall rebuild
+
+# Or manual removal
+nft delete table ip raw
+nft delete table ip6 raw
+nft delete table ip filter
+nft delete table ip nat
+
+# Verify
+nft list tables
+```
+
+**Prevention:** The autoheal system (v1.17.6+) automatically removes rogue tables every 15 minutes.
+
+---
+
+### Issue 7: cPanel xt-target Rules (v1.17.5+)
+
+**Symptom:**
+```
+Error: Could not process rule: No such file or directory
+nftables.service failed to start
+```
+
+**Cause:** cPanel with `iptables-nft` backend injects legacy `xt target REDIRECT` rules into `/etc/sysconfig/nftables.conf`
+
+**Fix:**
+```bash
+# Check for xt-target rules
+nft -c -f /etc/sysconfig/nftables.conf 2>&1 | grep -i "xt target"
+
+# Auto-fix (runs every 15 min via autoheal)
+# The fix backs up and replaces the config
+
+# Manual fix
+cp /etc/sysconfig/nftables.conf /etc/sysconfig/nftables.conf.backup
+cat > /etc/sysconfig/nftables.conf << 'EOF'
+#!/usr/sbin/nft -f
+include "/etc/nftban/nftables.conf"
+EOF
+
+systemctl restart nftables
+```
+
+**Prevention:** The autoheal system (v1.17.5+) automatically detects and fixes xt-target rules.
+
+---
+
+### Issue 8: Schema Corruption (Complete Reset)
+
+**Symptom:**
+- Multiple validation errors
+- `nftban firewall rebuild` fails
+- Cannot load NFTBan schema
+
+**Cause:** Severe schema corruption from multiple sources
+
+**Fix:**
+```bash
+# Complete reset (WARNING: loses all bans/whitelist)
+nftban firewall reset --force
+
+# After reset, restore data
+nftban whitelist sync       # Auto-detect system IPs
+nftban geoban sync          # Restore country blocks
+nftban feeds sync           # Restore threat feeds
+```
+
+---
+
 ## 📊 Schema Specification File
 
 ### Location

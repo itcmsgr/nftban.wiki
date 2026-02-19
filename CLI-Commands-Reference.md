@@ -273,6 +273,57 @@ nftban nftables backup
 nftban nftables restore
 ```
 
+### firewall
+
+Schema management and validation. **New in v1.17.7.**
+
+```bash
+# Validate schema structure
+nftban firewall validate
+nftban firewall validate --json
+
+# Check IP/port status
+nftban firewall check 1.2.3.4
+nftban firewall check 22
+
+# Statistics
+nftban firewall stats
+nftban firewall stats --json
+
+# View firewall logs
+nftban firewall logs
+nftban firewall logs --live
+
+# Reload ruleset from config
+nftban firewall reload
+
+# Rebuild schema (fix corruption, keeps IPs)
+nftban firewall rebuild
+nftban firewall rebuild --force
+
+# Complete reset (fresh start, loses all data)
+nftban firewall reset --force
+```
+
+| Subcommand | Purpose |
+|------------|---------|
+| `validate` | Check schema structure against NFTBan spec |
+| `check` | Check if IP or port is blocked/allowed |
+| `stats` | Show tables, chains, sets, rule counts |
+| `logs` | View firewall logs (on-demand) |
+| `reload` | Reload nftables from config |
+| `rebuild` | Rebuild schema, remove rogue tables, keep IPs |
+| `reset` | Complete reset (flush all, rebuild clean) |
+
+**When to use rebuild vs reset:**
+
+| Scenario | Command |
+|----------|---------|
+| Schema validation errors | `nftban firewall rebuild` |
+| Rogue tables (ip raw, ip6 raw) | `nftban firewall rebuild` |
+| Complete corruption | `nftban firewall reset --force` |
+| Fresh start needed | `nftban firewall reset --force` |
+
 ### ban / unban
 
 ```bash

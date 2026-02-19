@@ -164,6 +164,45 @@ The health service can only restart services in the Polkit allowlist.
 - `nftban-watchdog.service`
 - `nftban-suricata.service`
 
+### Schema Protection (v1.17.5+)
+
+The autoheal system includes schema protection that runs every 15 minutes via `nftban-maintenance.timer`.
+
+**Checks performed:**
+
+| Check | Action | Since |
+|-------|--------|-------|
+| cPanel xt-target rules | Auto-fix nftables.conf | v1.17.5 |
+| Rogue tables (ip raw, ip6 raw) | Auto-delete | v1.17.6 |
+| Schema validation | Log errors | v1.17.6 |
+
+**Rogue Table Detection:**
+
+Tables created by `iptables-nft`, Docker, or fail2ban can corrupt NFTBan schema:
+
+```bash
+# Allowed tables
+table ip nftban      # NFTBan IPv4
+table ip6 nftban     # NFTBan IPv6
+table inet filter    # System default (OK)
+
+# Rogue tables (auto-deleted by autoheal)
+table ip raw         # Created by iptables-nft
+table ip6 raw        # Created by iptables-nft
+table ip filter      # Created by iptables-nft
+table ip nat         # Created by Docker
+```
+
+**Manual Schema Repair:**
+
+```bash
+# Rebuild schema (keeps IPs)
+nftban firewall rebuild
+
+# Complete reset (fresh start)
+nftban firewall reset --force
+```
+
 ---
 
 ## Service Dependencies
