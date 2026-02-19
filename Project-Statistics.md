@@ -153,7 +153,7 @@ Codebase metrics and project size evaluation.
 | **Config Pattern** | Standard .conf/.conf.local |
 | **OpenSSF Scorecard** | **7+ (enterprise-grade)** |
 
-### OpenSSF Scorecard Achievement (v1.16.0)
+### OpenSSF Scorecard Achievement (v1.18.0)
 
 NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterprise-grade security practices:
 
@@ -189,7 +189,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     NFTBAN v1.16.0                           │
+│                     NFTBAN v1.18.0                           │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
 │  BASH LAYER (~132,200 lines - 61.7%)                      │
@@ -278,7 +278,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-17** | **v1.16.0** | **~214,200** | **~254,000** | **OpenSSF Scorecard 7+, enterprise security hardening** |
+| **2026-02-17** | **v1.18.0** | **~214,200** | **~254,000** | **OpenSSF Scorecard 7+, enterprise security hardening** |
 | 2026-02-11 | v1.15.0 | ~214,200 | ~254,000 | Suricata optimizations, brand alignment, documentation |
 | 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
 | 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |

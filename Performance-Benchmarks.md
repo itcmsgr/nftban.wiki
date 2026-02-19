@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-Comprehensive performance analysis of NFTBan v1.16.0 async IPC architecture with real kernel-level netlink measurements.
+Comprehensive performance analysis of NFTBan v1.18.0 async IPC architecture with real kernel-level netlink measurements.
 
 ---
 
@@ -54,7 +54,7 @@ Comprehensive performance analysis of NFTBan v1.16.0 async IPC architecture with
 
 - **Go**: 1.22+ (varies by lab)
 - **nftables**: v1.0.9 (Old Doc Yak #3)
-- **NFTBan**: v1.16.0
+- **NFTBan**: v1.18.0
 
 ---
 
@@ -267,4 +267,4 @@ sudo go test -bench=. -benchtime=5s ./pkg/opqueue/...
 
 ---
 
-*Benchmarks conducted February 2026 on NFTBan v1.16.0*
+*Benchmarks conducted February 2026 on NFTBan v1.18.0*
