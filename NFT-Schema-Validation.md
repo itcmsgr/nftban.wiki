@@ -20,49 +20,66 @@ Key features:
 
 ## Table Architecture
 
-### Why Separate ip/ip6 Tables (Not inet Dual-Stack)?
+### NFTBan Table Architecture
 
-NFTBan uses **SEPARATE** IPv4 and IPv6 tables instead of a combined `inet` table.
+NFTBan uses **separate** IPv4 and IPv6 tables for clarity, performance, and maintainability.
 
-**❌ WRONG APPROACH (inet dual-stack):**
-```nft
-table inet nftban {
-    set blacklist_v4 { type ipv4_addr; ... }   # Need suffix
-    set blacklist_v6 { type ipv6_addr; ... }   # Need suffix
-
-    chain input {
-        ip saddr @blacklist_v4 drop            # Need ip prefix
-        ip6 saddr @blacklist_v6 drop           # Need ip6 prefix
-    }
-}
-```
-
-**✅ CORRECT APPROACH (separate ip/ip6):**
+**NFTBan Schema (v1.18.0):**
 ```nft
 table ip nftban {
-    set blacklist { type ipv4_addr; ... }      # Clean name
+    set whitelist_ipv4 { type ipv4_addr; flags interval; }
+    set blacklist_ipv4 { type ipv4_addr; flags interval,timeout; }
+    set tcp_ports_in { type inet_service; }
+    set tcp_ports_out { type inet_service; }
+    set udp_ports_in { type inet_service; }
+    set udp_ports_out { type inet_service; }
 
     chain input {
-        ip saddr @blacklist drop               # No prefix needed
+        type filter hook input priority 0; policy drop;
+        ct state invalid drop
+        iif lo accept
+        ip saddr @whitelist_ipv4 accept
+        ip saddr @blacklist_ipv4 drop
+        ct state established,related accept
+        tcp dport @tcp_ports_in accept
+        udp dport @udp_ports_in accept
     }
+
+    chain forward { type filter hook forward priority 0; policy drop; }
+    chain output { type filter hook output priority 0; policy accept; }
 }
 
 table ip6 nftban {
-    set blacklist { type ipv6_addr; ... }      # Clean name
+    set whitelist_ipv6 { type ipv6_addr; flags interval; }
+    set blacklist_ipv6 { type ipv6_addr; flags interval,timeout; }
+    set tcp_ports_in { type inet_service; }
+    set tcp_ports_out { type inet_service; }
+    set udp_ports_in { type inet_service; }
+    set udp_ports_out { type inet_service; }
 
     chain input {
-        ip6 saddr @blacklist drop              # No prefix needed
+        type filter hook input priority 0; policy drop;
+        ct state invalid drop
+        iif lo accept
+        ip6 saddr @whitelist_ipv6 accept
+        ip6 saddr @blacklist_ipv6 drop
+        ct state established,related accept
+        tcp dport @tcp_ports_in accept
+        udp dport @udp_ports_in accept
+        icmpv6 type { nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
     }
+
+    chain forward { type filter hook forward priority 0; policy drop; }
+    chain output { type filter hook output priority 0; policy accept; }
 }
 ```
 
 **Benefits:**
-- ✅ **Cleaner**: No `_v4/_v6` suffixes on set names
-- ✅ **Simpler**: No `ip/ip6` prefixes in rules (kernel knows family)
-- ✅ **Performance**: Kernel routes by family first anyway
-- ✅ **Port Management**: Each family has own `tcp_ports/udp_ports` sets
-- ✅ **Maintenance**: Clear separation, easier to debug
-- ✅ **Efficiency**: No mixed-family lookups, direct routing
+- **Unified Blacklist**: All ban sources (feeds, geoban, manual, auto) route to single `blacklist_ipv4/ipv6`
+- **Performance**: Kernel routes by address family first (no mixed lookups)
+- **Port Management**: Each family has directional port sets (`tcp_ports_in/out`, `udp_ports_in/out`)
+- **ICMPv6 ND**: Full neighbor discovery support for IPv6
+- **Timeout Support**: Blacklist supports automatic expiration via nftables timeout flag
 
 ---
 

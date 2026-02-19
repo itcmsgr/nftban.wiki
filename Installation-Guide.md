@@ -517,11 +517,13 @@ nftban smoke quick
 ### Check NFTables Rules
 
 ```bash
-# Show nftban table
-nft list table inet nftban
+# Show nftban tables (v2.1: separate ip/ip6)
+nft list table ip nftban
+nft list table ip6 nftban
 
 # Show all sets
-nft list sets inet nftban
+nft list sets ip nftban
+nft list sets ip6 nftban
 
 # Check firewall status
 nftban firewall status

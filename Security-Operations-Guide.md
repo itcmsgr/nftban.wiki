@@ -60,7 +60,7 @@ tcp dport @tcp_ports_in counter accept    ← Then allow ports
 **Recommended Action:**
 - ✅ v1.0+ has this fix built-in
 - Verify fix: `nftban firewall check`
-- Validate rule order: `nft list chain inet nftban_main input`
+- Validate rule order: `nft list chain ip nftban input` (and `ip6 nftban input`)
 
 ---
 
@@ -227,7 +227,8 @@ NFTBan implements **deny-by-default** - all traffic is dropped unless explicitly
 **Verification:**
 ```bash
 nftban firewall status
-nft list table inet nftban_main
+nft list table ip nftban      # IPv4 rules
+nft list table ip6 nftban     # IPv6 rules
 ```
 
 ### Minimize Open Ports
@@ -329,8 +330,13 @@ nftban whitelist add 192.168.0.0/16 "Private network"
 **Option C: Manual nftables rules:**
 
 ```bash
-nft add rule inet nftban input udp dport 111 drop
-nft add rule inet nftban input tcp dport 111 drop
+# v2.1: Use ip/ip6 nftban tables (not inet)
+# IPv4
+nft add rule ip nftban input udp dport 111 drop
+nft add rule ip nftban input tcp dport 111 drop
+# IPv6
+nft add rule ip6 nftban input udp dport 111 drop
+nft add rule ip6 nftban input tcp dport 111 drop
 ```
 
 ### Verification
@@ -1343,7 +1349,9 @@ nftban firewall status
 **2. Emergency flush (LAST RESORT):**
 ```bash
 # Via console only - leaves server unprotected!
-nft flush table inet nftban_main
+# v2.1: Separate ip/ip6 tables
+nft flush table ip nftban      # IPv4
+nft flush table ip6 nftban     # IPv6
 
 # Then immediately whitelist and reapply
 nftban whitelist add YOUR.IP.ADDRESS "Management IP"
@@ -1425,8 +1433,9 @@ systemctl status nftban-core nftban-suricata
 journalctl -u nftban-core -n 100
 journalctl -u nftban-suricata -n 100
 
-# 4. Verify firewall rules loaded
-nft list table inet nftban_main
+# 4. Verify firewall rules loaded (v2.1: separate ip/ip6 tables)
+nft list table ip nftban       # IPv4
+nft list table ip6 nftban      # IPv6
 
 # 5. Check configuration syntax
 nftban config check

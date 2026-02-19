@@ -458,7 +458,7 @@ nftban-core sync
 
 ### nftables Isolation
 
-NFTBan uses its own nftables table (`table inet nftban`) which is completely isolated from any panel-managed firewall rules.
+NFTBan uses its own nftables tables (`table ip nftban` and `table ip6 nftban`) which are completely isolated from any panel-managed firewall rules.
 
 ```
                      Linux Netfilter (Kernel)
@@ -468,10 +468,10 @@ NFTBan uses its own nftables table (`table inet nftban`) which is completely iso
 │  │   nftables native   │      │      iptables-nft           │  │
 │  │   (NFTBan rules)    │      │   (Panel mail routing)      │  │
 │  │                     │      │                             │  │
-│  │  table inet nftban  │      │  Translates iptables ->     │  │
-│  │  {                  │      │  nftables at runtime        │  │
-│  │    chain input ...  │      │                             │  │
-│  │    chain forward ...│      │  REDIRECT rules work here   │  │
+│  │  table ip nftban    │      │  Translates iptables ->     │  │
+│  │  table ip6 nftban   │      │  nftables at runtime        │  │
+│  │  {                  │      │                             │  │
+│  │    chain input ...  │      │  REDIRECT rules work here   │  │
 │  │  }                  │      │                             │  │
 │  └─────────────────────┘      └─────────────────────────────┘  │
 │                                                                 │

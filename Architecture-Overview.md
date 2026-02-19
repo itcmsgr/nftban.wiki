@@ -141,7 +141,7 @@ sequenceDiagram
         CLI-->>UI: Exit code 1
         UI-->>Browser: 400 Bad Request
     else IP valid
-        Core->>NFT: nft add element inet nftban blocklist
+        Core->>NFT: IPC ban → blacklist_ipv4/ipv6 (via daemon)
         NFT-->>Core: Success
         Core->>Core: Log to audit log
         Core-->>CLI: Success JSON
