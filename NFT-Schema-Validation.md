@@ -112,11 +112,18 @@ Port rules now support explicit direction control:
 
 All port operations automatically apply to both IPv4 (`ip nftban`) and IPv6 (`ip6 nftban`) tables.
 
-**Blacklist Set Details:**
-- Supports **permanent** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 }`
-- Supports **temporary** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 timeout 1h }`
-- Metadata (reason, date, source) stored in config files, NOT in nftables
-- Consolidated from: manual bans + threat feeds + geoban + country blocking
+**Unified Blacklist (v1.18.0+):**
+- **All sources** route to single `blacklist_ipv4/ipv6` set:
+  - Threat feeds (Spamhaus, AbuseIPDB, Firehol)
+  - Geographic blocking (country codes)
+  - Login failures (SSH, PAM)
+  - DDoS detection (rate limits, SYN flood)
+  - Port scan detection
+  - Manual bans (CLI, Web UI)
+- **Permanent** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 }`
+- **Temporary** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 timeout 1h }`
+- **Source tracking**: Maintained in Go daemon database (not nftables)
+- **CIDR aggregation**: Prevents duplicate IPs, reduces memory usage
 
 ### Chains (per table)
 
