@@ -180,7 +180,7 @@ nftban suricata set-action SSH_BRUTE_FORCE drop
 
 ---
 
-## Alert Routing (v1.16.0+)
+## Alert Routing (v1.19.0+)
 
 NFTBan routes each Suricata alert to exactly one module, preventing duplicate scoring.
 
@@ -630,11 +630,11 @@ If experiencing high CPU:
 
 ---
 
-## System-Level Performance Tuning (v1.16.0+)
+## System-Level Performance Tuning (v1.19.0+)
 
 NFTBan Suricata profiles include optimized YAML settings, but maximum performance requires system-level tuning.
 
-### Baseline Profile Optimizations (v1.16.0, updated v1.12.7)
+### Baseline Profile Optimizations (v1.19.0, updated v1.12.7)
 
 All NFTBan Suricata profiles now include:
 

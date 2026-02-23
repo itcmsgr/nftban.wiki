@@ -263,8 +263,8 @@ sudo go test -bench=. -benchtime=5s ./pkg/opqueue/...
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.13.0 | 2026-02-12 | Initial benchmark suite, streaming replace_set, priority scheduling |
-| 1.16.0 | 2026-02-17 | Updated version references |
+| 1.19.0 | 2026-02-17 | Updated version references |
 
 ---
 
-*Benchmarks conducted February 2026 on NFTBan v1.18.0*
+*Benchmarks conducted February 2026 on NFTBan v1.19.0*
