@@ -1,6 +1,6 @@
 # Security CI/CD Pipeline
 
-NFTBan employs a **defense-in-depth security strategy** with **16 automated workflows** and **12 dedicated security tools** that scan every commit, pull request, and release.
+NFTBan employs a **defense-in-depth security strategy** with **18 automated workflows** and **16 dedicated security tools** that scan every commit, pull request, and release.
 
 ---
 
@@ -108,6 +108,28 @@ NFTBan employs a **defense-in-depth security strategy** with **16 automated work
 | **SLSA Provenance** | `slsa-go-releaser.yml` | Level 3 | sigstore attestation |
 | **Syft SBOM** | `release.yml` | N/A | SPDX-JSON |
 | **Scorecard** | `scorecard.yml` | N/A | SARIF |
+| **Socket.dev** | GitHub App | N/A | PR comments |
+
+---
+
+### 2026 OSSRA Compliance
+
+| Tool | Workflow | Purpose |
+|------|----------|---------|
+| **go-licenses** | `ossra-remediation.yml` | License compliance (blocks copyleft) |
+| **SPDX Validation** | `ossra-remediation.yml` | License header enforcement |
+| **Libyear** | `ossra-remediation.yml` | Dependency freshness tracking |
+| **Lychee** | `ossra-remediation.yml` | URL validation (anti-hallucination) |
+
+#### go-licenses
+- **Purpose:** Prevent copyleft license contamination
+- **Blocks:** GPL, AGPL, LGPL, CC-BY-SA
+- **Coverage:** All Go dependencies
+
+#### Lychee
+- **Purpose:** Validate URLs in documentation and code
+- **Detects:** Hallucinated URLs from AI-generated code
+- **Coverage:** All `.md` and `.go` files
 
 #### SLSA Level 3 Provenance
 - **Purpose:** Cryptographic build attestation
