@@ -373,4 +373,4 @@ nftban geoip config set-source dbip
 
 ---
 
-**Last updated:** January 2026 | NFTBan v1.0.0
+**Last updated:** March 2026 | NFTBan v1.19.10

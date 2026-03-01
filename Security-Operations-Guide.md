@@ -708,28 +708,34 @@ journalctl -u nftban-core-feeds
 
 ## Geo-Blocking Configuration
 
-NFTBan v1.0 includes GeoIP-based country filtering using MaxMind databases.
+NFTBan includes GeoIP-based country filtering using DB-IP Lite (default) or MaxMind GeoLite2 (optional).
 
-### Setup Requirements
+### Quick Start (DB-IP Lite - No Registration Required)
 
-1. **Obtain MaxMind license key** from https://www.maxmind.com/en/geolite2/signup (free tier available)
+```bash
+# Download database (works out of the box)
+sudo nftban-core geoip update
 
-2. **Store license key securely:**
+# Verify database is ready
+nftban-core geoip status
+```
+
+That's it. No license key or registration required with DB-IP Lite.
+
+### Optional: Use MaxMind Instead
+
+If you prefer MaxMind GeoLite2 (offers city-level data and weekly updates):
+
+1. **Get free license key** from https://www.maxmind.com/en/geolite2/signup
+
+2. **Configure NFTBan:**
    ```bash
-   vi /etc/nftban/nftban.conf
-   # Set: NFTBAN_GEOIP_LICENSE_KEY="your_key_here"
+   nftban geoip config set-source maxmind
+   nftban geoip config set-key YOUR_LICENSE_KEY
+   sudo nftban-core geoip update
    ```
 
-3. **Enable GeoIP:**
-   ```bash
-   vi /etc/nftban/nftban.conf
-   # Set: NFTBAN_GEOIP_ENABLED="true"
-   ```
-
-4. **Download GeoIP database:**
-   ```bash
-   nftban geoip update
-   ```
+**[Full GeoIP Database Guide](GeoIP-Database-Guide)**
 
 ### Configure Geo-Blocking Rules
 

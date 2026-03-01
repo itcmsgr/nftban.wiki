@@ -184,15 +184,21 @@ NFTBAN_CONNECTOR_FILE_PATH="/var/lib/nftban/exports/metrics.ndjson"
 # GEOIP CONFIGURATION
 # =============================================================================
 NFTBAN_GEOIP_ENABLED="false"
-#NFTBAN_GEOIP_LICENSE_KEY=""
+#GEOIP_DB_SOURCE="dbip"              # "dbip" (default) or "maxmind"
+#GEOIP_MAXMIND_LICENSE_KEY=""        # Only required if using MaxMind
 ```
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NFTBAN_GEOIP_ENABLED` | "false" | Enable GeoIP blocking |
-| `NFTBAN_GEOIP_LICENSE_KEY` | "" | MaxMind license key (required for updates) |
+| `GEOIP_DB_SOURCE` | "dbip" | Database provider: `dbip` (default, no registration) or `maxmind` |
+| `GEOIP_MAXMIND_LICENSE_KEY` | "" | MaxMind license key (only required if using MaxMind) |
 
-**Get License Key:** https://www.maxmind.com/en/geolite2/signup
+**Default Provider:** DB-IP Lite - no registration or license key required. Works out of the box.
+
+**Optional:** To use MaxMind GeoLite2 instead, get free license key from https://www.maxmind.com/en/geolite2/signup
+
+**[Full GeoIP Database Guide](GeoIP-Database-Guide)**
 
 ---
 
