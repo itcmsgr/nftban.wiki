@@ -669,10 +669,26 @@ Trusted CDN/cloud provider whitelisting.
 
 ```bash
 nftban trust list
+nftban trust list --json
+nftban trust status
+nftban trust status --json
+nftban trust status CLOUDFLARE --json
 sudo nftban trust enable CLOUDFLARE
 sudo nftban trust disable CLOUDFLARE
 sudo nftban trust update
-nftban trust status
+```
+
+**JSON Output (v1.19.13):**
+
+```bash
+# List all providers with counts
+nftban trust list --json | jq '.providers[] | select(.enabled==true)'
+
+# Get status of specific provider
+nftban trust status CLOUDFLARE --json | jq '{provider, ip_count: .ipv4_count + .ipv6_count}'
+
+# Summary statistics
+nftban trust status --json | jq '{enabled: .enabled_count, total_ips: .total_ranges}'
 ```
 
 **Providers:** `CLOUDFLARE`, `AWS`, `GOOGLE`, `AZURE`, `DIGITALOCEAN`, `FASTLY`
