@@ -397,11 +397,41 @@ nftban port remove 8080
 nftban port block 3389              # Block RDP
 nftban port unblock 3389            # Unblock (adds with both/inout)
 
-# Status
-nftban port status
+# Status (3-section view)
+nftban port status                  # All sections
+nftban port status --listening      # Only listening services
+nftban port status --inbound        # Only inbound firewall policy
+nftban port status --outbound       # Only outbound firewall policy
 nftban port status --json
 nftban port detailed
 ```
+
+#### Egress (Outbound) Policy Management
+
+Audit and enforce outbound port policy. Captures unknown outbound connections for learning.
+
+```bash
+# View outbound counters and allowed ports
+nftban port egress stats
+
+# Audit unknown outbound ports (last 24h default)
+nftban port egress audit
+nftban port egress audit 48         # Last 48 hours
+
+# Get recommendations based on audit
+nftban port egress recommend
+
+# Enable restrictive outbound policy (policy drop)
+nftban port egress enforce
+```
+
+**Workflow:**
+1. `nftban port egress stats` - Check current counters
+2. `nftban port egress audit 48` - Collect traffic data
+3. `nftban port egress recommend` - See suggested additions
+4. `nftban port add <port> tcp out` - Add missing ports
+5. `nftban emulate --out :443` - Test if port allowed
+6. `nftban port egress enforce` - Enable restrictive mode
 
 **4-Set nftables Architecture:**
 
@@ -1034,34 +1064,39 @@ Simulate packet decision and explain why an IP would be blocked or allowed. Esse
 
 ```
 nftban emulate <ip> [options]
+nftban emulate --out <ip:port>      # Test outbound connection
 ```
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `<ip>` | Yes | IPv4 or IPv6 address to test |
+| `<ip>` | Yes* | IPv4 or IPv6 address to test (*not needed with --out) |
 
 | Option | Short | Values | Default | Description |
 |--------|-------|--------|---------|-------------|
-| `--proto` | `-p` | tcp, udp, icmp | - | Protocol to test |
-| `--port` | - | 1-65535 | - | Port number |
+| `--out` | - | ip:port or :port | - | Test outbound connection to IP:PORT |
+| `--proto` | `-p` | tcp, udp, icmp | tcp | Protocol to test |
+| `--port` | - | 1-65535 | - | Port number (for inbound tests) |
 | `--direction` | `-d` | in, out, fwd | in | Traffic direction |
 | `--json` | `-j` | - | false | JSON output |
 
 ### Examples
 
 ```bash
-# Basic check
+# Inbound: Test if IP can connect TO this server
 nftban emulate 8.8.8.8
-
-# With protocol and port
 nftban emulate 8.8.8.8 --proto tcp --port 22
 
-# Outbound traffic
-nftban emulate 1.2.3.4 --direction out
+# Outbound: Test if this server can connect OUT (egress testing)
+nftban emulate --out 8.8.8.8:443    # Test HTTPS to Google
+nftban emulate --out :3306          # Test MySQL (any destination)
+nftban emulate --out 10.0.0.1:25    # Test SMTP to specific IP
 
 # JSON for scripts/API
 nftban emulate 8.8.8.8 --json
+nftban emulate --out :443 --json
 ```
+
+> **Tip:** Use `nftban emulate --out` before running `nftban port egress enforce` to verify critical outbound ports are allowed.
 
 ### Output: Blocked IP
 
