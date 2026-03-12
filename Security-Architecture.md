@@ -524,6 +524,111 @@ See [Supported Platforms](Supported-Platforms) for the full platform contract.
 
 ---
 
+## IPC Security Architecture (v1.19.27+)
+
+NFTBan uses a defense-in-depth approach to prevent command injection in nftables operations.
+
+### Validation Layers
+
+```
+User Input → CLI Validation → IPC Layer → Go Daemon Validation → nft Command
+     │              │              │                │                 │
+     ▼              ▼              ▼                ▼                 ▼
+  cmd_ban.sh   cmd_validate_ip   JSON/socket   net.ParseIP()    nft add element
+```
+
+| Layer | Location | Validation | Protection |
+|-------|----------|------------|------------|
+| **CLI Entry** | `cmd_ban.sh:105` | `cmd_validate_ip()` | Rejects malformed input early |
+| **IPC Transport** | `nft_ipc.sh` | JSON protocol via `jq` | No shell interpolation in transport |
+| **Go Daemon** | `main.go:1466` | `net.ParseIP()` + `net.ParseCIDR()` | Authoritative validation |
+| **Emergency Mode** | `nft_ipc.sh:357` | `_nft_ipc_validate_ip()` | Defense-in-depth for bypass path |
+
+### Why Defense-in-Depth?
+
+Even if the CLI validates input, the lower-level functions also validate because:
+
+1. **Code paths change** — Future code might call these functions directly
+2. **Emergency mode bypass** — Shell fallback when daemon is down
+3. **Security boundary** — Each layer assumes untrusted input
+
+### Validation Functions
+
+**Shell layer (`validation.sh`):**
+```bash
+nftban_validate_ip "$ip"      # IPv4 or IPv6
+nftban_validate_ipv4 "$ip"    # Strict IPv4: 4 octets, 0-255
+nftban_validate_ipv6 "$ip"    # Hex + colons only
+nftban_validate_cidr "$cidr"  # IP/prefix format
+```
+
+**IPC layer (`nft_ipc.sh`):**
+```bash
+_nft_ipc_validate_ip "$ip"    # Local validation for emergency mode
+```
+
+**Go layer (`pkg/netutil/ip.go`):**
+```go
+net.ParseIP(ip)               // Returns nil if invalid
+net.ParseCIDR(cidr)           // Returns error if invalid
+netutil.IsValidIP(ipStr)      // Boolean wrapper
+```
+
+### Character Whitelists
+
+All validation uses strict character whitelists:
+
+| Type | Allowed Characters | Example |
+|------|-------------------|---------|
+| IPv4 | `0-9.` | `192.168.1.1` |
+| IPv6 | `0-9a-fA-F:` | `2001:db8::1` |
+| CIDR | IPv4/IPv6 + `/0-9` | `10.0.0.0/8` |
+| Port | `0-9` | `8080` |
+
+**Rejected characters:** `` ` $ " \ ; | & > < ( ) { } `` — prevents shell injection
+
+### Files with nft Command Security (v1.19.27)
+
+| File | Function | Validation Added |
+|------|----------|------------------|
+| `nft_ipc.sh` | `nft_emergency_ban()` | `_nft_ipc_validate_ip()` |
+| `nft_ipc.sh` | `nft_emergency_unban()` | `_nft_ipc_validate_ip()` |
+| `cmd_whitelist.sh` | `nftban_whitelist_add_ip()` | `nftban_validate_ip/cidr()` |
+| `cmd_whitelist.sh` | `nftban_whitelist_remove_ip()` | `nftban_validate_ip/cidr()` |
+| `maintenance.sh` | whitelist sync | Inline regex validation |
+| `cmd_firewall.sh` | backup restore | Character whitelist regex |
+| `cmd_flush.sh` | system IP restore | Character whitelist regex |
+
+### Testing Validation
+
+```bash
+# Test CLI validation
+nftban ban '; rm -rf /'           # Expected: "Invalid IP address"
+nftban ban '$(whoami)'            # Expected: "Invalid IP address"
+nftban ban '192.168.1.1; echo x'  # Expected: "Invalid IP address"
+
+# Test IPC validation (Go daemon logs)
+journalctl -u nftband -f
+# Then attempt:
+echo '{"method":"ban","params":{"ip":"$(id)"}}' | socat - /run/nftban/nftband.sock
+# Expected: {"success":false,"error":"invalid IP address"}
+
+# Verify Go validation
+grep "invalid IP" /var/log/nftban/daemon.log
+```
+
+### False Positive Prevention
+
+To avoid rejecting legitimate IPs:
+
+1. **IPv6 compressed notation** — `::1`, `fe80::1` are valid
+2. **CIDR notation** — `10.0.0.0/8` includes the slash
+3. **IPv4-mapped IPv6** — `::ffff:192.168.1.1` is handled
+
+Validation functions are tested against RFC 5321 (IPv4) and RFC 4291 (IPv6) formats.
+
+---
+
 ## High-Risk Areas
 
 Changes to these require extra security review:
