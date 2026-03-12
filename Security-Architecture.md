@@ -629,6 +629,130 @@ Validation functions are tested against RFC 5321 (IPv4) and RFC 4291 (IPv6) form
 
 ---
 
+## Ban-First Architecture (v1.19.27+)
+
+NFTBan uses a **ban-first architecture** where enforcement is immediate and enrichment is asynchronous. This ensures minimal latency in the hot path.
+
+### Architecture Overview
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        BAN REQUEST PATH (SYNC)                      │
+│                                                                     │
+│   nftban ban <ip>  ──►  Whitelist Check  ──►  backend.Ban()  ──►  OK │
+│         │                    │ (BLOCKING)          │ (IMMEDIATE)    │
+│         │                    │                     │                │
+│         ▼                    ▼                     ▼                │
+│   CLI validation      main.go:1474         main.go:1507-1512       │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+                                     │
+                                     │ (POST-BAN, NON-BLOCKING)
+                                     ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                     ENRICHMENT PATH (INFORMATIONAL)                 │
+│                                                                     │
+│   GeoIP Lookup  ──►  Source Tagging  ──►  Log Entry  ──►  Metrics  │
+│   main.go:1544       main.go:1531         main.go:1545              │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                      FEED SYNC PATH (ASYNC)                         │
+│                                                                     │
+│   feeds.conf  ──►  Timer Trigger  ──►  Download  ──►  nft load     │
+│   (enabled)        (every 2 min)       (curl)        (atomic)      │
+│                                                                     │
+│   Result: IPs added to blacklist_ipv4/ipv6 sets BEFORE requests    │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Lookup Classification
+
+| Lookup | Classification | Path | Justification |
+|--------|----------------|------|---------------|
+| Input validation | Decision-critical | **SYNC** | Invalid IP cannot be banned |
+| Whitelist check | Decision-critical | **SYNC** | Whitelisted IPs must never be banned |
+| Set selection (IPv4/IPv6) | Decision-critical | **SYNC** | Determines target nftables set |
+| `backend.Ban()` | Decision-critical | **SYNC** | Authoritative enforcement action |
+| **Feed lookup** | **Precomputed** | **ASYNC (timer)** | Feeds loaded into sets beforehand |
+| **GeoIP lookup** | Metadata only | **Post-ban** | Only affects logging, not ban decision |
+| **ASN/reverse DNS** | Metadata only | **Post-ban** | Only affects analytics |
+
+### Key Design Decisions
+
+**1. Feeds are Precomputed, Not Per-Ban**
+
+Feeds are synchronized asynchronously into nftables sets:
+- Timer: `nftban-core-feeds.timer` (every 2 minutes)
+- Files: `/var/lib/nftban/feeds/*.txt`
+- Sets: `blacklist_ipv4`, `blacklist_ipv6`
+
+When a ban request arrives, the IP is added to the same sets. There is **no per-ban feed lookup**.
+
+**2. GeoIP is Post-Ban Informational**
+
+```go
+// main.go:1507-1512 — Ban executes FIRST
+result, err := d.backend.Ban(d.ctx, nftbackend.BanRequest{
+    IP: ip, Timeout: timeout, Reason: reason, Source: source,
+})
+
+// main.go:1544 — GeoIP lookup AFTER ban (informational only)
+country := lookupCountry(ip)
+_ = banlog.LogBanWithReason(ip, banSource, country, reason)
+```
+
+GeoIP affects:
+- Log entry country field
+- Prometheus metric labels
+- Analytics aggregation
+
+GeoIP does NOT affect:
+- Whether to ban
+- Ban TTL/timeout
+- Target set selection
+- Action type
+
+**3. Enrichment Never Blocks Ban**
+
+If any enrichment lookup fails:
+- Ban still succeeds
+- Log entry uses fallback values (e.g., `country="unknown"`)
+- Metrics still recorded
+
+### Evidence Summary
+
+| File | Line | Finding |
+|------|------|---------|
+| `cmd/nftband/main.go` | 1459-1571 | `handleBanRequest()`: Whitelist check → `Ban()` → GeoIP |
+| `cmd/nftband/main.go` | 1507-1512 | Ban execution: No feed dependency |
+| `cmd/nftband/main.go` | 1544 | GeoIP lookup: Post-ban, informational |
+| `pkg/nftbackend/backend.go` | 224-229 | Set selection: Based on IP type only |
+| `nftban_feeds.sh` | 651-680 | Feeds: Timer-based sync, not per-request |
+
+### Performance Characteristics
+
+| Path | Target Latency | Blocking? |
+|------|---------------|-----------|
+| Ban execution | < 10ms P99 | Yes (minimal) |
+| GeoIP lookup | < 5ms | Yes (post-ban) |
+| Feed sync | 30-60s | No (timer-based) |
+| Enrichment queue | N/A | No (future work) |
+
+### Future Optimizations (Optional)
+
+These are micro-optimizations, not architectural fixes:
+
+1. **GeoIP async decoupling** — Move to enrichment worker
+2. **Latency metrics** — Add `nftban_ban_request_duration_seconds`
+3. **Enrichment queue** — Async metadata updates with BanID correlation
+
+**Note:** The current architecture is already correct. These are polish items.
+
+---
+
 ## High-Risk Areas
 
 Changes to these require extra security review:
