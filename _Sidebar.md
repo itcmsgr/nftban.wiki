@@ -28,6 +28,7 @@
 - [[Performance Benchmarks]]
 
 ## Integration
+- [[HTTP Bot Guard]]
 - [[Suricata IDS Integration]]
 - [[Web Panel Compatibility]]
 - [[GeoIP Database Guide]]

@@ -10,7 +10,7 @@ Codebase metrics and project size evaluation.
 |---------------|---------------|--------|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~217,000** |
+| **Large** | 50,000 - 250,000 | **~220,000** |
 | Very Large | > 250,000 | |
 
 ---
@@ -20,16 +20,16 @@ Codebase metrics and project size evaluation.
 | Category | Lines |
 |----------|------:|
 | **Pure Code (Bash)** | ~117,400 |
-| **Pure Code (Go)** | ~76,800 |
+| **Pure Code (Go)** | ~79,500 |
 | **Pure Code (YAML)** | ~6,500 |
-| **TOTAL PURE CODE** | **~217,000** |
+| **TOTAL PURE CODE** | **~220,000** |
 | | |
 | Config Files | 9,800 |
 | Data (JSON/YAML) | 19,800 |
 | Web (HTML/CSS/JS) | 3,900 |
 | Systemd Units | 2,600 |
 | Documentation (MD) | 29,700 |
-| **GRAND TOTAL** | **~282,800** |
+| **GRAND TOTAL** | **~286,000** |
 
 ---
 
@@ -55,7 +55,7 @@ Codebase metrics and project size evaluation.
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
 | **Bash/Shell** | 241 | ~117,400 | 54.1% | 487 lines |
-| **Go** | 241 | ~76,800 | 35.4% | 319 lines |
+| **Go** | 246 | ~79,500 | 36.1% | 323 lines |
 | **YAML** | 17 | ~6,500 | 3.0% | 383 lines |
 | **Config** | 81 | ~9,800 | 4.5% | 121 lines |
 | **Systemd** | 41 | ~2,600 | 1.2% | 63 lines |
@@ -98,7 +98,7 @@ Codebase metrics and project size evaluation.
 - `nftban-ui` - Web dashboard server (port 3940)
 - `nftban-ui-auth` - PAM authentication daemon
 
-**Major Packages (64):**
+**Major Packages (65):**
 - `pkg/nftbackend` - **Netlink nftables backend (v1.8.0)** - single point of truth
 - `pkg/sync` - NFTManager with google/nftables netlink
 - `pkg/ipc` - Unix socket JSON-RPC client/server
@@ -108,6 +108,7 @@ Codebase metrics and project size evaluation.
 - `pkg/loginmon` - High-performance login detection
 - `pkg/portscan` - Port scan detection module
 - `pkg/ddos` - DDoS protection module
+- `pkg/botguard` - HTTP Bot Guard (kernel-native suspect marking)
 - `pkg/suricata` - Suricata IDS integration
 - `pkg/metrics` - Prometheus metrics
 - `pkg/analytics` - Statistics and reporting
@@ -125,7 +126,7 @@ Codebase metrics and project size evaluation.
 | **Go Packages** | 64 |
 | **Config Keys** | 1,000+ |
 | **Report Types** | 14 |
-| **Protection Modules** | 7 |
+| **Protection Modules** | 8 |
 | **Panel Integrations** | 6 |
 | **Systemd Services** | 26 |
 | **Systemd Timers** | 10 |
@@ -221,12 +222,12 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ```
 +-------------------------------------------------------------+
-|                     NFTBAN v1.19.0                           |
+|                     NFTBAN v1.20.0                           |
 +-------------------------------------------------------------+
 |                                                             |
 |  BASH LAYER (~117,400 lines - 54.1%)                       |
 |  +- CLI Interface (76 commands)                             |
-|  +- Core Modules (DDoS, Portscan, Login, Botscan, RBL)     |
+|  +- Core Modules (DDoS, Portscan, Login, Botscan, BotGuard, RBL)|
 |  +- Unified Exporter (Prometheus, Zabbix, Connectors)       |
 |  +- Health & Auto-Heal (FHS, tmpfiles.d)                    |
 |  +- 2,563 shell functions                                   |
@@ -267,6 +268,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 | **Portscan** | Active | Classic + Suricata IDS |
 | **Login** | Active | Classic + Suricata IDS + Scorer |
 | **Botscan** | Active | URL/User-Agent pattern matching |
+| **Bot Guard** | Active | Kernel-native HTTP crawler detection (v1.20.0) |
 | **Geoban** | Active | Country-level IP blocking |
 | **Feeds** | Active | Threat intelligence feeds |
 | **RBL** | Active | Real-time blackhole list monitoring |
@@ -336,7 +338,8 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 | Date | Version | Pure Code | Total Lines | Notes |
 |------|---------|-----------|-------------|-------|
-| **2026-02-23** | **v1.19.0** | **~217,000** | **~282,800** | **Security maintenance (47 risks, 65 files, 12 CI tools)** |
+| **2026-03-14** | **v1.20.0** | **~220,000** | **~286,000** | **HTTP Bot Guard: kernel-native crawler detection (8 modules, 65 pkgs)** |
+| 2026-02-23 | v1.19.0 | ~217,000 | ~282,800 | Security maintenance (47 risks, 65 files, 12 CI tools) |
 | 2026-02-17 | v1.18.0 | ~214,200 | ~254,000 | OpenSSF Scorecard 7+, enterprise security hardening |
 | 2026-02-11 | v1.15.0 | ~214,200 | ~254,000 | Suricata optimizations, brand alignment, documentation |
 | 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
