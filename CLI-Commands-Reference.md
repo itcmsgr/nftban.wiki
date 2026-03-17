@@ -721,7 +721,7 @@ nftban trust status CLOUDFLARE --json | jq '{provider, ip_count: .ipv4_count + .
 nftban trust status --json | jq '{enabled: .enabled_count, total_ips: .total_ranges}'
 ```
 
-**Providers:** `CLOUDFLARE`, `AWS`, `GOOGLE`, `AZURE`, `DIGITALOCEAN`, `FASTLY`
+**Providers:** `CLOUDFLARE`, `QUICCLOUD`, `AWS`, `GOOGLE`, `AZURE`, `DIGITALOCEAN`, `FASTLY`
 
 **Configuration:** `/etc/nftban/conf.d/trust.conf`
 **Whitelist files:** `/etc/nftban/whitelist.d/30-trust-*.conf`

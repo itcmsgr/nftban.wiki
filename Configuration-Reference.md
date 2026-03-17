@@ -1010,6 +1010,7 @@ TRUST_AUTO_UPDATE_INTERVAL="24"    # hours
 
 # Provider switches (enable with: nftban trust enable PROVIDER)
 TRUST_CLOUDFLARE_ENABLED="false"
+TRUST_QUICCLOUD_ENABLED="false"
 TRUST_AWS_ENABLED="false"
 TRUST_GOOGLE_ENABLED="false"
 TRUST_AZURE_ENABLED="false"
@@ -1027,6 +1028,7 @@ TRUST_DOWNLOAD_TIMEOUT="60"        # seconds
 | Provider | Description | IPv4 | IPv6 |
 |----------|-------------|------|------|
 | `CLOUDFLARE` | CDN/Proxy | Yes | Yes |
+| `QUICCLOUD` | QUIC.cloud / LiteSpeed CDN | Yes | - |
 | `AWS` | Amazon Web Services | Yes | Yes |
 | `GOOGLE` | Google Cloud Platform | Yes | Yes |
 | `AZURE` | Microsoft Azure | Yes | - |
