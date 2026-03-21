@@ -59,17 +59,21 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 
 ### Lab Server Specifications (March 2026)
 
-| Server | OS | Kernel | CPU | RAM | nftables |
-|--------|-----|--------|-----|-----|----------|
-| **lab** | Debian 13 | 6.12.41+deb13-cloud-amd64 | AMD EPYC-Rome (2 vCPU) | 4 GiB | v1.1.1 |
-| **lab1** | Rocky 10.1 | 6.12.0-124.21.1.el10_1 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.1.0 |
-| **lab2** | Ubuntu 24.04.3 LTS | 6.8.0-90-generic | AMD EPYC-Rome (2 vCPU) | 3.7 GiB | v1.0.9 |
-| **lab3** | AlmaLinux 9.7 | 5.14.0-611.16.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
-| **lab4** | AlmaLinux 9.7 | 5.14.0-611.13.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
+| Server | OS | Kernel | CPU | MHz | RAM | L3 Cache |
+|--------|-----|--------|-----|-----|-----|----------|
+| **lab** | Debian 13 | 6.12.41+deb13-cloud | Intel Xeon Skylake (2 vCPU) | 2295 | 3.7 GiB | 16 MiB |
+| **lab1** | Rocky 10.1 | 6.12.0-el10_1 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
+| **lab2** | Ubuntu 24.04.3 | 6.8.0-71-generic | AMD EPYC-Rome (2 vCPU) | 2495 | 3.7 GiB | 16 MiB |
+| **lab3** | AlmaLinux 9.7 | 5.14.0-611.16.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
+| **lab4** | AlmaLinux 9.7 | 5.14.0-611.13.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
+
+All servers: 1 NUMA node, no HT/SMT exposed.
+
+**Note**: lab uses Intel Xeon Skylake (200 MHz slower than AMD EPYC-Rome on lab1-4). This affects absolute timings but not relative comparisons on the same server. For fair cross-distro comparison, tests should run on the same hardware with different OS installations.
 
 ### Software Versions
 
-- **Go**: 1.24.0 (daemon build)
+- **Go**: 1.24.0 (daemon build, CGO_ENABLED=0 static binary)
 - **NFTBan**: v1.32.0 (cache-first architecture)
 - **Test data**: lab has 437,441 real entries (FIREHOL_PROXIES + TOR_EXITS feeds)
 
