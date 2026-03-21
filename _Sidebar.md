@@ -26,6 +26,7 @@
 - [[Systemd Units Overview]]
 - [[Timer Schedule]]
 - [[Performance Benchmarks]]
+- [[Optimization Tools and Tweaks]]
 
 ## Integration
 - [[HTTP Bot Guard]]

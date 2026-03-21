@@ -59,6 +59,10 @@ It provides automated threat detection and response with native nftables control
 - **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, connectors
 - **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
 
+### Performance
+- **[Performance Benchmarks](Performance-Benchmarks)** - IPC latency, netlink throughput, scalability analysis
+- **[Optimization Tools and Tweaks](Optimization-Tools-and-Tweaks)** - CIDR aggregation, feed optimization, large set management
+
 ### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
