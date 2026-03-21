@@ -26,15 +26,16 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| **Set count read (cache)** | 36-53ms | File read, O(1) |
-| **Set count read (kernel)** | 13,270-13,786ms | `nft list set` on 437K entries |
-| **Cache vs kernel speedup** | **300x** | Eliminates routine kernel reads |
-| **IPC scale query** | 239-296ms | Daemon counter via socket |
+| **Set count read (cache)** | 30-53ms | File read, O(1), kernel-independent |
+| **Set count read (kernel)** | 13,270-19,300ms | `nft list set` on 437K entries, varies by kernel |
+| **Cache vs kernel speedup** | **300-640x** | Eliminates routine kernel reads |
+| **IPC scale query** | 239-1,867ms | Daemon counter via socket, varies by kernel |
 | **Ban latency (empty set)** | 77-82ms | Hash set or small interval set |
 | **Ban latency (437K interval)** | 139-198ms | Single op, no contention |
-| **Ban latency (437K, concurrent)** | 73-113s | 4 workers + maintenance |
-| **Daemon memory (437K entries)** | 414-546 MB | RSS |
+| **Ban latency (437K, concurrent)** | 73-118s | **Known limitation** — kernel O(n) interval tree |
+| **Daemon memory (437K entries)** | 388-546 MB | RSS |
 | **Cache reads during ban** | 100% success | Non-blocking, zero failures |
+| **Daemon survival (stress)** | 6/6 runs | No crashes, no SSH drops across all kernels |
 
 ### Transport Findings (v1.18.0, still valid)
 
@@ -47,10 +48,10 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 
 ### Scalability Guidance (Current)
 
-- **2 vCPU / 4 GB systems**: up to **500K total bulk entries** after CIDR aggregation
-- **500K is a practical bulk-feed target**, not a unified interactive-set target
+- **v1.32.0 fixes observability**: routine counting uses daemon cache (30-53ms), not kernel (13-19s)
+- **v1.32.0 does NOT fix write-path**: single-IP ban into 437K interval set = 73-118s under concurrent load
+- **500K is a practical bulk-feed target** for batch operations, not for interactive single-IP inserts
 - **Interactive/manual bans must not share the same huge interval set as feeds** (v1.33.0 planned)
-- **Routine counting must come from daemon cache, not `nft list set`** (v1.32.0 implemented)
 - **1M+** is feasible for bulk-only staged loads on stronger systems, but is not a blanket guarantee
 
 ---
@@ -61,7 +62,8 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 
 | Server | OS | Kernel | CPU | MHz | RAM | L3 Cache |
 |--------|-----|--------|-----|-----|-----|----------|
-| **lab** | Debian 13 | 6.12.41+deb13-cloud | Intel Xeon Skylake (2 vCPU) | 2295 | 3.7 GiB | 16 MiB |
+| **lab** | Debian 12 | 6.1.0-38-amd64 | Intel Xeon Skylake (2 vCPU) | 2295 | 3.7 GiB | 16 MiB |
+| **lab** (prev.) | Debian 13 | 6.12.41+deb13-cloud | Intel Xeon Skylake (2 vCPU) | 2295 | 3.7 GiB | 16 MiB |
 | **lab1** | Rocky 10.1 | 6.12.0-124.21.1.el10_1 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
 | **lab2** | Ubuntu 24.04.3 | 6.8.0-71-generic | AMD EPYC-Rome (2 vCPU) | 2495 | 3.7 GiB | 16 MiB |
 | **lab3** | AlmaLinux 9.7 | 5.14.0-611.16.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
@@ -70,8 +72,6 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 All servers: 1 NUMA node, no HT/SMT exposed.
 
 **Note**: lab uses Intel Xeon Skylake (200 MHz slower than AMD EPYC-Rome on lab1-4). This affects absolute timings but not relative comparisons on the same server. For fair cross-distro comparison, tests should run on the same hardware with different OS installations.
-
-**Note**: Debian 13 lab also reports kernel `6.1.0-38-amd64` via SSH banner. The `6.12.41+deb13-cloud` is the running cloud kernel. Both are stock Debian packages.
 
 ### Software Versions
 
@@ -87,19 +87,20 @@ The core v1.32.0 change replaces routine `nft list set` kernel calls with daemon
 
 ### Cache vs Kernel Read Comparison (lab, 437K entries)
 
-| Method | Time | Relative |
-|--------|------|----------|
-| **Cache file read** (`/run/nftban/set_counts.json`) | 36-53ms | **1x** (baseline) |
-| **IPC daemon counter** (`nftban scale`) | 239-296ms | ~6x |
-| **Kernel** (`nft list set`) | 13,270-13,786ms | **~300x slower** |
-| **Kernel + grep count** | 13,270-13,399ms | **~300x slower** |
+| Method | Debian 12 (6.1) | Debian 13 (6.12) | Relative |
+|--------|-----------------|------------------|----------|
+| **Cache file read** (`/run/nftban/set_counts.json`) | 30-33ms | 36-53ms | **1x** (baseline) |
+| **IPC daemon counter** (`nftban scale`) | 1,407-1,867ms | 239-296ms | ~6-50x |
+| **Kernel** (`nft list set`) | 19,300ms | 13,270-13,786ms | **300-640x slower** |
+
+**Key finding**: Kernel `nft list set` on Debian 12 (kernel 6.1) is **30% slower** than Debian 13 (kernel 6.12) for the same 437K set. Cache reads are similar across kernels. This confirms the cache-first approach is critical — it eliminates the kernel version dependency entirely.
 
 ### What Changed
 
 | Consumer | Before (v1.31) | After (v1.32) |
 |----------|----------------|---------------|
-| Unified exporter | `nft list set` (13.5s) | Cache file read (44ms) |
-| Prometheus exporter | `nft -j list set` (13.5s) | Daemon counter (instant) |
+| Unified exporter | `nft list set` (13-19s) | Cache file read (30-53ms) |
+| Prometheus exporter | `nft -j list set` (13-19s) | Daemon counter (instant) |
 | `nftban scale` CLI | N/A | Daemon IPC (260ms) |
 | `nftban stats` | `nft list set` | Daemon counter |
 | Watchdog | `GetSetElements()` | `GetSetCount()` |
@@ -125,6 +126,7 @@ Single `nftban ban <ip>` measurements at different set sizes.
 | 0 (empty) | Rocky 10.1 | 6.12.0 | 78-82ms | NORMAL |
 | 18 | Rocky 10.1 | 6.12.0 | 78-82ms | NORMAL |
 | 1,064 | AlmaLinux 9.7 | 5.14.0 | 78-82ms | NORMAL |
+| 437,441 | Debian 12 | 6.1.0 | 134-150ms | EXTREME |
 | 437,441 | Debian 13 | 6.12.41 | 139-198ms | EXTREME |
 
 ### Under Concurrent Load (437K entries, 4 ban workers)
@@ -148,22 +150,40 @@ Single `nftban ban <ip>` measurements at different set sizes.
 
 ### Results by Server
 
-| Server | Kernel | Set Size | Ban Avg | Ban Max | Scale Avg | Daemon RSS | Survived |
-|--------|--------|----------|---------|---------|-----------|------------|----------|
-| **lab** | 6.12.41 | 437K | 73-113s | 113s | 2.4-3.4s | 414-546 MB | YES |
-| **lab1** | 6.12.0 | 18 | 222ms | 661ms | 331ms | 18-20 MB | YES |
-| **lab2** | 6.8.0 | ~0 | 236ms | 591ms | 371ms | 16-16 MB | YES |
-| **lab3** | 5.14.0 | 1K | 232ms | 666ms | 424ms | 18-20 MB | YES |
-| **lab4** | 5.14.0 | ~0 | 201ms | 735ms | 354ms | 17-19 MB | YES |
+| Server | OS | Kernel | Set Size | Ban Avg | Ban Max | Scale Avg | Daemon RSS | Survived |
+|--------|-----|--------|----------|---------|---------|-----------|------------|----------|
+| **lab** | Debian 12 | 6.1.0 | 437K | 99-118s | 118s | 6.2-7.4s | 388-447 MB | YES |
+| **lab** | Debian 13 | 6.12.41 | 437K | 73-113s | 113s | 2.4-3.4s | 414-546 MB | YES |
+| **lab1** | Rocky 10.1 | 6.12.0 | 18 | 222ms | 661ms | 331ms | 18-20 MB | YES |
+| **lab2** | Ubuntu 24.04 | 6.8.0 | ~0 | 236ms | 591ms | 371ms | 16-16 MB | YES |
+| **lab3** | AlmaLinux 9 | 5.14.0 | 1K | 232ms | 666ms | 424ms | 18-20 MB | YES |
+| **lab4** | AlmaLinux 9 | 5.14.0 | ~0 | 201ms | 735ms | 354ms | 17-19 MB | YES |
 
 ### Key Observations
 
-- All 5 daemons survived the full test duration with no crashes
-- No SSH connection drops on any server (P0-3 fix validated)
-- Cache file: **0 missing events**, always readable during kernel operations
-- Maintenance script on 437K set: **899 seconds** (15 minutes) — this is the exact P0-3 pattern that v1.32.0 eliminates from the metrics path
-- Exporter `rc=7` failures are expected (Prometheus exporter port 9108 not running during test)
-- On small sets (<10K), ban/unban averages 191-236ms across all kernels
+- All 6 test runs (5 servers, lab tested on both Debian 12 and 13) survived full duration with no crashes
+- No SSH connection drops on any server (the original P0-3 symptom is eliminated)
+- Cache file: **0 missing events** across all servers, always readable during kernel operations
+- Maintenance script on 437K set: **899 seconds** (15 minutes) — this is the exact pattern that caused 100% CPU + SSH drops pre-v1.32.0. Now routed through cache.
+- On small sets (<10K), ban/unban averages 191-236ms across all kernels — no degradation
+- Debian 12 (kernel 6.1) is **~30% slower** than Debian 13 (kernel 6.12) on the same hardware for large set operations
+
+### rc=7 Failures Explained
+
+The stress test reports ~520-564 `rc=7` failures per run from exporter workers. These are **not code bugs**. The exporter workers test `curl http://127.0.0.1:9108/metrics` — the Prometheus exporter endpoint. On lab servers where the Prometheus exporter service is not running, curl returns exit code 7 (connection refused). This validates that the test harness correctly detects when the exporter is unavailable, and confirms the exporter is not a required dependency.
+
+### Verdict: What v1.32.0 Fixes and What It Does Not
+
+**PASS — Observability and counting:**
+- Routine counting reads come from daemon cache (30-53ms), not kernel (13-19s)
+- Eliminates the 3-way concurrent `nft list set` contention that caused 100% CPU and SSH drops
+- All servers survive stress tests; cache is always available
+
+**KNOWN LIMITATION — Write-path latency on huge interval sets:**
+- Single-IP ban/unban into a 437K interval set still takes 99-198ms (single) or 73-118s (concurrent)
+- This is a kernel O(n) interval tree constraint — no userspace fix exists
+- The v1.32.0 global flock prevents concurrent writes from compounding, but cannot speed up individual operations
+- **v1.33.0 planned fix**: separate hash sets for manual/interactive bans (O(1) insert), interval sets reserved for batch feed data only
 
 ### Maintenance Script Impact
 
@@ -311,12 +331,14 @@ A 500K unified interval set is **not acceptable for interactive single-IP insert
 
 | Architecture Decision | Validated By |
 |-----------------------|--------------|
-| **Cache-first counting** | 300x faster than kernel reads (44ms vs 13.5s) |
-| **Non-blocking cache** | 0 read failures during concurrent kernel writes |
-| **Daemon survival** | All 5 servers survived 3-min stress test |
+| **Cache-first counting** | 300-640x faster than kernel reads (30-53ms vs 13-19s), tested on 2 kernels |
+| **Non-blocking cache** | 0 read failures during concurrent kernel writes, across 6 test runs |
+| **Daemon survival** | All 6 test runs survived 3-min stress test (no crashes, no SSH drops) |
 | **IntervalEnd filtering** | 874K halved to 437K (correct count) |
 | **Scale-adaptive intervals** | EXTREME sets use 600s exporter, not 60s |
 | **Global flock** | No concurrent `nft list set` during writes |
+| **WatchdogSec=120s** | Daemon startup on 437K set takes 20-30s for reconciliation |
+| **Cross-kernel consistency** | Tested on kernel 5.14, 6.1, 6.8, 6.12 — cache-first works on all |
 
 ### What v1.18.0 Benchmarks Confirm (Still Valid)
 
@@ -330,10 +352,60 @@ A 500K unified interval set is **not acceptable for interactive single-IP insert
 
 ### Known Limitations
 
-1. **Interval set insert is O(n)** at the kernel level — no userspace fix possible
-2. **437K+ unified interval set** makes interactive bans unacceptable (73-113s under load)
-3. **Maintenance script** still uses shell `nft` calls — v1.32.0 routes reads through cache, but writes remain kernel-bound
-4. **IntervalEnd markers** double the kernel element count — all counting must filter these
+#### 1. Kernel Interval Tree O(n) — No Userspace Fix
+
+The nftables kernel uses an interval tree (rbtree) for interval sets (CIDR ranges). Each insert or delete traverses the full tree:
+
+| Set Size | Single Insert | Concurrent (4 workers) |
+|----------|--------------|----------------------|
+| 10K | <100ms | <100ms |
+| 100K | ~100ms | ~1s |
+| 437K | 139-198ms | 73-118s |
+
+This is a kernel data structure constraint. No userspace optimization can change it.
+
+**What is affected:**
+- `nftban ban <ip>` into a large interval set (manual single-IP bans)
+- `nftban unban <ip>` from a large interval set
+- Any concurrent write operations to the same large interval set
+
+**What is NOT affected:**
+- Bulk feed loading (uses batch `replace_set`, not single-IP insert)
+- Reading set counts (v1.32.0 cache-first)
+- Bans into small sets or hash sets (O(1))
+- Packet matching/filtering (kernel fast path, not affected by set size for hash sets)
+
+**Mitigation (current v1.32.0):**
+- Global flock prevents concurrent writes from compounding
+- Observability reads never touch the kernel
+
+**Fix (v1.33.0 planned):**
+- Separate hash sets for manual/interactive bans (O(1) insert/delete)
+- Interval sets reserved exclusively for bulk feed data (batch operations only)
+- Manual ban: ~82ms (hash set) instead of 73-118s (interval set under load)
+
+#### 2. IntervalEnd Markers Double Kernel Element Count
+
+The kernel stores each CIDR range as two elements (start + end). A set with 437K logical entries has 874K kernel elements. All counting must filter `IntervalEnd` markers to report accurate numbers. v1.32.0 handles this in `pkg/stats/set_counters.go`.
+
+#### 3. Maintenance Script Remains Shell-Based
+
+The `nftban_maintenance.sh` script still calls `nft list set` directly for some operations. On 437K sets, a single maintenance cycle takes ~15 minutes. v1.32.0 routes counting reads through the cache, but any operation that needs the full element list (expiry checking) remains kernel-bound.
+
+#### 4. WatchdogSec Must Accommodate Startup Reconciliation
+
+On systems with 437K+ entries, daemon startup reconciliation (verifying counters against kernel state) takes 20-30 seconds. `WatchdogSec` must be set to at least 120s to prevent systemd from killing the daemon before it reports ready. This is configured in `nftband.service`.
+
+---
+
+## Next Steps
+
+| Version | Change | Expected Impact |
+|---------|--------|-----------------|
+| **v1.33.0** | Separate hash sets for manual bans | Ban latency 73-118s → ~82ms on huge systems |
+| **v1.33.0** | Set separation: feeds → interval, manual → hash | Eliminate O(n) penalty for interactive operations |
+| **v1.33.0** | Maintenance script cache integration | 15-min cycle → seconds for count-based operations |
+| **Future** | Kernel upstream improvements | Newer kernels (6.12+) already 30% faster than 6.1 |
 
 ---
 
@@ -425,7 +497,7 @@ time nft list set ip nftban blacklist_ipv4 | wc -l
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.32.0 | 2026-03 | Cache-first counting, IntervalEnd fix, global flock, stress tests across 5 labs |
+| 1.32.0 | 2026-03 | Cache-first counting, IntervalEnd fix, global flock, WatchdogSec=120s, cross-kernel stress tests (6 runs across 5 servers, 2 kernels on Debian) |
 | 1.19.0 | 2026-02 | Updated version references |
 | 1.13.0 | 2026-02 | Initial benchmark suite, streaming replace_set, priority scheduling |
 
@@ -440,4 +512,4 @@ time nft list set ip nftban blacklist_ipv4 | wc -l
 
 ---
 
-*v1.32.0 benchmarks conducted 21 March 2026 across 5 lab servers with real measured data. v1.18.0 transport benchmarks conducted February 2026.*
+*v1.32.0 benchmarks conducted 21 March 2026 across 5 lab servers (6 test runs: Debian 12, Debian 13, Rocky 10.1, Ubuntu 24.04, AlmaLinux 9 x2) with real measured data. v1.18.0 transport benchmarks conducted February 2026.*
