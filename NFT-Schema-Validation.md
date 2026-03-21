@@ -24,22 +24,29 @@ Key features:
 
 NFTBan uses **separate** IPv4 and IPv6 tables for clarity, performance, and maintainability.
 
-**NFTBan Schema (v1.18.0):**
+**NFTBan Schema (v1.31.0):**
 ```nft
 table ip nftban {
-    set whitelist_ipv4 { type ipv4_addr; flags interval; }
-    set blacklist_ipv4 { type ipv4_addr; flags interval,timeout; }
+    set whitelist_ipv4 { type ipv4_addr; flags interval; auto-merge; }
+    set blacklist_ipv4 { type ipv4_addr; flags interval,timeout; auto-merge; }
     set tcp_ports_in { type inet_service; }
     set tcp_ports_out { type inet_service; }
     set udp_ports_in { type inet_service; }
     set udp_ports_out { type inet_service; }
+    # HTTP Bot Guard sets (6 total, always present, empty when disabled)
+    set http_bot_suspect { type ipv4_addr; timeout 300s; }
+    set http_bot_pending { type ipv4_addr; timeout 300s; }
+    set http_bot_allow { type ipv4_addr; timeout 86400s; }
+    set http_bot_grey { type ipv4_addr; timeout 3600s; }
+    set http_bot_ban { type ipv4_addr; timeout 3600s; }
+    set http_bot_emergency { type ipv4_addr; timeout 600s; }
 
     chain input {
         type filter hook input priority 0; policy drop;
         ct state invalid drop
         iif lo accept
-        ip saddr @whitelist_ipv4 accept
-        ip saddr @blacklist_ipv4 drop
+        ip saddr @whitelist_ipv4 counter accept
+        ip saddr @blacklist_ipv4 counter drop
         ct state established,related accept
         tcp dport @tcp_ports_in accept
         udp dport @udp_ports_in accept
@@ -50,19 +57,26 @@ table ip nftban {
 }
 
 table ip6 nftban {
-    set whitelist_ipv6 { type ipv6_addr; flags interval; }
-    set blacklist_ipv6 { type ipv6_addr; flags interval,timeout; }
+    set whitelist_ipv6 { type ipv6_addr; flags interval; auto-merge; }
+    set blacklist_ipv6 { type ipv6_addr; flags interval,timeout; auto-merge; }
     set tcp_ports_in { type inet_service; }
     set tcp_ports_out { type inet_service; }
     set udp_ports_in { type inet_service; }
     set udp_ports_out { type inet_service; }
+    # HTTP Bot Guard sets (6 total, always present, empty when disabled)
+    set http_bot_suspect6 { type ipv6_addr; timeout 300s; }
+    set http_bot_pending6 { type ipv6_addr; timeout 300s; }
+    set http_bot_allow6 { type ipv6_addr; timeout 86400s; }
+    set http_bot_grey6 { type ipv6_addr; timeout 3600s; }
+    set http_bot_ban6 { type ipv6_addr; timeout 3600s; }
+    set http_bot_emergency6 { type ipv6_addr; timeout 600s; }
 
     chain input {
         type filter hook input priority 0; policy drop;
         ct state invalid drop
         iif lo accept
-        ip6 saddr @whitelist_ipv6 accept
-        ip6 saddr @blacklist_ipv6 drop
+        ip6 saddr @whitelist_ipv6 counter accept
+        ip6 saddr @blacklist_ipv6 counter drop
         ct state established,related accept
         tcp dport @tcp_ports_in accept
         udp dport @udp_ports_in accept
@@ -76,8 +90,11 @@ table ip6 nftban {
 
 **Benefits:**
 - **Unified Blacklist**: All ban sources (feeds, geoban, manual, auto) route to single `blacklist_ipv4/ipv6`
+- **Auto-Merge** (v1.31.0): Kernel-level automatic CIDR overlap absorption and adjacent range merging on all interval sets
+- **Counters** (v1.31.0): Whitelist/blacklist rules have `counter` for visibility via `nftban stats`
 - **Performance**: Kernel routes by address family first (no mixed lookups)
 - **Port Management**: Each family has directional port sets (`tcp_ports_in/out`, `udp_ports_in/out`)
+- **HTTP Bot Guard**: 12 sets (6 per family) always present in schema, empty when module disabled
 - **ICMPv6 ND**: Full neighbor discovery support for IPv6
 - **Timeout Support**: Blacklist supports automatic expiration via nftables timeout flag
 
@@ -94,14 +111,34 @@ table ip6 nftban {
 
 ### Sets (per table)
 
+**Core IP Sets:**
+
+| Set Name | Type | Flags | Properties | Purpose |
+|----------|------|-------|------------|---------|
+| **whitelist_ipv4** / **whitelist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval` | `auto-merge` | Trusted IPs (admin + internal networks) |
+| **blacklist_ipv4** / **blacklist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval,timeout` | `auto-merge` | Blocked IPs (permanent + temporary) |
+
+**Port Sets:**
+
 | Set Name | Type | Flags | Purpose |
 |----------|------|-------|---------|
-| **whitelist_ipv4** / **whitelist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval` | Trusted IPs (admin + internal networks) |
-| **blacklist_ipv4** / **blacklist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval,timeout` | Blocked IPs (permanent + temporary) |
 | **tcp_ports_in** | `inet_service` | - | Allowed TCP ports inbound (INPUT chain) |
 | **tcp_ports_out** | `inet_service` | - | Allowed TCP ports outbound (OUTPUT chain) |
 | **udp_ports_in** | `inet_service` | - | Allowed UDP ports inbound (INPUT chain) |
 | **udp_ports_out** | `inet_service` | - | Allowed UDP ports outbound (OUTPUT chain) |
+
+**HTTP Bot Guard Sets (v1.21.4+, always present, empty when disabled):**
+
+| Set Name | Type | Flags | Purpose |
+|----------|------|-------|---------|
+| **http_bot_suspect** / **http_bot_suspect6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Kernel-populated HTTP bot suspects |
+| **http_bot_pending** / **http_bot_pending6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Awaiting bot classification |
+| **http_bot_allow** / **http_bot_allow6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Verified allowed crawlers |
+| **http_bot_grey** / **http_bot_grey6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Suspicious bots, throttled |
+| **http_bot_ban** / **http_bot_ban6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Denied/malicious bots |
+| **http_bot_emergency** / **http_bot_emergency6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Emergency pressure blocks |
+
+> **Note on `auto-merge`** (v1.31.0): `auto-merge` is a standalone nftables set property (NOT a flag value). It enables kernel-level automatic CIDR overlap absorption and adjacent range merging. This reduces set size and speeds up lookups without any userspace processing. Available since nftables 0.9.0.
 
 **Directional Port Architecture (v1.15.0+):**
 
@@ -271,11 +308,13 @@ NFTBan includes **6 validation functions** to ensure schema compliance.
   - `blacklist_ipv4`
   - `tcp_ports_in`, `tcp_ports_out`
   - `udp_ports_in`, `udp_ports_out`
+  - `http_bot_suspect`, `http_bot_pending`, `http_bot_allow`, `http_bot_grey`, `http_bot_ban`, `http_bot_emergency`
 - ✅ Required sets exist in `ip6 nftban`:
   - `whitelist_ipv6`
   - `blacklist_ipv6`
   - `tcp_ports_in`, `tcp_ports_out`
   - `udp_ports_in`, `udp_ports_out`
+  - `http_bot_suspect6`, `http_bot_pending6`, `http_bot_allow6`, `http_bot_grey6`, `http_bot_ban6`, `http_bot_emergency6`
 
 **IPv4 sets missing:** ERROR
 **IPv6 sets missing:** WARNING (IPv6 support optional)
@@ -294,9 +333,13 @@ NFTBan includes **6 validation functions** to ensure schema compliance.
   - `blacklist_ipv4`: type `ipv4_addr`
   - `tcp_ports_in`, `tcp_ports_out`: type `inet_service`
   - `udp_ports_in`, `udp_ports_out`: type `inet_service`
+  - `http_bot_*`: type `ipv4_addr` / `ipv6_addr` (6 per family)
 - ✅ Set flags match schema:
   - `whitelist_ipv4`: flags `interval`
   - `blacklist_ipv4`: flags `interval,timeout`
+  - `http_bot_*`: flags `timeout`
+
+> **Note:** `auto-merge` is a standalone nftables property, not a flag value. The validator checks `flags` only — `auto-merge` appears on a separate line in nftables output and does not interfere with flag validation.
 
 **IPv4 type mismatch:** ERROR
 **IPv6 type mismatch:** WARNING
@@ -662,7 +705,7 @@ nftban feeds sync           # Restore threat feeds
 
 ### Location
 
-**Canonical schema:** `/usr/lib/nftban/lib/nft_schema.sh` (1081 lines)
+**Canonical schema:** `/usr/lib/nftban/lib/nft_schema.sh` (1373 lines)
 
 **Purpose:** Single source of truth to prevent table structure drift
 
