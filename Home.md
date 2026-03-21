@@ -61,7 +61,8 @@ It provides automated threat detection and response with native nftables control
 
 ### Performance
 - **[Performance Benchmarks](Performance-Benchmarks)** - IPC latency, netlink throughput, scalability analysis
-- **[Optimization Tools and Tweaks](Optimization-Tools-and-Tweaks)** - CIDR aggregation, feed optimization, large set management
+- **[Optimization Tools and Tweaks](Optimization-Tools-and-Tweaks)** - CIDR aggregation, feed optimization
+- **[Large Set Management](Large-Set-Management)** - Adaptive counting, cached metrics, nft operation lock (v1.32.0)
 
 ### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
