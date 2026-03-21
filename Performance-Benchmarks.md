@@ -62,7 +62,7 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 | Server | OS | Kernel | CPU | MHz | RAM | L3 Cache |
 |--------|-----|--------|-----|-----|-----|----------|
 | **lab** | Debian 13 | 6.12.41+deb13-cloud | Intel Xeon Skylake (2 vCPU) | 2295 | 3.7 GiB | 16 MiB |
-| **lab1** | Rocky 10.1 | 6.12.0-el10_1 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
+| **lab1** | Rocky 10.1 | 6.12.0-124.21.1.el10_1 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
 | **lab2** | Ubuntu 24.04.3 | 6.8.0-71-generic | AMD EPYC-Rome (2 vCPU) | 2495 | 3.7 GiB | 16 MiB |
 | **lab3** | AlmaLinux 9.7 | 5.14.0-611.16.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
 | **lab4** | AlmaLinux 9.7 | 5.14.0-611.13.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 2495 | 3.5 GiB | 16 MiB |
@@ -70,6 +70,8 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 All servers: 1 NUMA node, no HT/SMT exposed.
 
 **Note**: lab uses Intel Xeon Skylake (200 MHz slower than AMD EPYC-Rome on lab1-4). This affects absolute timings but not relative comparisons on the same server. For fair cross-distro comparison, tests should run on the same hardware with different OS installations.
+
+**Note**: Debian 13 lab also reports kernel `6.1.0-38-amd64` via SSH banner. The `6.12.41+deb13-cloud` is the running cloud kernel. Both are stock Debian packages.
 
 ### Software Versions
 
@@ -148,11 +150,11 @@ Single `nftban ban <ip>` measurements at different set sizes.
 
 | Server | Kernel | Set Size | Ban Avg | Ban Max | Scale Avg | Daemon RSS | Survived |
 |--------|--------|----------|---------|---------|-----------|------------|----------|
-| **lab** | 6.12.41 | 437K | 94.6s | 113s | 2.9s | 459 MB | YES |
-| **lab1** | 6.12.0 | 18 | 225ms | 661ms | 333ms | 20 MB | YES |
-| **lab2** | 6.8.0 | ~0 | 236ms | 591ms | 371ms | 18 MB | YES |
-| **lab3** | 5.14.0 | 1K | 232ms | 666ms | 426ms | 20 MB | YES |
-| **lab4** | 5.14.0 | ~0 | 200ms | 735ms | 354ms | 19 MB | YES |
+| **lab** | 6.12.41 | 437K | 73-113s | 113s | 2.4-3.4s | 414-546 MB | YES |
+| **lab1** | 6.12.0 | 18 | 222ms | 661ms | 331ms | 18-20 MB | YES |
+| **lab2** | 6.8.0 | ~0 | 236ms | 591ms | 371ms | 16-16 MB | YES |
+| **lab3** | 5.14.0 | 1K | 232ms | 666ms | 424ms | 18-20 MB | YES |
+| **lab4** | 5.14.0 | ~0 | 201ms | 735ms | 354ms | 17-19 MB | YES |
 
 ### Key Observations
 
@@ -167,7 +169,7 @@ Single `nftban ban <ip>` measurements at different set sizes.
 
 | Server | Set Size | Maint Avg | Maint Max |
 |--------|----------|-----------|-----------|
-| **lab** | 437K | 899s | 899s |
+| **lab** | 437K | ~899s | ~899s |
 | **lab1** | 18 | 22.7s | 25.7s |
 | **lab2** | ~0 | 25.7s | 30.7s |
 | **lab3** | 1K | 29.0s | 34.5s |
@@ -438,4 +440,4 @@ time nft list set ip nftban blacklist_ipv4 | wc -l
 
 ---
 
-*v1.32.0 benchmarks conducted March 2026 across 5 lab servers. v1.18.0 transport benchmarks conducted February 2026.*
+*v1.32.0 benchmarks conducted 21 March 2026 across 5 lab servers with real measured data. v1.18.0 transport benchmarks conducted February 2026.*
