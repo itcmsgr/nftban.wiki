@@ -30,6 +30,7 @@
 
 ## Integration
 - [[HTTP Bot Guard]]
+- [[DNS Tunnel Suspicion]]
 - [[Suricata IDS Integration]]
 - [[Web Panel Compatibility]]
 - [[GeoIP Database Guide]]

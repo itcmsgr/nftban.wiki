@@ -73,6 +73,10 @@ PROTECTION MODULES:
   geoip            IP geolocation lookup (DB-IP or MaxMind)
   geoban           Geographic IP blocking (ban/unban by country)
 
+INTELLIGENCE & DETECTION:
+  tunnel           DNS tunnel suspicion monitor (advisory-only)
+  botguard         HTTP bot guard (crawler detection)
+
 MONITORING & REPORTING:
   gui              Web GUI (nftban-ui on port 8443)
   metrics          Metrics status and export
@@ -742,6 +746,77 @@ nftban geoban block CN RU KP
 nftban geoban allow US CA GB
 nftban geoban list
 ```
+
+### tunnel
+
+DNS tunnel suspicion monitoring. **Advisory-only** — never bans or blocks. Added in v1.30.0.
+
+```bash
+# Enable/disable monitoring
+sudo nftban tunnel enable
+sudo nftban tunnel disable
+
+# View status
+nftban tunnel status
+nftban tunnel status --json
+nftban tunnel status --brief
+
+# Run a scan
+sudo nftban tunnel scan
+sudo nftban tunnel scan --quiet       # For timer/cron use
+
+# View results
+nftban tunnel top
+nftban tunnel top --limit 20
+nftban tunnel top --json
+
+# Signal breakdown for an IP
+nftban tunnel explain 192.168.1.1
+nftban tunnel explain 192.168.1.1 --json
+
+# View configuration
+nftban tunnel config
+nftban tunnel config --json
+```
+
+| Subcommand | Description |
+|------------|-------------|
+| `status` | Show monitoring status and suspicion summary |
+| `enable` | Enable scheduled scans (systemd timer, 5-min interval) |
+| `disable` | Stop and disable scheduled scans |
+| `scan` | Run a tunnel suspicion scan now |
+| `top` | Show top suspected IPs ranked by score |
+| `explain <IP>` | Show detailed signal breakdown for an IP |
+| `config` | Show current configuration and thresholds |
+
+**Flags:**
+
+| Flag | Applies to | Description |
+|------|-----------|-------------|
+| `--json` / `-j` | status, top, explain, config | JSON output |
+| `--brief` / `-b` | status | One-line summary |
+| `--limit N` / `-l N` | top | Number of results (default: 10) |
+| `--quiet` / `-q` | scan | Minimal output (for timer use) |
+
+**5 DNS Signals:**
+
+| Signal | Weight | Description |
+|--------|--------|-------------|
+| Label Entropy | 25% | Shannon entropy of subdomain labels (encoded data) |
+| TXT Frequency | 20% | Ratio of TXT queries to total (data channel) |
+| Subdomain Depth | 20% | Maximum nesting depth of subdomains |
+| Query Volume | 20% | Total DNS queries per source IP |
+| NXDOMAIN Ratio | 15% | Ratio of NXDOMAIN responses |
+
+**Scoring:** Each signal is normalized to 0-100, weighted, and summed into a composite score (0-100). Levels: NONE (<30), LOW (30-59), MEDIUM (60-79), HIGH (80+).
+
+**Supported DNS resolvers (auto-detected):** BIND 9, Unbound, dnsmasq, systemd-resolved.
+
+**Configuration:** `/etc/nftban/conf.d/tunnel/main.conf`
+
+**Systemd:** `nftban-tunnel.timer` (5-min interval), `nftban-tunnel.service` (oneshot scanner)
+
+**State:** `/var/lib/nftban/tunnel/` — per-IP state files with configurable TTL (default: 24h)
 
 ---
 

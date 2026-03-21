@@ -10,7 +10,7 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.19.0 |
+| **Version** | 1.31.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
@@ -68,6 +68,7 @@ It provides automated threat detection and response with native nftables control
 - **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
 
 ### Feature Guides
+- **[DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)** - Advisory-only DNS tunnel detection (v1.30.0)
 - **[Suricata IDS Integration](Suricata-IDS-Integration)** - Deep packet inspection setup and rules
 - **[Web Panel Compatibility](Web-Panel-Compatibility)** - cPanel, DirectAdmin, Plesk, CWP integration
 - **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
@@ -97,6 +98,7 @@ nftban feeds enable       # Threat intelligence feeds
 nftban portscan enable    # Port scan detection
 nftban ddos enable        # DDoS protection
 nftban suricata enable    # Suricata IDS integration
+nftban tunnel enable      # DNS tunnel suspicion (advisory-only)
 nftban gui enable         # Web dashboard (port 3940)
 nftban metrics enable     # Prometheus metrics
 ```
@@ -114,6 +116,7 @@ See the [Installation Guide](Installation-Guide) for full setup instructions.
 - **Port scan detection** - Automatic detection and blocking of reconnaissance
 - **DDoS protection** - Rate limiting and flood protection (classic + Suricata modes)
 - **Suricata IDS integration** - Optional deep packet inspection
+- **DNS tunnel suspicion** - Advisory-only DNS tunnel detection with 5 signals and 4 parser support
 - **RBL monitoring** - Real-time blackhole list checking with alerts
 - **Metrics collection** - Prometheus, Zabbix, and connector exports (ES, Kafka, syslog)
 
