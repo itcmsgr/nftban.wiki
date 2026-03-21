@@ -1,6 +1,6 @@
 # Performance Benchmarks
 
-Comprehensive performance analysis of NFTBan v1.18.0 async IPC architecture with real kernel-level netlink measurements.
+Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0 cache-first architecture, with real kernel-level measurements across 5 lab servers and 3 kernel families.
 
 ---
 
@@ -8,65 +8,180 @@ Comprehensive performance analysis of NFTBan v1.18.0 async IPC architecture with
 
 1. [Executive Summary](#executive-summary)
 2. [Test Environments](#test-environments)
-3. [IPC Performance](#ipc-performance)
-4. [Netlink Batch Insert Performance](#netlink-batch-insert-performance)
-5. [OS Distribution Comparison](#os-distribution-comparison)
-6. [Scalability Analysis](#scalability-analysis)
-7. [Architecture Validation](#architecture-validation)
-8. [Recommendations](#recommendations)
+3. [v1.32.0 Cache-First Counting](#v1320-cache-first-counting)
+4. [Interactive Ban Latency](#interactive-ban-latency)
+5. [Concurrent Stress Test](#concurrent-stress-test)
+6. [IPC Transport Performance](#ipc-transport-performance)
+7. [Netlink Batch Insert Performance](#netlink-batch-insert-performance)
+8. [OS Distribution Comparison](#os-distribution-comparison)
+9. [Scalability Guidance](#scalability-guidance)
+10. [Architecture Validation](#architecture-validation)
+11. [Recommendations](#recommendations)
 
 ---
 
 ## Executive Summary
 
-### Key Findings
+### Current Findings (v1.32.0)
 
 | Metric | Value | Notes |
 |--------|-------|-------|
-| **IPC Ban Latency** | ~90µs | Unix socket round-trip |
+| **Set count read (cache)** | 36-53ms | File read, O(1) |
+| **Set count read (kernel)** | 13,270-13,786ms | `nft list set` on 437K entries |
+| **Cache vs kernel speedup** | **300x** | Eliminates routine kernel reads |
+| **IPC scale query** | 239-296ms | Daemon counter via socket |
+| **Ban latency (empty set)** | 77-82ms | Hash set or small interval set |
+| **Ban latency (437K interval)** | 139-198ms | Single op, no contention |
+| **Ban latency (437K, concurrent)** | 73-113s | 4 workers + maintenance |
+| **Daemon memory (437K entries)** | 414-546 MB | RSS |
+| **Cache reads during ban** | 100% success | Non-blocking, zero failures |
+
+### Transport Findings (v1.18.0, still valid)
+
+| Metric | Value | Notes |
+|--------|-------|-------|
+| **IPC Ban Latency** | ~90us | Unix socket round-trip |
 | **IPC Throughput** | ~11,100 bans/sec | Single-threaded |
 | **Netlink Throughput** | 9,000-16,000 elem/sec | Varies by kernel |
 | **Optimal Batch Size** | 5,000 elements | Best throughput |
-| **100k IP Load Time** | ~10 seconds | Streaming mode |
-| **500k IP Load Time** | ~50 seconds | Streaming mode |
-| **1M IP Load Time** | ~100 seconds | Streaming mode |
 
-### Scalability Limits
+### Scalability Guidance (Current)
 
-- **Practical Maximum**: 1M+ IPs per set (validated)
-- **Memory Usage**: O(batch_size) with streaming (constant ~10MB)
-- **Interactive Latency**: <100ms guaranteed with priority scheduling
+- **2 vCPU / 4 GB systems**: up to **500K total bulk entries** after CIDR aggregation
+- **500K is a practical bulk-feed target**, not a unified interactive-set target
+- **Interactive/manual bans must not share the same huge interval set as feeds** (v1.33.0 planned)
+- **Routine counting must come from daemon cache, not `nft list set`** (v1.32.0 implemented)
+- **1M+** is feasible for bulk-only staged loads on stronger systems, but is not a blanket guarantee
 
 ---
 
 ## Test Environments
 
-### Lab Server Specifications
+### Lab Server Specifications (March 2026)
 
 | Server | OS | Kernel | CPU | RAM | nftables |
 |--------|-----|--------|-----|-----|----------|
-| **lab1** | AlmaLinux 9.7 | 5.14.0-611.13.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
+| **lab** | Debian 13 | 6.12.41+deb13-cloud-amd64 | AMD EPYC-Rome (2 vCPU) | 4 GiB | v1.1.1 |
+| **lab1** | Rocky 10.1 | 6.12.0-124.21.1.el10_1 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.1.0 |
 | **lab2** | Ubuntu 24.04.3 LTS | 6.8.0-90-generic | AMD EPYC-Rome (2 vCPU) | 3.7 GiB | v1.0.9 |
-| **lab3** | AlmaLinux 9.7 | 5.14.0-611.24.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
-| **lab4** | AlmaLinux 9.7 | 5.14.0-611.24.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
+| **lab3** | AlmaLinux 9.7 | 5.14.0-611.16.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
+| **lab4** | AlmaLinux 9.7 | 5.14.0-611.13.1.el9_7 | AMD EPYC-Rome (2 vCPU) | 3.5 GiB | v1.0.9 |
 
 ### Software Versions
 
-- **Go**: 1.22+ (varies by lab)
-- **nftables**: v1.0.9 (Old Doc Yak #3)
-- **NFTBan**: v1.18.0
+- **Go**: 1.24.0 (daemon build)
+- **NFTBan**: v1.32.0 (cache-first architecture)
+- **Test data**: lab has 437,441 real entries (FIREHOL_PROXIES + TOR_EXITS feeds)
 
 ---
 
-## IPC Performance
+## v1.32.0 Cache-First Counting
 
-Measurements via Unix socket (`/run/nftban/nftband.sock`).
+The core v1.32.0 change replaces routine `nft list set` kernel calls with daemon-owned in-memory counters and a JSON cache file.
+
+### Cache vs Kernel Read Comparison (lab, 437K entries)
+
+| Method | Time | Relative |
+|--------|------|----------|
+| **Cache file read** (`/run/nftban/set_counts.json`) | 36-53ms | **1x** (baseline) |
+| **IPC daemon counter** (`nftban scale`) | 239-296ms | ~6x |
+| **Kernel** (`nft list set`) | 13,270-13,786ms | **~300x slower** |
+| **Kernel + grep count** | 13,270-13,399ms | **~300x slower** |
+
+### What Changed
+
+| Consumer | Before (v1.31) | After (v1.32) |
+|----------|----------------|---------------|
+| Unified exporter | `nft list set` (13.5s) | Cache file read (44ms) |
+| Prometheus exporter | `nft -j list set` (13.5s) | Daemon counter (instant) |
+| `nftban scale` CLI | N/A | Daemon IPC (260ms) |
+| `nftban stats` | `nft list set` | Daemon counter |
+| Watchdog | `GetSetElements()` | `GetSetCount()` |
+
+### Cache File
+
+Path: `/run/nftban/set_counts.json`
+
+Written by daemon via atomic rename, maximum once per 10 seconds. All consumers (exporters, CLI, shell scripts) read this file instead of querying the kernel.
+
+See [[Large Set Management]] for full architecture details.
+
+---
+
+## Interactive Ban Latency
+
+Single `nftban ban <ip>` measurements at different set sizes.
+
+### By Set Size (Single Operation, No Contention)
+
+| Set Size | Distro | Kernel | Ban Latency | Scale Level |
+|----------|--------|--------|-------------|-------------|
+| 0 (empty) | Rocky 10.1 | 6.12.0 | 78-82ms | NORMAL |
+| 18 | Rocky 10.1 | 6.12.0 | 78-82ms | NORMAL |
+| 1,064 | AlmaLinux 9.7 | 5.14.0 | 78-82ms | NORMAL |
+| 437,441 | Debian 13 | 6.12.41 | 139-198ms | EXTREME |
+
+### Under Concurrent Load (437K entries, 4 ban workers)
+
+| Scenario | Ban Latency | Notes |
+|----------|-------------|-------|
+| Single ban, no contention | 139-198ms | Kernel interval tree O(n) |
+| 4 concurrent ban workers | 73-113s | IPC timeout, kernel serialization |
+| Ban + maintenance concurrent | 73-113s | Maintenance alone takes 15min |
+| Unban, concurrent | 196-198s | Kernel deletion even slower |
+
+**Root cause**: nftables interval sets use a kernel interval tree with O(n) insert/delete. At 437K entries, a single add or delete traverses the entire tree. Under concurrent load, operations serialize at the kernel level.
+
+**Fix (v1.33.0 planned)**: Separate hash sets for manual/interactive bans (O(1) lookup/insert), interval sets reserved for bulk feed data.
+
+---
+
+## Concurrent Stress Test
+
+3-minute stress test with 13 concurrent workers: 4 ban, 2 unban, 2 scale, 4 exporter, 1 maintenance.
+
+### Results by Server
+
+| Server | Kernel | Set Size | Ban Avg | Ban Max | Scale Avg | Daemon RSS | Survived |
+|--------|--------|----------|---------|---------|-----------|------------|----------|
+| **lab** | 6.12.41 | 437K | 94.6s | 113s | 2.9s | 459 MB | YES |
+| **lab1** | 6.12.0 | 18 | 225ms | 661ms | 333ms | 20 MB | YES |
+| **lab2** | 6.8.0 | ~0 | 236ms | 591ms | 371ms | 18 MB | YES |
+| **lab3** | 5.14.0 | 1K | 232ms | 666ms | 426ms | 20 MB | YES |
+| **lab4** | 5.14.0 | ~0 | 200ms | 735ms | 354ms | 19 MB | YES |
+
+### Key Observations
+
+- All 5 daemons survived the full test duration with no crashes
+- No SSH connection drops on any server (P0-3 fix validated)
+- Cache file: **0 missing events**, always readable during kernel operations
+- Maintenance script on 437K set: **899 seconds** (15 minutes) — this is the exact P0-3 pattern that v1.32.0 eliminates from the metrics path
+- Exporter `rc=7` failures are expected (Prometheus exporter port 9108 not running during test)
+- On small sets (<10K), ban/unban averages 191-236ms across all kernels
+
+### Maintenance Script Impact
+
+| Server | Set Size | Maint Avg | Maint Max |
+|--------|----------|-----------|-----------|
+| **lab** | 437K | 899s | 899s |
+| **lab1** | 18 | 22.7s | 25.7s |
+| **lab2** | ~0 | 25.7s | 30.7s |
+| **lab3** | 1K | 29.0s | 34.5s |
+| **lab4** | ~0 | 30.3s | 33.2s |
+
+The maintenance script runs shell-level `nft list set` calls. On the 437K set, this takes 15 minutes per invocation. v1.32.0 routes these reads through the cache file instead.
+
+---
+
+## IPC Transport Performance
+
+Measurements via Unix socket (`/run/nftban/nftband.sock`). These v1.18.0 benchmarks remain valid for the transport layer.
 
 | Operation | Latency | Throughput |
 |-----------|---------|------------|
-| **Ping** | 57µs | 17,600 ops/sec |
-| **Ban IP** | 90µs | 11,100 ops/sec |
-| **Unban IP** | ~85µs | ~11,700 ops/sec |
+| **Ping** | 57us | 17,600 ops/sec |
+| **Ban IP** | 90us | 11,100 ops/sec |
+| **Unban IP** | ~85us | ~11,700 ops/sec |
 
 ### In-Memory Set Operations
 
@@ -74,18 +189,18 @@ Measurements via Unix socket (`/run/nftban/nftband.sock`).
 |-----------|---------|------------|
 | **Set Add** | 178ns | 5.6M ops/sec |
 | **Set Lookup** | 169ns | 5.9M ops/sec |
-| **Set Union (10k)** | 152µs | 6,600 ops/sec |
+| **Set Union (10k)** | 152us | 6,600 ops/sec |
 | **Diff (100k)** | 65ms | 15 ops/sec |
 
-**Analysis**: IPC round-trip (~90µs) is the bottleneck for interactive operations, not in-memory set operations. This validates the async IPC architecture.
+IPC round-trip (~90us) is the bottleneck for interactive operations, not in-memory set operations.
 
 ---
 
 ## Netlink Batch Insert Performance
 
-Real kernel measurements using `nftables` hash sets with timeout flag.
+Real kernel measurements using `nftables` hash sets with timeout flag (v1.18.0 benchmarks).
 
-### AlmaLinux 9.7 (lab1)
+### AlmaLinux 9.7 (lab1, kernel 5.14.0)
 
 | Batch Size | Latency | Throughput | Memory |
 |------------|---------|------------|--------|
@@ -94,7 +209,7 @@ Real kernel measurements using `nftables` hash sets with timeout flag.
 | 10,000 | 911ms | **10,983 elem/sec** | 133.3 MB |
 | 20,000 | 2,013ms | **9,936 elem/sec** | 266.6 MB |
 
-### Ubuntu 24.04 LTS (lab2)
+### Ubuntu 24.04 LTS (lab2, kernel 6.8.0)
 
 | Batch Size | Latency | Throughput | Memory |
 |------------|---------|------------|--------|
@@ -103,7 +218,7 @@ Real kernel measurements using `nftables` hash sets with timeout flag.
 | 10,000 | 690ms | **14,491 elem/sec** | 133.6 MB |
 | 20,000 | 1,313ms | **15,230 elem/sec** | 267.2 MB |
 
-### AlmaLinux 9.7 (lab3)
+### AlmaLinux 9.7 (lab3, kernel 5.14.0)
 
 | Batch Size | Latency | Throughput | Memory |
 |------------|---------|------------|--------|
@@ -112,44 +227,59 @@ Real kernel measurements using `nftables` hash sets with timeout flag.
 | 10,000 | 997ms | **10,027 elem/sec** | 133.6 MB |
 | 20,000 | 2,178ms | **9,182 elem/sec** | 267.2 MB |
 
-### AlmaLinux 9.7 (lab4)
-
-| Batch Size | Latency | Throughput | Memory |
-|------------|---------|------------|--------|
-| 1,000 | 96ms | **10,421 elem/sec** | 13.3 MB |
-| 5,000 | 504ms | **9,916 elem/sec** | 66.8 MB |
-| 10,000 | 1,077ms | **9,283 elem/sec** | 133.6 MB |
-| 20,000 | 2,102ms | **9,515 elem/sec** | 267.2 MB |
-
 ---
 
 ## OS Distribution Comparison
 
 ### Throughput Summary
 
-| OS | Kernel | Avg Throughput | Notes |
-|----|--------|----------------|-------|
-| **Ubuntu 24.04** | 6.8.0 | **~15,000 elem/sec** | Newer kernel, better performance |
-| **AlmaLinux 9.7** | 5.14.0 | **~9,500 elem/sec** | RHEL 9 kernel |
+| OS | Kernel | Batch Throughput | Ban Latency (small set) | Notes |
+|----|--------|------------------|------------------------|-------|
+| **Debian 13** | 6.12.41 | Not yet measured | 139-198ms (437K set) | Newest kernel |
+| **Rocky 10.1** | 6.12.0 | Not yet measured | 78-82ms | Newest RHEL |
+| **Ubuntu 24.04** | 6.8.0 | ~15,000 elem/sec | 236ms avg | Newer kernel |
+| **AlmaLinux 9.7** | 5.14.0 | ~9,500 elem/sec | 200-232ms avg | RHEL 9 kernel |
 
 ### Key Observations
 
-1. **Ubuntu 24.04 is ~50% faster** than AlmaLinux 9.7 for netlink operations
-2. **Kernel version matters**: 6.8.0 vs 5.14.0 shows significant improvement
-3. **nftables version identical**: v1.0.9 on both, so difference is kernel-level
-4. **Memory usage consistent**: ~13MB per 1,000 elements across all distros
-
-### Why Ubuntu is Faster
-
-- **Newer kernel (6.8)**: Improved netfilter performance
-- **Memory allocator**: Newer slab allocator optimizations
-- **Netlink batching**: Better kernel-side batch processing
+1. **Ubuntu 24.04 is ~50% faster** than AlmaLinux 9.7 for netlink batch operations
+2. **Kernel version matters**: 6.8.0 vs 5.14.0 shows significant improvement in netlink batching
+3. **Interactive ban latency is consistent** across kernels for small sets (77-236ms)
+4. **Large interval sets degrade on all kernels** — this is a kernel data structure issue, not distro-specific
+5. **Memory usage scales linearly**: ~13MB per 1,000 kernel elements across all distros
 
 ---
 
-## Scalability Analysis
+## Scalability Guidance
 
-### Feed Load Time Estimates
+### Capacity Targets by System Size
+
+| System | Max Bulk Entries | Max Interactive Set | Daemon RSS |
+|--------|-----------------|---------------------|------------|
+| **2 vCPU / 4 GB** | 500K (aggregated) | 10K | ~500 MB |
+| **4 vCPU / 8 GB** | 1M (aggregated) | 50K | ~1 GB |
+| **8+ vCPU / 16+ GB** | 2M+ (aggregated) | 100K | ~2 GB |
+
+### Why 500K is Not a Universal Number
+
+The v1.18.0 benchmarks showed 500K IPs loading in ~50 seconds via streaming batch insert. This is correct for **bulk feed loading** into hash sets or staged interval sets.
+
+However, v1.32.0 investigation revealed a separate constraint:
+
+| Operation | 10K set | 100K set | 437K set |
+|-----------|---------|----------|----------|
+| **Single ban (add)** | <100ms | ~100ms | 139-198ms |
+| **Single ban (concurrent)** | <100ms | ~1s | 73-113s |
+| **`nft list set`** | <100ms | ~3s | 13.5s |
+| **Maintenance cycle** | ~1s | ~30s | 899s |
+
+A 500K unified interval set is **not acceptable for interactive single-IP insertions** under concurrent load. The fix is architectural:
+
+- **Bulk feeds/geoban** load into interval sets via batch operations (acceptable)
+- **Manual/interactive bans** use separate hash sets with O(1) insert (v1.33.0 planned)
+- **Observability** reads from daemon cache, never from kernel (v1.32.0 implemented)
+
+### Feed Load Time Estimates (Streaming Batch)
 
 | Feed Size | AlmaLinux (~10k/s) | Ubuntu (~15k/s) |
 |-----------|-------------------|-----------------|
@@ -157,41 +287,47 @@ Real kernel measurements using `nftables` hash sets with timeout flag.
 | 50,000 IPs | ~5 seconds | ~3.3 seconds |
 | 100,000 IPs | ~10 seconds | ~6.7 seconds |
 | 500,000 IPs | ~50 seconds | ~33 seconds |
-| 1,000,000 IPs | ~100 seconds | ~67 seconds |
 
 ### Memory Behavior
 
 | Mode | Memory Usage | Description |
 |------|--------------|-------------|
-| **Traditional** | O(n) | Load entire file into memory |
-| **Streaming** | O(batch) | Fixed ~10MB regardless of file size |
-
-### Priority Scheduling Impact
-
-| Scenario | Without Priority | With Priority |
-|----------|-----------------|---------------|
-| Ban during 100k load | Blocked 10+ seconds | <100ms |
-| Ban during 1M load | Blocked 100+ seconds | <100ms |
+| **Streaming batch** | O(batch_size) | Fixed ~10MB regardless of file size |
+| **Daemon counters** | O(sets) | ~1KB per tracked set |
+| **Cache file** | O(sets) | ~1.7KB for 8 sets |
+| **Kernel resident** | O(n) | ~13MB per 1,000 elements |
 
 ---
 
 ## Architecture Validation
 
-### What the Benchmarks Confirm
+### What v1.32.0 Benchmarks Confirm
 
 | Architecture Decision | Validated By |
 |-----------------------|--------------|
-| **Async IPC** | IPC overhead (90µs) doesn't block caller |
+| **Cache-first counting** | 300x faster than kernel reads (44ms vs 13.5s) |
+| **Non-blocking cache** | 0 read failures during concurrent kernel writes |
+| **Daemon survival** | All 5 servers survived 3-min stress test |
+| **IntervalEnd filtering** | 874K halved to 437K (correct count) |
+| **Scale-adaptive intervals** | EXTREME sets use 600s exporter, not 60s |
+| **Global flock** | No concurrent `nft list set` during writes |
+
+### What v1.18.0 Benchmarks Confirm (Still Valid)
+
+| Architecture Decision | Validated By |
+|-----------------------|--------------|
+| **Async IPC** | IPC overhead (90us) does not block caller |
 | **Single writer daemon** | No lock contention, consistent throughput |
 | **Streaming replace_set** | O(batch) memory, constant regardless of file size |
 | **Priority scheduling** | Fast lane not blocked by bulk operations |
 | **5k batch size default** | Optimal throughput across tested systems |
 
-### What Remains Optimal
+### Known Limitations
 
-1. **Flush+Replace > Diff-based updates**: Diff benchmark shows 65ms for 100k elements
-2. **Dedicated sets per source**: Avoids SourceIndex overhead for bulk feeds
-3. **Timeout only where needed**: Non-timeout sets for feeds/geoban are faster
+1. **Interval set insert is O(n)** at the kernel level — no userspace fix possible
+2. **437K+ unified interval set** makes interactive bans unacceptable (73-113s under load)
+3. **Maintenance script** still uses shell `nft` calls — v1.32.0 routes reads through cache, but writes remain kernel-bound
+4. **IntervalEnd markers** double the kernel element count — all counting must filter these
 
 ---
 
@@ -201,14 +337,8 @@ Real kernel measurements using `nftables` hash sets with timeout flag.
 
 ```bash
 # /etc/nftban/conf.d/daemon/opqueue.conf
-
-# Optimal batch size (validated by benchmarks)
 OPQUEUE_MAX_BATCH_SIZE=5000
-
-# Flush interval for fast operations
 OPQUEUE_FLUSH_INTERVAL_MS=100
-
-# Queue depth for backpressure
 OPQUEUE_MAX_QUEUE_DEPTH=50000
 ```
 
@@ -227,23 +357,36 @@ OPQUEUE_MAX_QUEUE_DEPTH=50000
 |----------|---------------|
 | Maximum throughput | Ubuntu 24.04 LTS |
 | Enterprise stability | AlmaLinux 9 / RHEL 9 |
-| Balanced | Ubuntu 22.04 LTS |
+| Newest kernel features | Rocky 10.1 / Debian 13 |
 
 ### Monitoring Metrics
 
 Monitor these Prometheus metrics in production:
 
-- `nftban_opqueue_pending_count` - Queue depth
-- `nftban_opqueue_total_applied` - Operations applied
-- `nftban_opqueue_total_dropped` - Backpressure drops
-- `nftban_scheduler_fast_pending` - Fast lane queue
-- `nftban_scheduler_bulk_pending` - Bulk lane queue
+```
+nftban_set_elements{family,set}           - Element count per set
+nftban_set_scale_level{family,set}        - Scale level (0-5)
+nftban_global_scale_level                 - System-wide scale
+nftban_set_last_reconciled_seconds        - Time since kernel verify
+nftban_opqueue_pending_count              - Queue depth
+nftban_opqueue_total_applied              - Operations applied
+```
+
+### Interpreting Results
+
+The three performance domains are independent:
+
+1. **Bulk load throughput** — batch netlink insertion speed (9-16K elem/sec). Determines feed sync time.
+2. **Interactive ban latency** — single-IP add/delete. Depends on set type (hash=O(1), interval=O(n)) and set size.
+3. **Observability overhead** — cost of counting/listing sets. v1.32.0 reduces this from O(n) kernel reads to O(1) cache reads.
+
+A system that loads 500K IPs in 50 seconds (bulk) can still have 113-second interactive ban latency on that same set (interactive). These are not contradictory — they measure different operations.
 
 ---
 
 ## Running Benchmarks
 
-To reproduce these benchmarks on your system:
+### Transport Benchmarks (Go test suite)
 
 ```bash
 # Requires root for netlink operations
@@ -251,9 +394,23 @@ sudo go test -bench=BenchmarkNetlink -benchtime=3s -v ./pkg/opqueue/...
 
 # Quick benchmark (1k/5k only)
 sudo go test -bench='BenchmarkNetlinkAddElements_(1|5)k' ./pkg/opqueue/...
+```
 
-# Full benchmark suite
-sudo go test -bench=. -benchtime=5s ./pkg/opqueue/...
+### v1.32.0 Stress Test
+
+```bash
+# Run on lab servers only — tests concurrent operations
+DURATION=180 bash /tmp/nftban_stress.sh
+```
+
+### Cache vs Kernel Comparison
+
+```bash
+# Cache read (v1.32.0 path)
+time python3 -c "import json; print(json.load(open('/run/nftban/set_counts.json'))['sets']['blacklist_ipv4']['count'])"
+
+# Kernel read (old path)
+time nft list set ip nftban blacklist_ipv4 | wc -l
 ```
 
 ---
@@ -262,9 +419,19 @@ sudo go test -bench=. -benchtime=5s ./pkg/opqueue/...
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.13.0 | 2026-02-12 | Initial benchmark suite, streaming replace_set, priority scheduling |
-| 1.19.0 | 2026-02-17 | Updated version references |
+| 1.32.0 | 2026-03 | Cache-first counting, IntervalEnd fix, global flock, stress tests across 5 labs |
+| 1.19.0 | 2026-02 | Updated version references |
+| 1.13.0 | 2026-02 | Initial benchmark suite, streaming replace_set, priority scheduling |
 
 ---
 
-*Benchmarks conducted February 2026 on NFTBan v1.19.0*
+## See Also
+
+- [[Large Set Management]] — Scale levels, cache architecture, adaptive timers
+- [[Optimization Tools and Tweaks]] — CIDR aggregation and feed optimization
+- [[Metrics Architecture]] — Metrics pipeline and exporters
+- [[Systemd Units Overview]] — Service and timer configuration
+
+---
+
+*v1.32.0 benchmarks conducted March 2026 across 5 lab servers. v1.18.0 transport benchmarks conducted February 2026.*
