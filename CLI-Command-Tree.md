@@ -381,4 +381,4 @@ autoload -Uz compinit && compinit
 
 ---
 
-*CLI documentation for NFTBan v1.18.0. Run `nftban --help` for current options.*
+*CLI documentation for NFTBan v1.34.0. Run `nftban --help` for current options.*

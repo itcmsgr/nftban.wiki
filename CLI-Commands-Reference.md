@@ -315,7 +315,7 @@ nftban firewall reset --force
 | `check` | Check if IP or port is blocked/allowed |
 | `stats` | Show tables, chains, sets, rule counts |
 | `logs` | View firewall logs (on-demand) |
-| `reload` | Reload nftables from config |
+| `reload` | Reload nftables from config. **v1.34.0:** Also re-applies DDoS rules if enabled (calls `nftban ddos reload`) to prevent unprotected state after reload. |
 | `rebuild` | Rebuild schema, remove rogue tables, keep IPs |
 | `reset` | Complete reset (flush all, rebuild clean) |
 
@@ -518,12 +518,34 @@ nftban firewall-logs --json
 ```bash
 sudo nftban ddos enable
 sudo nftban ddos disable
+sudo nftban ddos reload
 nftban ddos status
 nftban ddos stats
 nftban ddos stats --json
 nftban ddos mode show
 sudo nftban ddos mode set classic
 ```
+
+| Subcommand | Description |
+|------------|-------------|
+| `enable` | Enable DDoS protection (applies nftables rules + restarts daemon) |
+| `disable` | Disable DDoS protection (removes rules from nftables) |
+| `reload` | Reload DDoS rules (disable + enable). Re-reads config, strips SSH port from SYNPROXY, prevents duplicate rules. **New in v1.34.0.** |
+| `status` | Show DDoS protection status |
+| `stats` | Show DDoS statistics (`--json` for API/GUI) |
+| `test` | Test DDoS protection rules |
+| `mode` | Show or set protection mode (`auto`\|`classic`\|`suricata`\|`hybrid`) |
+
+**SYNPROXY SSH Lockout Prevention (v1.34.0):**
+
+The SSH port is **always stripped** from SYNPROXY rules at deploy time, regardless of what `DDOS_SYNPROXY_PORTS` contains in the config file. This prevents a critical bug where `notrack` in the raw table (which fires before the filter chain) breaks conntrack for whitelisted IPs — their SSH ACK arrives as `ct state INVALID` and gets dropped even though their SYN was accepted by the whitelist rule.
+
+The `ddos reload` command is the correct way to re-apply DDoS rules after configuration changes. It is also called automatically by `nftban firewall reload` when DDoS protection is enabled.
+
+**Configuration:**
+- `/etc/nftban/conf.d/ddos/main.conf` — Master enable/disable, mode
+- `/etc/nftban/conf.d/ddos/classic.conf` — Rate limits, SYNPROXY, connection limits
+- `/etc/nftban/conf.d/ddos/main.conf.local` — Local overrides (created by enable/disable)
 
 ### portscan
 
