@@ -24,13 +24,13 @@ NFTBan uses a **central configuration file** that all scripts source for consist
 # =============================================================================
 # SYSTEM INFORMATION
 # =============================================================================
-NFTBAN_VERSION="1.19.0"
+NFTBAN_VERSION="1.39.0"
 NFTBAN_CONFIG_VERSION="2"
 ```
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `NFTBAN_VERSION` | "1.19.0" | NFTBan version (read-only) |
+| `NFTBAN_VERSION` | "1.39.0" | NFTBan version (read-only) |
 | `NFTBAN_CONFIG_VERSION` | "2" | Config format version |
 
 ---

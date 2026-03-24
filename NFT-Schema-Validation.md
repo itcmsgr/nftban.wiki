@@ -24,11 +24,12 @@ Key features:
 
 NFTBan uses **separate** IPv4 and IPv6 tables for clarity, performance, and maintainability.
 
-**NFTBan Schema (v1.31.0):**
+**NFTBan Schema (v1.39.0):**
 ```nft
 table ip nftban {
     set whitelist_ipv4 { type ipv4_addr; flags interval; auto-merge; }
     set blacklist_ipv4 { type ipv4_addr; flags interval,timeout; auto-merge; }
+    set blacklist_manual_ipv4 { type ipv4_addr; flags timeout; }
     set tcp_ports_in { type inet_service; }
     set tcp_ports_out { type inet_service; }
     set udp_ports_in { type inet_service; }
@@ -47,6 +48,7 @@ table ip nftban {
         iif lo accept
         ip saddr @whitelist_ipv4 counter accept
         ip saddr @blacklist_ipv4 counter drop
+        ip saddr @blacklist_manual_ipv4 counter drop
         ct state established,related accept
         tcp dport @tcp_ports_in accept
         udp dport @udp_ports_in accept
@@ -59,6 +61,7 @@ table ip nftban {
 table ip6 nftban {
     set whitelist_ipv6 { type ipv6_addr; flags interval; auto-merge; }
     set blacklist_ipv6 { type ipv6_addr; flags interval,timeout; auto-merge; }
+    set blacklist_manual_ipv6 { type ipv6_addr; flags timeout; }
     set tcp_ports_in { type inet_service; }
     set tcp_ports_out { type inet_service; }
     set udp_ports_in { type inet_service; }
@@ -77,6 +80,7 @@ table ip6 nftban {
         iif lo accept
         ip6 saddr @whitelist_ipv6 counter accept
         ip6 saddr @blacklist_ipv6 counter drop
+        ip6 saddr @blacklist_manual_ipv6 counter drop
         ct state established,related accept
         tcp dport @tcp_ports_in accept
         udp dport @udp_ports_in accept
@@ -90,8 +94,8 @@ table ip6 nftban {
 
 **Benefits:**
 - **Unified Blacklist**: All ban sources (feeds, geoban, manual, auto) route to single `blacklist_ipv4/ipv6`
-- **Auto-Merge** (v1.31.0): Kernel-level automatic CIDR overlap absorption and adjacent range merging on all interval sets
-- **Counters** (v1.31.0): Whitelist/blacklist rules have `counter` for visibility via `nftban stats`
+- **Auto-Merge**: Kernel-level automatic CIDR overlap absorption and adjacent range merging on all interval sets
+- **Counters**: Whitelist/blacklist rules have `counter` for visibility via `nftban stats`
 - **Performance**: Kernel routes by address family first (no mixed lookups)
 - **Port Management**: Each family has directional port sets (`tcp_ports_in/out`, `udp_ports_in/out`)
 - **HTTP Bot Guard**: 12 sets (6 per family) always present in schema, empty when module disabled
@@ -116,7 +120,8 @@ table ip6 nftban {
 | Set Name | Type | Flags | Properties | Purpose |
 |----------|------|-------|------------|---------|
 | **whitelist_ipv4** / **whitelist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval` | `auto-merge` | Trusted IPs (admin + internal networks) |
-| **blacklist_ipv4** / **blacklist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval,timeout` | `auto-merge` | Blocked IPs (permanent + temporary) |
+| **blacklist_ipv4** / **blacklist_ipv6** | `ipv4_addr` / `ipv6_addr` | `interval,timeout` | `auto-merge` | Blocked IPs from feeds and geoban (CIDR aggregation) |
+| **blacklist_manual_ipv4** / **blacklist_manual_ipv6** | `ipv4_addr` / `ipv6_addr` | `timeout` | - | Blocked IPs from interactive bans (O(1) hash set, v1.33.0+) |
 
 **Port Sets:**
 
@@ -127,7 +132,7 @@ table ip6 nftban {
 | **udp_ports_in** | `inet_service` | - | Allowed UDP ports inbound (INPUT chain) |
 | **udp_ports_out** | `inet_service` | - | Allowed UDP ports outbound (OUTPUT chain) |
 
-**HTTP Bot Guard Sets (v1.21.4+, always present, empty when disabled):**
+**HTTP Bot Guard Sets (always present, empty when disabled):**
 
 | Set Name | Type | Flags | Purpose |
 |----------|------|-------|---------|
@@ -138,9 +143,9 @@ table ip6 nftban {
 | **http_bot_ban** / **http_bot_ban6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Denied/malicious bots |
 | **http_bot_emergency** / **http_bot_emergency6** | `ipv4_addr` / `ipv6_addr` | `timeout` | Emergency pressure blocks |
 
-> **Note on `auto-merge`** (v1.31.0): `auto-merge` is a standalone nftables set property (NOT a flag value). It enables kernel-level automatic CIDR overlap absorption and adjacent range merging. This reduces set size and speeds up lookups without any userspace processing. Available since nftables 0.9.0.
+> **Note on `auto-merge`**: `auto-merge` is a standalone nftables set property (NOT a flag value). It enables kernel-level automatic CIDR overlap absorption and adjacent range merging. This reduces set size and speeds up lookups without any userspace processing. Available since nftables 0.9.0.
 
-**Directional Port Architecture (v1.15.0+):**
+**Directional Port Architecture:**
 
 Port rules now support explicit direction control:
 - `in` - Allow inbound traffic (INPUT chain)
@@ -149,18 +154,22 @@ Port rules now support explicit direction control:
 
 All port operations automatically apply to both IPv4 (`ip nftban`) and IPv6 (`ip6 nftban`) tables.
 
-**Unified Blacklist (v1.18.0+):**
-- **All sources** route to single `blacklist_ipv4/ipv6` set:
-  - Threat feeds (Spamhaus, AbuseIPDB, Firehol)
-  - Geographic blocking (country codes)
-  - Login failures (SSH, PAM)
-  - DDoS detection (rate limits, SYN flood)
-  - Port scan detection
-  - Manual bans (CLI, Web UI)
-- **Permanent** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 }`
-- **Temporary** bans: `nft add element ip nftban blacklist_ipv4 { 1.2.3.4 timeout 1h }`
+**Dual-Set Architecture (v1.33.0+):**
+
+Sources route to different set types based on their access pattern:
+
+| Source | Target Set | Set Type | Why |
+|--------|-----------|----------|-----|
+| Threat feeds | `blacklist_ipv4/ipv6` | Interval | CIDR aggregation, batch loading |
+| Geographic blocking | `blacklist_ipv4/ipv6` | Interval | Large CIDR ranges |
+| Login failures | `blacklist_manual_ipv4/ipv6` | Hash | O(1) interactive insert |
+| DDoS detection | `blacklist_manual_ipv4/ipv6` | Hash | O(1) interactive insert |
+| Port scan detection | `blacklist_manual_ipv4/ipv6` | Hash | O(1) interactive insert |
+| Manual bans (CLI) | `blacklist_manual_ipv4/ipv6` | Hash | O(1) interactive insert |
+
 - **Source tracking**: Maintained in Go daemon database (not nftables)
-- **CIDR aggregation**: Prevents duplicate IPs, reduces memory usage
+- **CIDR aggregation**: Automatic kernel-level merge on interval sets
+- **Whitelist precedence**: Whitelisted IPs cannot be banned (explicit unwhitelist required first)
 
 ### Chains (per table)
 

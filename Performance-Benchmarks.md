@@ -51,7 +51,7 @@ Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0
 - **v1.32.0 fixes observability**: routine counting uses daemon cache (30-53ms), not kernel (13-19s)
 - **v1.32.0 does NOT fix write-path**: single-IP ban into 437K interval set = 73-118s under concurrent load
 - **500K is a practical bulk-feed target** for batch operations, not for interactive single-IP inserts
-- **Interactive/manual bans must not share the same huge interval set as feeds** (v1.33.0 planned)
+- **Interactive/manual bans must not share the same huge interval set as feeds** (v1.33.0 delivered)
 - **1M+** is feasible for bulk-only staged loads on stronger systems, but is not a blanket guarantee
 
 ---
@@ -140,7 +140,7 @@ Single `nftban ban <ip>` measurements at different set sizes.
 
 **Root cause**: nftables interval sets use a kernel interval tree with O(n) insert/delete. At 437K entries, a single add or delete traverses the entire tree. Under concurrent load, operations serialize at the kernel level.
 
-**Fix (v1.33.0 planned)**: Separate hash sets for manual/interactive bans (O(1) lookup/insert), interval sets reserved for bulk feed data.
+**Fix (v1.33.0 delivered)**: Separate hash sets for manual/interactive bans (O(1) lookup/insert), interval sets reserved for bulk feed data.
 
 ---
 
@@ -183,7 +183,7 @@ The stress test reports ~520-564 `rc=7` failures per run from exporter workers. 
 - Single-IP ban/unban into a 437K interval set still takes 99-198ms (single) or 73-118s (concurrent)
 - This is a kernel O(n) interval tree constraint — no userspace fix exists
 - The v1.32.0 global flock prevents concurrent writes from compounding, but cannot speed up individual operations
-- **v1.33.0 planned fix**: separate hash sets for manual/interactive bans (O(1) insert), interval sets reserved for batch feed data only
+- **v1.33.0 delivered fix**: separate hash sets for manual/interactive bans (O(1) insert), interval sets reserved for batch feed data only
 
 ### Maintenance Script Impact
 
@@ -302,7 +302,7 @@ However, v1.32.0 investigation revealed a separate constraint:
 A 500K unified interval set is **not acceptable for interactive single-IP insertions** under concurrent load. The fix is architectural:
 
 - **Bulk feeds/geoban** load into interval sets via batch operations (acceptable)
-- **Manual/interactive bans** use separate hash sets with O(1) insert (v1.33.0 planned)
+- **Manual/interactive bans** use separate hash sets with O(1) insert (v1.33.0 delivered)
 - **Observability** reads from daemon cache, never from kernel (v1.32.0 implemented)
 
 ### Feed Load Time Estimates (Streaming Batch)
@@ -379,14 +379,14 @@ This is a kernel data structure constraint. No userspace optimization can change
 - Global flock prevents concurrent writes from compounding
 - Observability reads never touch the kernel
 
-**Fix (v1.33.0 planned):**
+**Fix (v1.33.0 delivered):**
 - Separate hash sets for manual/interactive bans (O(1) insert/delete)
 - Interval sets reserved exclusively for bulk feed data (batch operations only)
 - Manual ban: ~82ms (hash set) instead of 73-118s (interval set under load)
 
 #### 2. IntervalEnd Markers Double Kernel Element Count
 
-The kernel stores each CIDR range as two elements (start + end). A set with 437K logical entries has 874K kernel elements. All counting must filter `IntervalEnd` markers to report accurate numbers. v1.32.0 handles this in `pkg/stats/set_counters.go`.
+The kernel stores each CIDR range as two elements (start + end). A set with 437K logical entries has 874K kernel elements. All counting must filter `IntervalEnd` markers to report accurate numbers. v1.32.0+ handles this in the stats package (`internal/stats/set_counters.go`).
 
 #### 3. Maintenance Script Remains Shell-Based
 
@@ -398,14 +398,14 @@ On systems with 437K+ entries, daemon startup reconciliation (verifying counters
 
 ---
 
-## Next Steps
+## Improvements Since Benchmarks
 
-| Version | Change | Expected Impact |
-|---------|--------|-----------------|
-| **v1.33.0** | Separate hash sets for manual bans | Ban latency 73-118s → ~82ms on huge systems |
-| **v1.33.0** | Set separation: feeds → interval, manual → hash | Eliminate O(n) penalty for interactive operations |
-| **v1.33.0** | Maintenance script cache integration | 15-min cycle → seconds for count-based operations |
-| **Future** | Kernel upstream improvements | Newer kernels (6.12+) already 30% faster than 6.1 |
+| Version | Change | Impact |
+|---------|--------|--------|
+| **v1.33.0** | Separate hash sets for manual bans (`blacklist_manual_*`) | Ban latency 73-118s → ~82ms on huge systems |
+| **v1.33.0** | Set separation: feeds → interval, manual → hash | Eliminated O(n) penalty for interactive operations |
+| **v1.34.0** | Periodic reconciliation, schema validation | Drift detection between daemon and kernel state |
+| **v1.32.0-v1.39.0** | Maintenance script cache integration | 15-min cycle → seconds for count-based operations |
 
 ---
 
@@ -493,13 +493,12 @@ time nft list set ip nftban blacklist_ipv4 | wc -l
 
 ---
 
-## Version History
+## Benchmark History
 
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.32.0 | 2026-03 | Cache-first counting, IntervalEnd fix, global flock, WatchdogSec=120s, cross-kernel stress tests (6 runs across 5 servers, 2 kernels on Debian) |
-| 1.19.0 | 2026-02 | Updated version references |
-| 1.13.0 | 2026-02 | Initial benchmark suite, streaming replace_set, priority scheduling |
+Benchmarks were conducted at key architecture milestones:
+- **v1.32.0** (March 2026): Cache-first counting, IntervalEnd fix, global flock, cross-kernel stress tests
+- **v1.33.0** (March 2026): Set separation delivered — hash sets for interactive bans
+- **v1.18.0** (February 2026): Initial IPC transport and netlink batch benchmarks
 
 ---
 

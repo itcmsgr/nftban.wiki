@@ -1,6 +1,6 @@
 # NFTBan Architecture Overview
 
-System architecture documentation for NFTBan v1.18.0, a modular firewall management tool built on nftables.
+System architecture documentation for NFTBan v1.39.0, a modular firewall management tool built on nftables.
 
 ## Table of Contents
 
@@ -15,11 +15,11 @@ System architecture documentation for NFTBan v1.18.0, a modular firewall managem
 
 ## System Components
 
-NFTBan consists of four primary components:
+NFTBan consists of four primary components and a modular detection layer:
 
 | Component | Binary | Purpose | Port |
 |-----------|--------|---------|------|
-| **CLI** | `/usr/sbin/nftban` | Command-line interface for ban/unban/status operations | - |
+| **CLI** | `/usr/bin/nftban` | Command-line interface for ban/unban/status operations | - |
 | **Daemon** | `nftband` | Background service for IPC, metrics, and event processing | Unix socket |
 | **Web UI** | `nftban-ui` | GOTH-based web dashboard for management | 3940/tcp |
 | **Auth Helper** | `nftban-ui-auth` | PAM authentication proxy for web UI | Unix socket |
@@ -97,7 +97,7 @@ graph TB
 **Path Reference:**
 | Component | Path |
 |-----------|------|
-| CLI | `/usr/sbin/nftban` |
+| CLI | `/usr/bin/nftban` |
 | Core | `/usr/lib/nftban/core/` |
 | Lib | `/usr/lib/nftban/lib/` |
 | Commands | `/usr/lib/nftban/cli/` |
@@ -298,6 +298,20 @@ flowchart TD
 
 ---
 
+## Dual-Set Architecture (v1.33.0+)
+
+NFTBan uses a dual-set architecture to balance interactive performance with bulk feed capacity:
+
+| Set Type | Purpose | Lookup | Insert | Used By |
+|----------|---------|--------|--------|---------|
+| **Hash sets** (`blacklist_manual_*`) | Interactive bans | O(1) | O(1) | Login, portscan, DDoS, manual CLI bans |
+| **Interval sets** (`blacklist_*`) | Bulk feeds, geoban | O(log n) | Batch | Threat feeds, geographic blocking |
+| **Interval sets** (`whitelist_*`) | Trusted IPs | O(log n) | Rare | Admin whitelist, CDN trust |
+
+This separation ensures interactive ban operations complete in ~80ms regardless of how many IPs are loaded from threat feeds.
+
+---
+
 ## Related Pages
 
 - [Systemd Units Overview](Systemd-Units-Overview.md) - Service configurations
@@ -307,4 +321,4 @@ flowchart TD
 
 ---
 
-*Documentation generated from NFTBan v1.18.0 source code analysis.*
+*Documentation generated from NFTBan v1.39.0 source code analysis.*

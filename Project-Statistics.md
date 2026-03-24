@@ -10,7 +10,7 @@ Codebase metrics and project size evaluation.
 |---------------|---------------|--------|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~220,000** |
+| **Large** | 50,000 - 250,000 | **~269,000** |
 | Very Large | > 250,000 | |
 
 ---
@@ -19,17 +19,17 @@ Codebase metrics and project size evaluation.
 
 | Category | Lines |
 |----------|------:|
-| **Pure Code (Bash)** | ~117,400 |
-| **Pure Code (Go)** | ~79,500 |
+| **Pure Code (Bash)** | ~153,000 |
+| **Pure Code (Go)** | ~115,000 |
 | **Pure Code (YAML)** | ~6,500 |
-| **TOTAL PURE CODE** | **~220,000** |
+| **TOTAL PURE CODE** | **~269,000** |
 | | |
 | Config Files | 9,800 |
 | Data (JSON/YAML) | 19,800 |
 | Web (HTML/CSS/JS) | 3,900 |
 | Systemd Units | 2,600 |
 | Documentation (MD) | 29,700 |
-| **GRAND TOTAL** | **~286,000** |
+| **GRAND TOTAL** | **~330,000** |
 
 ---
 
@@ -37,13 +37,13 @@ Codebase metrics and project size evaluation.
 
 | Type | Count |
 |------|------:|
-| Bash scripts | 241 |
-| Go files | 241 |
+| Bash scripts | 261 |
+| Go files | 311 |
 | Config files | 81 |
 | JSON/YAML | 42 |
 | HTML/CSS/JS | 16 |
 | Systemd units | 41 |
-| CI/CD workflows | 17 |
+| CI/CD workflows | 19 |
 | Test files | 29 |
 | Distro configs | 17 |
 | **TOTAL FILES** | **796** |
@@ -54,17 +54,17 @@ Codebase metrics and project size evaluation.
 
 | Language | Files | Lines | Percentage | Avg Lines/File |
 |----------|-------|-------|------------|----------------|
-| **Bash/Shell** | 241 | ~117,400 | 54.1% | 487 lines |
-| **Go** | 246 | ~79,500 | 36.1% | 323 lines |
+| **Bash/Shell** | 261 | ~153,000 | 57% | 586 lines |
+| **Go** | 311 | ~115,000 | 43% | 370 lines |
 | **YAML** | 17 | ~6,500 | 3.0% | 383 lines |
 | **Config** | 81 | ~9,800 | 4.5% | 121 lines |
 | **Systemd** | 41 | ~2,600 | 1.2% | 63 lines |
 | **Web** | 16 | ~3,900 | 1.8% | 244 lines |
-| **TOTAL (Code)** | **637** | **~217,000** | **100%** | - |
+| **TOTAL (Code)** | **637** | **~269,000** | **100%** | - |
 
 ---
 
-## Bash Distribution (~117,400 lines)
+## Bash Distribution (~153,000 lines)
 
 | Category | Files | Lines | Percentage |
 |----------|-------|-------|------------|
@@ -83,13 +83,13 @@ Codebase metrics and project size evaluation.
 
 ---
 
-## Go Distribution (~76,800 lines)
+## Go Distribution (~115,000 lines)
 
 | Package | Files | Lines | Percentage |
 |---------|-------|-------|------------|
-| **Commands** (`cmd/`) | 45+ | 20,000+ | 26.5% |
-| **Packages** (`pkg/`) | 170+ | 55,000+ | 72.8% |
-| **Internal** (`internal/`) | 3 | 500 | 0.7% |
+| **Commands** (`cmd/`) | 45+ | 20,000+ | 17.4% |
+| **Internal** (`internal/`) | 220+ | 90,000+ | 78.3% |
+| **Public** (`pkg/`) | 10+ | 5,000+ | 4.3% |
 
 **Go Binaries (5):**
 - `nftband` - Main daemon (netlink backend, IPC, modules, stats)
@@ -98,23 +98,24 @@ Codebase metrics and project size evaluation.
 - `nftban-ui` - Web dashboard server (port 3940)
 - `nftban-ui-auth` - PAM authentication daemon
 
-**Major Packages (65):**
-- `pkg/nftbackend` - **Netlink nftables backend (v1.8.0)** - single point of truth
-- `pkg/sync` - NFTManager with google/nftables netlink
-- `pkg/ipc` - Unix socket JSON-RPC client/server
-- `pkg/feeds` - Threat feed integration (14 sources)
-- `pkg/geoip` - DB-IP/MaxMind GeoIP2 integration
-- `pkg/geoban` - Geographic IP blocking (RIR data)
-- `pkg/loginmon` - High-performance login detection
-- `pkg/portscan` - Port scan detection module
-- `pkg/ddos` - DDoS protection module
-- `pkg/botguard` - HTTP Bot Guard (kernel-native suspect marking)
-- `pkg/suricata` - Suricata IDS integration
-- `pkg/metrics` - Prometheus metrics
-- `pkg/analytics` - Statistics and reporting
-- `pkg/eventbus` - Internal event publishing
-- `pkg/whitelist` - Whitelist management with CIDR validation
-- `pkg/queue` - Async operation queue with netlink batching
+**Major Packages (71 total: 52 internal + 2 public):**
+- `internal/nftbackend` - Netlink nftables backend - single point of truth
+- `internal/setsync` - NFTManager with google/nftables netlink
+- `internal/feeds` - Threat feed integration (14 sources)
+- `internal/geoip` - DB-IP/MaxMind GeoIP2 integration
+- `internal/geoban` - Geographic IP blocking (RIR data)
+- `internal/loginmon` - High-performance login detection
+- `internal/portscan` - Port scan detection module
+- `internal/ddos` - DDoS protection module
+- `internal/botguard` - HTTP Bot Guard (kernel-native suspect marking)
+- `internal/suricata` - Suricata IDS integration
+- `internal/metrics` - Prometheus metrics (66 promauto + 16 sampler gauges)
+- `internal/analytics` - Statistics and reporting
+- `internal/eventbus` - Internal event publishing (18 event types)
+- `internal/whitelist` - Whitelist management with CIDR validation
+- `internal/opqueue` - Async operation queue with netlink batching
+- `pkg/ipc` - Unix socket JSON-RPC client/server (public API)
+- `pkg/version` - Version information (public API)
 
 ---
 
@@ -123,7 +124,7 @@ Codebase metrics and project size evaluation.
 | Feature | Count |
 |---------|-------|
 | **CLI Commands** | 76 |
-| **Go Packages** | 64 |
+| **Go Packages** | 71 |
 | **Config Keys** | 1,000+ |
 | **Report Types** | 14 |
 | **Protection Modules** | 8 |
@@ -140,7 +141,7 @@ Codebase metrics and project size evaluation.
 | **Connector Types** | 5 |
 | **Threat Feed Sources** | 14 |
 | **Git Commits** | 2,577 |
-| **CI Security Tools** | 12 |
+| **CI Security Tools** | 13 |
 
 ---
 
@@ -167,7 +168,7 @@ Codebase metrics and project size evaluation.
 | **Config Pattern** | Standard .conf/.conf.local |
 | **OpenSSF Scorecard** | **7+ (enterprise-grade)** |
 
-### OpenSSF Scorecard Achievement (v1.18.0)
+### OpenSSF Scorecard Achievement
 
 NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterprise-grade security practices:
 
@@ -184,7 +185,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ---
 
-## CI/CD Security Pipeline (12 Tools)
+## CI/CD Security Pipeline (13 Tools)
 
 | Tool | Purpose | Workflow |
 |------|---------|----------|
@@ -222,10 +223,10 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ```
 +-------------------------------------------------------------+
-|                     NFTBAN v1.20.0                           |
+|                     NFTBAN v1.39.0                           |
 +-------------------------------------------------------------+
 |                                                             |
-|  BASH LAYER (~117,400 lines - 54.1%)                       |
+|  BASH LAYER (~153,000 lines - 57%)                         |
 |  +- CLI Interface (76 commands)                             |
 |  +- Core Modules (DDoS, Portscan, Login, Botscan, BotGuard, RBL)|
 |  +- Unified Exporter (Prometheus, Zabbix, Connectors)       |
@@ -233,15 +234,15 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 |  +- 2,563 shell functions                                   |
 |  +- System Integration                                      |
 |                                                             |
-|  GO LAYER (~76,800 lines - 35.4%)                           |
+|  GO LAYER (~115,000 lines - 43%)                            |
 |  +- nftband (Main daemon - NETLINK backend, IPC, modules)   |
-|  |   +- pkg/nftbackend (Single point of truth)              |
-|  |   +- pkg/sync/NFTManager (google/nftables netlink)       |
+|  |   +- internal/nftbackend (Single point of truth)         |
+|  |   +- internal/setsync/NFTManager (google/nftables)       |
 |  +- nftban-core (CLI operations, feeds, analytics)          |
 |  +- nftban-loginmon (High-performance login monitor)        |
 |  +- nftban-ui (Web dashboard)                               |
 |  +- nftban-ui-auth (PAM authentication)                     |
-|  +- 64 packages (protection, networking, observability)     |
+|  +- 71 packages (52 internal + 2 public)                    |
 |  +- Analytics, GeoIP, Suricata integration                  |
 |                                                             |
 |  WEB LAYER (~3,900 lines)                                   |
@@ -268,7 +269,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 | **Portscan** | Active | Classic + Suricata IDS |
 | **Login** | Active | Classic + Suricata IDS + Scorer |
 | **Botscan** | Active | URL/User-Agent pattern matching |
-| **Bot Guard** | Active | Kernel-native HTTP crawler detection (v1.20.0) |
+| **Bot Guard** | Active | Kernel-native HTTP crawler detection |
 | **Geoban** | Active | Country-level IP blocking |
 | **Feeds** | Active | Threat intelligence feeds |
 | **RBL** | Active | Real-time blackhole list monitoring |
@@ -322,32 +323,6 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 | Fedora | Latest |
 
 ---
-
-## Security Audit Status (v1.19.0)
-
-| Severity | v1.18.x | v1.19.0 | Status |
-|----------|---------|---------|--------|
-| Critical | 9 | 0 | All fixed |
-| High | 23 | 0 | All fixed |
-| Medium | 35 | 16 | 19 fixed, 16 tracked |
-| Low | 13 | 13 | Tracked for v1.19.1 |
-
----
-
-## Statistics History
-
-| Date | Version | Pure Code | Total Lines | Notes |
-|------|---------|-----------|-------------|-------|
-| **2026-03-14** | **v1.20.0** | **~220,000** | **~286,000** | **HTTP Bot Guard: kernel-native crawler detection (8 modules, 65 pkgs)** |
-| 2026-02-23 | v1.19.0 | ~217,000 | ~282,800 | Security maintenance (47 risks, 65 files, 12 CI tools) |
-| 2026-02-17 | v1.18.0 | ~214,200 | ~254,000 | OpenSSF Scorecard 7+, enterprise security hardening |
-| 2026-02-11 | v1.15.0 | ~214,200 | ~254,000 | Suricata optimizations, brand alignment, documentation |
-| 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations, bugfixes |
-| 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
-| 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |
-| 2026-01-13 | v1.0.30 | 97,015 | 173,788 | Botscan, Scorer, RBL, Registries |
-| 2025-12-31 | v1.0.21 | 80,000 | 135,921 | Production release |
-| 2024-12-15 | v1.0.0 | 65,000 | 118,000 | Initial production |
 
 ---
 

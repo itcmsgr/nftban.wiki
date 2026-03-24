@@ -10,27 +10,13 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.31.0 |
+| **Version** | 1.39.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
 | **Library Path** | `/usr/lib/nftban/` |
 
 ---
-
-## Audit Status
-
-**Last Audit:** 2026-02-23
-**Overall Risk:** LOW (v1.19.0 security maintenance applied)
-**OpenSSF Scorecard:** 7+ (supply-chain hardened)
-
-| Severity | Count | Status |
-|----------|-------|--------|
-| Critical | 0 | Fixed in v1.19.0 |
-| High | 0 | Fixed in v1.19.0 |
-| Medium | 16 | Tracked for v1.19.1 |
-| Low | 13 | Tracked |
-
 
 ---
 
@@ -62,7 +48,7 @@ It provides automated threat detection and response with native nftables control
 ### Performance
 - **[Performance Benchmarks](Performance-Benchmarks)** - IPC latency, netlink throughput, scalability analysis
 - **[Optimization Tools and Tweaks](Optimization-Tools-and-Tweaks)** - CIDR aggregation, feed optimization
-- **[Large Set Management](Large-Set-Management)** - Adaptive counting, cached metrics, nft operation lock (v1.32.0)
+- **[Large Set Management](Large-Set-Management)** - Adaptive counting, cache-first architecture, nft operation lock
 
 ### Security
 - **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
@@ -110,16 +96,19 @@ See the [Installation Guide](Installation-Guide) for full setup instructions.
 
 ## Key Features
 
-- **Native nftables integration** - Direct kernel-level firewall control
+- **Native nftables integration** - Direct kernel-level firewall control with 26 managed sets
+- **Dual-set architecture** - Hash sets for interactive bans (O(1)), interval sets for bulk feeds (v1.33.0+)
 - **Login monitoring** - Built-in detection of SSH brute-force and authentication anomalies
-- **Threat intelligence feeds** - Automatic blocking of known malicious IPs
+- **Threat intelligence feeds** - Automatic blocking of known malicious IPs with CIDR aggregation
 - **Geographic blocking (GeoBan)** - Block/allow traffic by country
 - **Port scan detection** - Automatic detection and blocking of reconnaissance
 - **DDoS protection** - Rate limiting and flood protection (classic + Suricata modes)
-- **Suricata IDS integration** - Optional deep packet inspection
+- **HTTP Bot Guard** - 3-clock behavioral bot detection with 12 dedicated nft sets (v1.21.4+)
+- **Suricata IDS integration** - Optional deep packet inspection with EVE JSON processing
 - **DNS tunnel suspicion** - Advisory-only DNS tunnel detection with 5 signals and 4 parser support
 - **RBL monitoring** - Real-time blackhole list checking with alerts
-- **Metrics collection** - Prometheus, Zabbix, and connector exports (ES, Kafka, syslog)
+- **Metrics collection** - 100+ Prometheus metrics, Zabbix, and connector exports (ES, Kafka, syslog)
+- **Commit-Confirm safety** - 5-minute grace period with automatic rollback on SSH lockout
 
 ---
 
