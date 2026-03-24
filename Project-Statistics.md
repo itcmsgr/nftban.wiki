@@ -324,6 +324,30 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ---
 
+## Statistics Per Version
+
+| Date | Version | Pure Code | Total Lines | Notes |
+|------|---------|-----------|-------------|-------|
+| **2026-03-24** | **v1.39.0** | **~269,000** | **~330,000** | **Bug fixes, UX hardening, P3 quick wins, dual-set architecture** |
+| 2026-03-23 | v1.38.0 | ~260,000 | ~320,000 | CI hardening, P1/P2 completion, 13 bug fixes, FHS rebuild |
+| 2026-03-23 | v1.37.1 | ~258,000 | ~318,000 | Health exit code fix, stats --brief |
+| 2026-03-22 | v1.37.0 | ~257,000 | ~317,000 | GOTH GUI catchup |
+| 2026-03-22 | v1.36.0 | ~256,000 | ~316,000 | Public boundary hardening (48 pkg/ → internal/) |
+| 2026-03-21 | v1.35.0 | ~254,000 | ~314,000 | Hardening, health intelligence, error standardization |
+| 2026-03-21 | v1.34.0 | ~250,000 | ~310,000 | Periodic reconciliation, schema validation, SYNPROXY fix |
+| 2026-03-21 | v1.33.0 | ~245,000 | ~305,000 | Set separation + P1 security hardening |
+| 2026-03-21 | v1.32.0 | ~240,000 | ~300,000 | Cache-first counting, global nft lock |
+| 2026-03-14 | v1.20.0 | ~220,000 | ~286,000 | HTTP Bot Guard: kernel-native crawler detection |
+| 2026-02-23 | v1.19.0 | ~217,000 | ~282,800 | Security maintenance (12 CI tools) |
+| 2026-02-17 | v1.18.0 | ~214,200 | ~254,000 | OpenSSF Scorecard 7+, enterprise security hardening |
+| 2026-02-11 | v1.15.0 | ~214,200 | ~254,000 | Suricata optimizations, brand alignment |
+| 2026-02-04 | v1.9.3 | ~193,500 | ~249,500 | Quick sync, perf optimizations |
+| 2026-01-28 | v1.8.0 | 175,318 | 231,318 | Netlink backend, search optimization |
+| 2026-01-22 | v1.3.0 | 165,336 | 220,785 | Zabbix, Connectors, Unified Exporter |
+| 2026-01-13 | v1.0.30 | 97,015 | 173,788 | Botscan, Scorer, RBL, Registries |
+| 2025-12-31 | v1.0.21 | 80,000 | 135,921 | Production release |
+| 2024-12-15 | v1.0.0 | 65,000 | 118,000 | Initial production |
+
 ---
 
 **See Also:**
