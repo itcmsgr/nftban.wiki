@@ -29,7 +29,7 @@
 - [[Optimization Tools and Tweaks]]
 - [[Large Set Management]]
 
-## Integration
+## Protection Modules
 - [[HTTP Bot Guard]]
 - [[DNS Tunnel Suspicion]]
 - [[Suricata IDS Integration]]

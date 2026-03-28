@@ -138,23 +138,40 @@ nftban health summary
 
 ### Firewall Conflict Detection
 
-NFTBan uses nftables and **cannot coexist** with other firewall systems. The installer checks for conflicts at install time and the health system detects them at runtime.
+NFTBan uses nftables and **cannot coexist** with other firewall systems. Since v1.52.0, the installer uses a **6-phase lockout prevention pipeline** with an authority model to safely handle firewall transitions.
+
+#### Install Safety (v1.52.0+)
+
+The postinst pipeline detects your SSH port from 4 sources (live listener, sshd_config, state file, existing config) and **never falls back to port 22**. If SSH port detection fails, firewall activation is safely aborted — your existing firewall stays active.
+
+| Phase | What Happens |
+|-------|-------------|
+| **DETECT** | SSH port, panel type, active conflicts, CT limits |
+| **DECIDE** | Authority model: UPDATE (existing NFTBan), TAKEOVER (conflicts), FRESH (clean), ABORT |
+| **PREPARE** | Render config from template, validate nft syntax, verify SSH port in ruleset |
+| **SWITCH** | Disable old firewall, load new config (only if all gates pass) |
+| **CONFIGURE** | Start daemon, enable timers, sync feeds |
+| **VERIFY** | Assert SSH port in live nft set, write authority state |
 
 #### What Gets Detected
 
 | Firewall | Detection Method | States |
 |----------|------------------|--------|
-| `firewalld` | `systemctl is-active` | Active, Enabled |
-| `iptables` service | `systemctl is-active` | Active, Enabled |
-| `ip6tables` service | `systemctl is-active` | Active |
-| `ufw` | `ufw status` | Active |
+| `CSF/LFD` | `systemctl is-active` + live nft tables | Active, Residue |
+| `firewalld` | `systemctl is-active` + live nft tables | Active, Enabled |
+| `iptables` service | `systemctl is-active` + live nft tables | Active, Enabled |
+| `ufw` | `systemctl is-active` | Active |
 
-| State | Severity | Action |
-|-------|----------|--------|
-| Active (running) | **CRITICAL** | Must be stopped and disabled |
-| Enabled (not running) | **WARNING** | Should be disabled |
+**Panel servers (cPanel, DirectAdmin, Plesk, CyberCP, Hestia, VestaCP, CWP, InterWorx):** Auto-approve takeover — CSF and other panel firewalls are automatically disabled and cleaned up.
 
 #### Disable Conflicting Firewalls Before Install
+
+**CSF** (common on cPanel/DirectAdmin):
+```bash
+csf -x                          # Disable CSF
+sudo systemctl stop csf lfd
+sudo systemctl disable csf lfd
+```
 
 **firewalld** (RHEL/CentOS/Fedora default):
 ```bash
@@ -179,16 +196,9 @@ sudo systemctl disable ufw 2>/dev/null || true
 
 #### What Happens If Conflicts Are Found
 
-**Package install (DEB/RPM):** Installation fails non-interactively with specific fix commands:
+**Package install (DEB/RPM) on panel servers:** NFTBan automatically takes over — disables CSF/firewalld, cleans up ghost tables, loads NFTBan config with correct SSH port.
 
-```
-ERROR: CONFLICTING FIREWALL(S) DETECTED!
-NFTBan cannot coexist with: firewalld (ACTIVE)
-Please disable conflicting firewalls:
-  systemctl stop firewalld
-  systemctl disable firewalld
-Then re-install: dnf reinstall nftban
-```
+**Package install (DEB/RPM) on non-panel servers:** Prompts for choice (auto takeover or manual removal).
 
 **Manual install (install.sh):** Prompts to auto-disable conflicting firewalls or exit.
 

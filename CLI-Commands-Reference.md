@@ -33,9 +33,7 @@ CORE:
   status           System status overview
   health           Diagnostics and auto-heal
   validate         Firewall validation (tables, sets, chains)
-  config           Configuration management
-  configaudit      Configuration audit (alias for: config audit)
-  configtest       Configuration test (alias for: config test)
+  config           Configuration management (validate, doctor, diff, audit, apply)
   sync             Atomic nftables reload
   version          Version and component info
   help             Show help
@@ -62,7 +60,7 @@ FIREWALL & SECURITY:
 PROTECTION MODULES:
   ddos             DDoS protection (SYN flood, rate limiting)
   portscan         Port-scan detection (Suricata or kernel logs)
-  login            SSH/service login monitor (alerts, auto-ban)
+  login            Login monitor — SSH, mail, FTP, panels (via nftband daemon)
   botscan          Bot/crawler detection (User-Agent patterns)
   feeds            Threat feeds (list, enable, disable, update)
   rbl              RBL monitoring (check, watchlist, critical IPs)
@@ -212,16 +210,24 @@ Manage configuration settings.
 nftban config show
 nftban config get portscan
 nftban config get portscan --json
-nftban config diff
 
 # Modify configuration (writes to .conf.local)
 sudo nftban config set portscan PORTSCAN_BAN_THRESHOLD=20
 sudo nftban config reset portscan PORTSCAN_BAN_THRESHOLD
 
-# Validate and reload
-nftban config test
-nftban config test --verbose
-sudo nftban config reload
+# Integrity & validation (v1.51.0+)
+nftban config validate              # Config schema + nft syntax validation
+nftban config validate --verbose
+nftban config doctor                # Full system integrity audit (config↔kernel↔runtime)
+nftban config doctor --json         # JSON output (nftban-doctor-v1 schema)
+nftban config diff                  # Show config overrides
+nftban config diff --kernel         # Compare config vs live kernel state
+nftban config audit                 # Check for drift, deprecated keys, new options
+nftban config audit --json
+
+# Apply changes
+sudo nftban config apply            # Validate + reload (atomic)
+sudo nftban config reload           # Reload specific module
 sudo nftban config reload portscan
 ```
 
@@ -230,27 +236,25 @@ sudo nftban config reload portscan
 | Module | Service | Reload Method |
 |--------|---------|---------------|
 | portscan, ddos, geoban | `nftband.service` | SIGHUP |
-| login | `nftban-login-monitor.service` | SIGHUP |
+| login | `nftband.service` (loginmon module) | SIGHUP |
 | feeds, zabbix | Timer-based | Automatic |
 
-### configaudit
+**Config Doctor checks (L1-L4):**
 
-Alias for `nftban config audit`. Check configuration for drift, deprecated keys, and new options.
+| Level | What it checks |
+|-------|----------------|
+| L1 | Module enabled in config |
+| L2 | Module materialized in kernel (nft tables/chains/sets) |
+| L3 | Module referenced (rules using the sets) |
+| L4 | Effective targeting (protects the RIGHT thing — SSH port match, HTTP port presence, jump ordering) |
 
-```bash
-nftban configaudit
-nftban configaudit --json
-nftban configaudit --verbose
-```
+### configaudit (deprecated)
 
-### configtest
+Use `nftban config audit` instead.
 
-Alias for `nftban config test`. Validate configuration syntax and values.
+### configtest (deprecated)
 
-```bash
-nftban configtest
-nftban configtest --verbose
-```
+Use `nftban config validate` instead.
 
 ### version
 

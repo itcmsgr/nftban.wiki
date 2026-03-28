@@ -10,7 +10,7 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.39.0 |
+| **Version** | 1.52.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
@@ -96,18 +96,20 @@ See the [Installation Guide](Installation-Guide) for full setup instructions.
 
 ## Key Features
 
-- **Native nftables integration** - Direct kernel-level firewall control with 26 managed sets
-- **Dual-set architecture** - Hash sets for interactive bans (O(1)), interval sets for bulk feeds (v1.33.0+)
-- **Login monitoring** - Built-in detection of SSH brute-force and authentication anomalies
+- **Native nftables integration** - Direct kernel-level firewall control with 30 managed sets
+- **Dual-set architecture** - Hash sets for interactive bans (O(1)), interval sets for bulk feeds
+- **Login monitoring** - Detects brute-force on SSH, Dovecot, Postfix, Exim, FTP, DirectAdmin, cPanel, Plesk (13 services via Go daemon)
 - **Threat intelligence feeds** - Automatic blocking of known malicious IPs with CIDR aggregation
 - **Geographic blocking (GeoBan)** - Block/allow traffic by country
 - **Port scan detection** - Automatic detection and blocking of reconnaissance
-- **DDoS protection** - Rate limiting and flood protection (classic + Suricata modes)
-- **HTTP Bot Guard** - 3-clock behavioral bot detection with 12 dedicated nft sets (v1.21.4+)
-- **Suricata IDS integration** - Optional deep packet inspection with EVE JSON processing
+- **DDoS protection** - Rate limiting, SYN flood protection, SYNPROXY, connection limits (L1)
+- **HTTP Bot Guard** - 3-clock behavioral bot detection with 12 dedicated nft sets (L2)
+- **Suricata IDS integration** - Optional deep packet inspection with EVE JSON processing (L3)
 - **DNS tunnel suspicion** - Advisory-only DNS tunnel detection with 5 signals and 4 parser support
+- **Config Doctor** - Full system integrity audit (config vs kernel vs runtime) with L1-L4 checks
+- **Lockout prevention** - 6-phase postinst pipeline with SSH port detection and authority model
 - **RBL monitoring** - Real-time blackhole list checking with alerts
-- **Metrics collection** - 100+ Prometheus metrics, Zabbix, and connector exports (ES, Kafka, syslog)
+- **Metrics collection** - 100+ Prometheus metrics and connector exports (ES, Kafka, syslog)
 - **Commit-Confirm safety** - 5-minute grace period with automatic rollback on SSH lockout
 
 ---
@@ -141,7 +143,7 @@ See [Configuration Reference](Configuration-Reference) for all options.
 ```
 /usr/bin/nftban                 # Main CLI entry point
 /usr/lib/nftban/                # Libraries and modules
-├── bin/                        # Go binaries (nftban-core, nftban-ui)
+├── bin/                        # Go binaries (nftband, nftban-ui)
 ├── cli/                        # CLI command handlers
 ├── core/                       # Core modules
 ├── helpers/                    # Helper scripts
