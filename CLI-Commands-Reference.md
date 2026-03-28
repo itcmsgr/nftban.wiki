@@ -246,7 +246,18 @@ sudo nftban config reload portscan
 | L1 | Module enabled in config |
 | L2 | Module materialized in kernel (nft tables/chains/sets) |
 | L3 | Module referenced (rules using the sets) |
-| L4 | Effective targeting (protects the RIGHT thing — SSH port match, HTTP port presence, jump ordering) |
+| L4 | Effective targeting (protects the RIGHT thing — SSH port match, HTTP port presence, DDoS jump ordering, SYNPROXY SSH exclusion) |
+
+**Per-family validation (v1.52.0+):**
+
+All doctor checks run against **both IPv4 (`ip nftban`) and IPv6 (`ip6 nftban`) families**:
+
+| Check | Description |
+|-------|-------------|
+| IPv4/IPv6 chain parity | Detects chains present in `ip` but missing in `ip6` (e.g., enabled module missing IPv6 rules) |
+| Per-family counter validation | Verifies 11+ named counters exist in each family independently (`ip` and `ip6`) |
+| Per-family port sets | `config diff --kernel` compares `tcp_ports_in` from config against kernel state |
+| Module L2 per-family | Chain/set existence checked per address family |
 
 ### configaudit (deprecated)
 

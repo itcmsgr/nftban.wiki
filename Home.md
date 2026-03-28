@@ -10,7 +10,7 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.52.0 |
+| **Version** | 1.52.1 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
