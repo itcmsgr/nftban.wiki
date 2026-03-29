@@ -43,7 +43,7 @@ Codebase metrics and project size evaluation.
 | JSON/YAML | 42 |
 | HTML/CSS/JS | 16 |
 | Systemd units | 41 |
-| CI/CD workflows | 19 |
+| CI/CD workflows | 20 |
 | Test files | 29 |
 | Distro configs | 17 |
 | **TOTAL FILES** | **796** |
@@ -254,7 +254,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 |  +- Config Files (81 files)                                 |
 |  +- JSON/YAML Data (42 files)                               |
 |  +- Systemd Units (41 files)                                |
-|  +- CI/CD Workflows (17 files, 12 security tools)           |
+|  +- CI/CD Workflows (20 files, 13 security tools)           |
 |                                                             |
 +-------------------------------------------------------------+
 ```
@@ -294,7 +294,7 @@ NFTBan has achieved an **OpenSSF Scorecard score of 7+**, demonstrating enterpri
 
 ### Languages & Frameworks:
 - **Bash 4.4+** - System scripting, CLI, firewall integration
-- **Go 1.24+** - High-performance backend, netlink, web server
+- **Go 1.25+** - High-performance backend, netlink, web server
 - **HTML5/CSS3/ES6** - Modern web dashboard
 - **JavaScript** - Frontend interactivity
 

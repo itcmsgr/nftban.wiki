@@ -1,6 +1,6 @@
 # Security CI/CD Pipeline
 
-NFTBan employs a **defense-in-depth security strategy** with **18 automated workflows** and **16 dedicated security tools** that scan every commit, pull request, and release.
+NFTBan employs a **defense-in-depth security strategy** with **20 automated workflows** and **16 dedicated security tools** that scan every commit, pull request, and release.
 
 ---
 
@@ -182,6 +182,7 @@ NFTBan employs a **defense-in-depth security strategy** with **18 automated work
 | SLSA | - | - | - | Yes |
 | SBOM | - | - | - | Yes |
 | Fuzz | - | - | Nightly | - |
+| Smoke Test | Yes | Yes | - | - |
 
 ---
 
