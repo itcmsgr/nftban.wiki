@@ -10,6 +10,7 @@
 ## Architecture
 - [[Architecture Overview]]
 - [[NFT Schema Validation]]
+- [[Firewall Anchor Architecture]]
 - [[Health Check Architecture]]
 - [[Metrics Architecture]]
 - [[Registry Architecture]]
@@ -41,3 +42,7 @@
 - [[FHS Compliance]]
 - [[Supported Platforms]]
 - [[Project Statistics]]
+
+## Legal
+- [[License and Commercial Use]]
+- [[Trademark and Branding]]
