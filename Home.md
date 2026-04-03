@@ -10,7 +10,7 @@ It provides automated threat detection and response with native nftables control
 
 | Property | Value |
 |----------|-------|
-| **Version** | 1.56.0 |
+| **Version** | 1.68.1 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Config Path** | `/etc/nftban/` |
@@ -66,6 +66,10 @@ It provides automated threat detection and response with native nftables control
 ### Development
 - **[Coding Standards](Coding-Standards)** - Bash coding standards and best practices
 - **[Project Statistics](Project-Statistics)** - Codebase metrics and project size
+
+### Legal
+- **[License and Commercial Use](License-and-Commercial-Use)** - MPL-2.0 explanation, commercial use, fork policy
+- **[Trademark and Branding](Trademark-and-Branding)** - Name usage, fork naming, enforcement
 
 ---
 
