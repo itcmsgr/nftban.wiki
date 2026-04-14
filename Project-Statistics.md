@@ -139,20 +139,30 @@ for install/repair operations is `nftban-installer`.
 
 ## Historical Size Evolution
 
-| Version | Bash LOC | Go LOC | Total | Go test files |
-|---|---|---|---|---|
-| v1.32.0 (est.) | ~120,000 | ~40,000 | ~160,000 | ~20 |
-| v1.68.1 | ~153,000 | ~115,000 | ~269,000 | ~50 |
-| v1.83.0 | ~99,400 | ~90,300 | ~189,700 | 82 |
+All counts are non-blank, non-comment lines (verified from git tags).
 
-**Note:** Total LOC decreased from v1.68 to v1.83 due to:
-- Shell validator deletion (v1.82, 659 lines)
-- Dead code removal (v1.83)
-- Measurement change: v1.83 counts non-blank, non-comment lines only
-  (previous counts included blanks and comments)
+| Version | Date | Bash LOC | Go LOC | Total | Go files | Go tests | Milestone |
+|---|---|---|---|---|---|---|---|
+| v1.32.0 | 2025-12 | 100,869 | 82,932 | 183,801 | 322 | 55 | Large set management |
+| v1.36.0 | 2025-12 | 101,131 | 83,652 | 184,783 | 325 | 55 | Go loginmon pipeline |
+| v1.56.0 | 2026-02 | 106,670 | 84,818 | 191,488 | 330 | 55 | Current version baseline |
+| v1.60.0 | 2026-03 | 105,469 | 77,640 | 183,109 | 313 | 54 | Go package consolidation (pkg/ → internal/) |
+| v1.68.1 | 2026-03 | 107,387 | 77,640 | 185,027 | 313 | 54 | Pre-truth-model baseline |
+| v1.73.0 | 2026-03 | 106,789 | 81,899 | 188,688 | 361 | 67 | Go RPM installer |
+| v1.78.0 | 2026-04 | 107,775 | 83,938 | 191,713 | 371 | 69 | Go kernel truth validator |
+| v1.80.0 | 2026-04 | 108,892 | 88,782 | 197,674 | 405 | 81 | Structural truth-surface hardening |
+| v1.83.0 | 2026-04 | 109,017 | 90,233 | 199,250 | 412 | 84 | Truth authority consolidation |
 
-The Go-to-Shell ratio shifted from 43%:57% to 48%:52%, reflecting the
-ongoing shell-to-Go migration.
+### Trends
+
+- **Go growth:** 82,932 → 90,233 (+8.8% from v1.32 to v1.83)
+- **Go test growth:** 55 → 84 files (+53%)
+- **Go file growth:** 322 → 412 (+28%)
+- **Shell stable:** 100,869 → 109,017 (+8.1% — growth from new CLI commands)
+- **v1.60 dip:** Go LOC dropped from 84,818 to 77,640 due to `pkg/` → `internal/`
+  package consolidation (48 packages moved, dead code removed)
+- **v1.73+ acceleration:** Go LOC grew 77,640 → 90,233 (+16%) as installer,
+  validator, and module health code was added in Go
 
 ---
 
