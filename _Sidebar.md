@@ -1,48 +1,45 @@
-# NFTBan Wiki
+**NFTBan Wiki**
 
-## Getting Started
-- [[Home]]
-- [[Installation Guide]]
-- [[Configuration Reference]]
-- [[CLI Commands Reference]]
-- [[CLI Command Tree]]
+**Getting Started**
+* [Home](Home)
+* [Installation Guide](Installation-Guide)
+* [Supported Platforms](Supported-Platforms)
+* [Web Panel Compatibility](Web-Panel-Compatibility)
 
-## Architecture
-- [[Architecture Overview]]
-- [[NFT Schema Validation]]
-- [[Firewall Anchor Architecture]]
-- [[Health Check Architecture]]
-- [[Metrics Architecture]]
-- [[Registry Architecture]]
-- [[Queue and Mail Contract]]
-- [[API Handlers Map]]
+**Architecture**
+* [Architecture Overview](Architecture-Overview)
+* [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
+* [NFT Schema & Validator Model](NFT-Schema-Validation)
+* [Health Model](Health-Model)
 
-## Security
-- [[Security Architecture]]
-- [[Security CI Pipeline]]
-- [[Security Operations Guide]]
-- [[Binary Verification SLSA]]
+**Modules**
+* [BotGuard (HTTP L7)](BotGuard)
+* [DDoS Protection (L3/L4)](DDoS-Protection)
+* [Portscan Detection](Portscan-Detection)
+* [Login Monitoring](Login-Monitoring)
+* [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)
+* [Suricata IDS Integration](Suricata-IDS-Integration)
+* [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
 
-## Operations
-- [[Systemd Units Overview]]
-- [[Timer Schedule]]
-- [[Performance Benchmarks]]
-- [[Optimization Tools and Tweaks]]
-- [[Large Set Management]]
+**Operator Reference**
+* [CLI Commands Reference](CLI-Commands-Reference)
+* [Configuration Reference](Configuration-Reference)
+* [Systemd Units & Timers](Systemd-Units-Overview)
+* [Optimization & Tuning](Optimization-Tools-and-Tweaks)
+* [Security Operations Guide](Security-Operations-Guide)
+* [GeoIP Database Guide](GeoIP-Database-Guide)
+* [FHS Compliance](FHS-Compliance)
 
-## Protection Modules
-- [[HTTP Bot Guard]]
-- [[DNS Tunnel Suspicion]]
-- [[Suricata IDS Integration]]
-- [[Web Panel Compatibility]]
-- [[GeoIP Database Guide]]
+**Verification & Trust**
+* [Glossary & Vocabulary](Glossary-and-Vocabulary)
+* [Known Limitations](Known-Limitations-and-Validation-Scope)
+* [Metrics & Evidence Model](Metrics-Architecture)
+* [Binary Verification (SLSA)](Binary-Verification-SLSA)
+* [Security Architecture](Security-Architecture)
 
-## Development
-- [[Coding Standards]]
-- [[FHS Compliance]]
-- [[Supported Platforms]]
-- [[Project Statistics]]
+**Reference**
+* [Project Statistics](Project-Statistics)
 
-## Legal
-- [[License and Commercial Use]]
-- [[Trademark and Branding]]
+**Legal**
+* [License & Commercial Use](License-and-Commercial-Use)
+* [Trademark & Branding](Trademark-and-Branding)

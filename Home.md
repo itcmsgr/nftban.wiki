@@ -1,194 +1,291 @@
-# NFTBan Documentation
+# NFTBan
 
-NFTBan is an open-source Linux Intrusion Prevention System (IPS) and firewall manager built on nftables, designed to integrate cleanly with modern Linux security stacks.
+NFTBan is an open-source Linux Intrusion Prevention System (IPS) and firewall
+manager built on nftables, designed to integrate cleanly with modern Linux
+security stacks.
 
-It provides automated threat detection and response with native nftables control, Polkit-based privilege separation, and real-time threat intelligence.
+---
+
+## System Definition
+
+NFTBan enforces protection through nftables kernel rules. All packet decisions
+(accept, drop, bypass) happen in the kernel. Userspace components (daemon, CLI)
+write to kernel sets and present kernel-derived state. They do not enforce.
+
+NFTBan is defined by:
+
+- **Kernel state** — the source of truth (what is actually enforcing)
+- **Validator interpretation** — derives health from kernel evidence
+- **Vocabulary** — frozen terminology contract (v1.81)
+- **Module contracts** — per-module evidence rules and structural requirements
+- **CI gates** — automated enforcement of these contracts
+
+---
+
+## Truth Authority Model
+
+When sources disagree, higher priority wins. Always.
+
+| Priority | Source | Role |
+|---|---|---|
+| 1 (highest) | **Kernel** (`nft list ruleset`) | What is actually enforcing right now |
+| 2 | **Validator** (`nftban-validate --json`) | Derives health state from kernel. Authoritative for interpretation. |
+| 3 | **CLI** (`nftban status`, `nftban health`) | Renders validator output. Never computes truth independently. |
+| 4 (lowest) | **Config** (`/etc/nftban/conf.d/`) | Operator intent. May disagree with kernel. |
+
+---
+
+## Health Model
+
+NFTBan evaluates module health through a **4-axis model**, then applies a fifth
+**consistency axis** at system level. Each enabled module is checked on four
+independent axes:
+
+| Axis | What it checks | Values |
+|---|---|---|
+| **Config** | Is the module intended to be on? | ENABLED / DISABLED |
+| **Structural** | Do the kernel objects exist? | PRESENT / MISSING |
+| **Runtime** | Is the required daemon running? | RUNNING / STOPPED / ERROR |
+| **Effective** | Is the module taking action? | ENFORCING / OBSERVING / IDLE |
+| **Consistency** | Do config and kernel agree? | OK / MISMATCH |
+
+A fifth axis, **Consistency**, checks config-vs-kernel agreement after module
+evaluation. ENABLED + MISSING = MISMATCH (DEGRADED). DISABLED + PRESENT =
+valid residual (OK).
+
+The overall system reports one of four health states:
+
+| State | Meaning | Exit code |
+|---|---|---|
+| **PROTECTED** | All axes pass, system capable of enforcement | 0 |
+| **IDLE** | All axes pass, no relevant traffic observed | 0 |
+| **DEGRADED** | One or more axes fail, partial protection | 1 |
+| **DOWN** | Critical failure, no viable protection | 2 |
+
+Precedence: DOWN > DEGRADED > IDLE > PROTECTED.
+
+For the full derivation logic, see [Health Model](Health-Model).
+
+---
+
+## Evidence Model
+
+Every claim about system state must trace to one of these evidence types:
+
+| Evidence | What it proves | Strength |
+|---|---|---|
+| **Kernel counter > 0** | Enforcement action occurred (drops, rate limits) | Strong |
+| **Kernel set population > 0** | Classification or ban entries exist | Strong |
+| **Kernel structure exists** | Chain, set, or table is present | Weak (presence only, not effectiveness) |
+| **Journal/log event** | Detection or ban event occurred | Context-dependent (external to validator) |
+| **Config value** | Operator intended this state | Intent only (not truth) |
+
+### Interpretation rules
+
+- Counter > 0 = POSITIVE evidence (something happened)
+- Counter = 0 = NEUTRAL (proves nothing — not failure)
+- Structure exists does NOT mean module is effective
+- Shared counters cannot be attributed to specific modules
+- Aggregate counters cannot be used for module-level claims
+
+---
+
+## Protection Modules
+
+| Module | Layer | Evidence | Strength | Daemon |
+|---|---|---|---|---|
+| [DDoS Protection](DDoS-Protection) | L3/L4 | 5 dedicated kernel counters | **Strong** | NO |
+| [BotGuard](BotGuard) | L7 HTTP | 6 dedicated kernel sets | **Strong** | YES |
+| [Portscan Detection](Portscan-Detection) | L3/L4 | Structure only (no counter) | **None** (validator cannot prove enforcement) | NO |
+| [Login Monitoring](Login-Monitoring) | L2 Auth | Journal events + shared sets | **Outside validator** (journal not read) | YES |
+| [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence) | L1 IP | Shared sets + shared counters | **Mixed** | Partial |
+
+Additional modules (**not part of the validator truth model** — external integrations):
+
+| Module | Type | Notes |
+|---|---|---|
+| [Suricata IDS](Suricata-IDS-Integration) | L7 DPI | External integration, EVE JSON events |
+| [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion) | Advisory | Non-blocking, detection only |
+
+---
+
+## Validator Scope and Limitations
+
+The Go validator (`nftban-validate`) is a point-in-time kernel snapshot tool.
+It reads `nft -j list ruleset`, evaluates the 4-axis model, and emits findings.
+
+**What the validator can prove:**
+- Kernel objects exist (tables, chains, sets, counters)
+- Counter values (enforcement evidence for DDoS)
+- Set population (enforcement evidence for BotGuard, blacklist)
+- Service state (daemon running or stopped)
+- Config-kernel consistency (enabled vs present)
+
+**What the validator cannot prove:**
+- Portscan enforcement (no dedicated counter exists)
+- LoginMon enforcement (journal events outside validator scope)
+- Feed-vs-geoban attribution (shared counter)
+- LoginMon-vs-operator-ban attribution (shared counter)
+- BotGuard module registration in daemon (journal check not performed)
+- GeoIP database freshness beyond file existence
+
+**The validator does not observe journal, logs, or daemon internals.** It is a
+kernel snapshot tool only. Absence of validator evidence is not evidence of
+absence — a module may be actively enforcing while the validator reports IDLE.
+
+**Key consequence:** Some modules report IDLE due to validator scope, not lack
+of activity. IDLE means "no validator-observable evidence," not "module inactive."
+
+For the full per-module scope analysis, see [Known Limitations](Known-Limitations-and-Validation-Scope).
+
+---
+
+## Core Invariants
+
+These rules hold at all times and are enforced by CI gates:
+
+1. **Kernel is the only enforcement authority.** All packet decisions happen in
+   nftables. Userspace cannot override a kernel verdict.
+
+2. **CLI must never override validator truth (INV-CONS-001).** If the validator
+   says DEGRADED, the CLI must say DEGRADED. No softening, no reinterpretation.
+
+3. **Zero counters are neutral, not failure.** Counter = 0 proves nothing.
+   It must never be interpreted as degradation or absence of attacks.
+
+4. **Structure does not imply protection.** Chain exists does not mean module
+   is effective. Set exists does not mean enforcement is happening.
+
+5. **Shared counters cannot be used for attribution.** `input_blacklist_drop`
+   proves blacklist-family enforcement but cannot attribute to feeds or geoban.
+   `input_blacklist_manual_drop` cannot attribute to LoginMon or portscan.
+
+6. **Config is intent, not truth.** ENABLED in config does not mean PRESENT in
+   kernel. DISABLED in config does not mean MISSING from kernel (residual state
+   is valid).
+
+7. **Disabled + present = valid residual.** A module disabled in config but
+   present in kernel is in a valid residual state, not a consistency failure.
+
+---
+
+## CI Enforcement
+
+This specification is enforced by automated CI gates. Any gate violation
+blocks the build.
+
+| Gate category | What it enforces |
+|---|---|
+| Vocabulary | No banned terms in CLI output |
+| Truth consistency | CLI output matches validator JSON |
+| Schema integrity | Required kernel objects in codegen |
+| Module contracts | Per-module structural and evidence rules |
+| Evidence enforcement | No ENFORCING without counter/set proof |
+| Config-kernel consistency | Mismatch detection works correctly |
+| CLI contract | CLI respects trust level boundaries |
+
+For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 
 ---
 
 ## Project Information
 
 | Property | Value |
-|----------|-------|
-| **Version** | 1.68.1 |
+|---|---|
+| **Version** | 1.83.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
-| **Config Path** | `/etc/nftban/` |
-| **Library Path** | `/usr/lib/nftban/` |
-
----
-
----
-
-## Documentation Index
-
-### Project Overview
-- **[Project Statistics](Project-Statistics)** - Codebase stats, language breakdown, CI/CD pipeline, security audit status
-
-### Getting Started
-- **[Installation Guide](Installation-Guide)** - Prerequisites, firewall conflicts, install, post-config
-
-### Configuration
-- **[Configuration Reference](Configuration-Reference)** - Central config file reference
-- **[Registry Architecture](Registry-Architecture)** - Commands, config, reports registries
-- **[Queue and Mail Contract](Queue-and-Mail-Contract)** - Task queue and mail delivery interface
-- **[FHS Compliance](FHS-Compliance)** - Directory structure and permissions
-- **[NFT Schema Validation](NFT-Schema-Validation)** - nftables schema, rule order, CVE detection
-- **[GeoIP Database Guide](GeoIP-Database-Guide)** - Geographic blocking, database options, auto-updates
-
-### CLI and Commands
-- **[CLI Commands Reference](CLI-Commands-Reference)** - Complete command reference (all subcommands)
-- **[Debug and Troubleshooting](CLI-Commands-Reference#-debug--troubleshooting)** - Debug trace and smoke tests
-- **[Security Profiles](CLI-Commands-Reference#security-profiles-automated-configuration)** - Automated security configuration
-
-### Monitoring and Export
-- **[Metrics Architecture](Metrics-Architecture)** - Metrics pipeline, Prometheus, Zabbix, connectors
-- **[Timer Schedule](Timer-Schedule)** - Systemd timer architecture and optimization
-
-### Performance
-- **[Performance Benchmarks](Performance-Benchmarks)** - IPC latency, netlink throughput, scalability analysis
-- **[Optimization Tools and Tweaks](Optimization-Tools-and-Tweaks)** - CIDR aggregation, feed optimization
-- **[Large Set Management](Large-Set-Management)** - Adaptive counting, cache-first architecture, nft operation lock
-
-### Security
-- **[Security Architecture](Security-Architecture)** - Access control, Polkit, FHS auto-heal, groups and permissions
-- **[Security Operations Guide](Security-Operations-Guide)** - Hardening, portmapper, RBL monitoring, emergency procedures
-
-### Feature Guides
-- **[DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)** - Advisory-only DNS tunnel detection (v1.30.0)
-- **[Suricata IDS Integration](Suricata-IDS-Integration)** - Deep packet inspection setup and rules
-- **[Web Panel Compatibility](Web-Panel-Compatibility)** - cPanel, DirectAdmin, Plesk, CWP integration
-- **[Binary Verification (SLSA)](Binary-Verification-SLSA)** - Verify binary provenance
-
-### Platform and CI
-- **[Supported Platforms](Supported-Platforms)** - Tier 0/1/2 platform contract, CI failure classification
-
-### Development
-- **[Coding Standards](Coding-Standards)** - Bash coding standards and best practices
-- **[Project Statistics](Project-Statistics)** - Codebase metrics and project size
-
-### Legal
-- **[License and Commercial Use](License-and-Commercial-Use)** - MPL-2.0 explanation, commercial use, fork policy
-- **[Trademark and Branding](Trademark-and-Branding)** - Name usage, fork naming, enforcement
+| **Architecture** | Go + Shell hybrid (~90K Go, ~99K Shell) |
+| **Enforcement** | nftables kernel (63 counters, ~19 sets, 7 anchors per family) |
+| **Daemon** | `nftband` (Go) — writes to kernel sets, runs loginmon + BotGuard |
+| **Validator** | `nftban-validate` (Go) — read-only, ~1ms, frozen JSON schema |
+| **CLI** | `nftban` (Shell) — 119 command handlers, presentation layer |
 
 ---
 
 ## Quick Start
 
 ```bash
-# After install, check system status
-nftban status
-nftban health summary
+# Check system health (kernel-derived truth)
+nftban health
 
-# Apply a security profile
-nftban profile apply standard
+# Check full validator output
+nftban-validate --json
 
-# Enable features as needed
-nftban login enable       # Login monitoring
-nftban feeds enable       # Threat intelligence feeds
-nftban portscan enable    # Port scan detection
-nftban ddos enable        # DDoS protection
-nftban suricata enable    # Suricata IDS integration
-nftban tunnel enable      # DNS tunnel suspicion (advisory-only)
-nftban gui enable         # Web dashboard (port 3940)
-nftban metrics enable     # Prometheus metrics
+# Enable modules
+nftban ddos enable
+nftban portscan enable
+nftban botguard enable
+nftban login enable
+nftban geoban enable
 ```
 
-See the [Installation Guide](Installation-Guide) for full setup instructions.
+---
+
+## Documentation
+
+### Getting Started
+
+- [Installation Guide](Installation-Guide)
+- [Supported Platforms](Supported-Platforms)
+- [Web Panel Compatibility](Web-Panel-Compatibility)
+
+### Architecture
+
+- [Architecture Overview](Architecture-Overview)
+- [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
+- [Health Model](Health-Model)
+- [Glossary & Vocabulary](Glossary-and-Vocabulary)
+
+### Modules
+
+- [DDoS Protection](DDoS-Protection) | [BotGuard](BotGuard) | [Portscan](Portscan-Detection)
+- [Login Monitoring](Login-Monitoring) | [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)
+- [Suricata IDS](Suricata-IDS-Integration) | [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
+
+### Operator Reference
+
+- [CLI Commands Reference](CLI-Commands-Reference)
+- [Configuration Reference](Configuration-Reference)
+- [Known Limitations](Known-Limitations-and-Validation-Scope)
+- [Security Operations Guide](Security-Operations-Guide)
+
+### Verification
+
+- [Binary Verification (SLSA)](Binary-Verification-SLSA)
+- [Security Architecture](Security-Architecture)
+- [Project Statistics](Project-Statistics)
+
+### Legal
+
+- [License & Commercial Use](License-and-Commercial-Use)
+- [Trademark & Branding](Trademark-and-Branding)
 
 ---
 
-## Key Features
-
-- **Native nftables integration** - Direct kernel-level firewall control with 30 managed sets
-- **Dual-set architecture** - Hash sets for interactive bans (O(1)), interval sets for bulk feeds
-- **Login monitoring** - Detects brute-force on SSH, Dovecot, Postfix, Exim, FTP, DirectAdmin, cPanel, Plesk (13 services via Go daemon)
-- **Threat intelligence feeds** - Automatic blocking of known malicious IPs with CIDR aggregation
-- **Geographic blocking (GeoBan)** - Block/allow traffic by country
-- **Port scan detection** - Automatic detection and blocking of reconnaissance
-- **DDoS protection** - Rate limiting, SYN flood protection, SYNPROXY, connection limits (L1)
-- **HTTP Bot Guard** - 3-clock behavioral bot detection with 12 dedicated nft sets (L2)
-- **Suricata IDS integration** - Optional deep packet inspection with EVE JSON processing (L3)
-- **DNS tunnel suspicion** - Advisory-only DNS tunnel detection with 5 signals and 4 parser support
-- **Config Doctor** - Full system integrity audit (config vs kernel vs runtime) with L1-L4 checks
-- **Lockout prevention** - 6-phase postinst pipeline with SSH port detection and authority model
-- **RBL monitoring** - Real-time blackhole list checking with alerts
-- **Metrics collection** - 100+ Prometheus metrics and connector exports (ES, Kafka, syslog)
-- **Commit-Confirm safety** - 5-minute grace period with automatic rollback on SSH lockout
-
----
-
-## Central Configuration
-
-Main config: `/etc/nftban/nftban.conf`
+## How to Verify NFTBan Is Working
 
 ```bash
-# Feature toggles
-NFTBAN_LOGIN_MONITOR_ENABLED="false"
-NFTBAN_FEEDS_ENABLED="false"
-NFTBAN_GEOIP_ENABLED="false"
-NFTBAN_DDOS_ENABLED="false"
-NFTBAN_PORTSCAN_ENABLED="false"
+# 1. System health (kernel-derived truth)
+nftban-validate --json | jq '.status'
+# "protected" / "idle" / "degraded" / "down"
 
-# Paths (DO NOT MODIFY)
-NFTBAN_BIN="/usr/bin/nftban"
-NFTBAN_LIB_DIR="/usr/lib/nftban"
-NFTBAN_CONFIG_DIR="/etc/nftban"
-NFTBAN_DATA_DIR="/var/lib/nftban"
-NFTBAN_LOG_DIR="/var/log/nftban"
+# 2. Kernel structure exists
+nft list tables
+# Must show: "table ip nftban" and "table ip6 nftban"
+
+# 3. Pipeline anchors intact
+nft list chain ip nftban input | grep ANCHOR
+# Must show 7 anchors: HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL
+
+# 4. Module enforcement evidence
+nft list counter ip nftban input_syn_rate_exceeded
+# Counter > 0 = DDoS ENFORCING. Counter = 0 = NEUTRAL.
+
+# 5. CLI agrees with validator (INV-CONS-001)
+nftban health
+# Must show same status as validator
 ```
-
-See [Configuration Reference](Configuration-Reference) for all options.
-
----
-
-## Directory Structure (FHS Compliant)
-
-```
-/usr/bin/nftban                 # Main CLI entry point
-/usr/lib/nftban/                # Libraries and modules
-├── bin/                        # Go binaries (nftband, nftban-ui)
-├── cli/                        # CLI command handlers
-├── core/                       # Core modules
-├── helpers/                    # Helper scripts
-└── tests/                      # Test suites
-
-/etc/nftban/                    # Configuration (root:nftban 750)
-├── nftban.conf                 # Central config
-├── conf.d/                     # Module configs
-├── whitelist.d/                # Whitelist files
-├── blacklist.d/                # Blacklist files
-└── distros/                    # Distro-specific configs
-
-/var/lib/nftban/                # Runtime data (nftban:nftban 750)
-/var/log/nftban/                # Log files (nftban:nftban 750)
-/var/cache/nftban/              # Cache files
-/run/nftban/                    # Runtime (PIDs, sockets)
-```
-
-See [FHS Compliance](FHS-Compliance) for details.
-
----
-
-## Need Help?
-
-1. Check [CLI Commands Reference](CLI-Commands-Reference)
-2. Run health check: `nftban health summary`
-3. Run smoke test: `nftban smoke quick`
-4. Check debug trace: `nftban debug trace orphans`
-5. View logs: `nftban debug logs main 100`
-
----
-
-## Documentation Standards
-
-This wiki follows the NFTBan documentation style guide:
-
-- Professional, concise tone
-- FHS-compliant paths (e.g., `/etc/nftban/`, not `~/.nftban/`)
-- Exact systemd unit names (e.g., `nftban-ui.service`)
-- Mermaid diagrams with evidence-based relationships
-- Code blocks with appropriate language tags
 
 ---
 

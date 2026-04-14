@@ -222,7 +222,7 @@ Missing CIDR tools are reported as **INFO**, not ERROR. NFTBan is fully function
       "tool": "aggregate6",
       "ipv4": true,
       "ipv6": true,
-      "status": "ok"
+      "status": "protected"
     }
   }
 }
@@ -328,6 +328,6 @@ Build tools (`gcc`, `python3-dev`) are never pulled automatically by the NFTBan 
 - Source: [`cli/lib/nftban/lib/nftban_dataset_cidr.sh`](https://github.com/itcmsgr/nftban/blob/main/cli/lib/nftban/lib/nftban_dataset_cidr.sh) — CIDR merge implementation
 - Related: [Performance Benchmarks](Performance-Benchmarks) — IPC and set performance data
 - Related: [NFT Schema Validation](NFT-Schema-Validation) — nftables set definitions and `auto-merge`
-- Related: [Health Check Architecture](Health-Check-Architecture) — Health severity model
+- Related: [Health Check Architecture](Health-Model) — Health severity model
 - Related: [Supported Platforms](Supported-Platforms) — Distro compatibility matrix
 - Related: [Installation Guide](Installation-Guide) — Core installation steps

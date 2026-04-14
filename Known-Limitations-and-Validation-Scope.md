@@ -1,0 +1,259 @@
+# Known Limitations & Validation Scope
+
+> Type: Verification & Trust
+> Scope: What the validator can and cannot observe, per module
+> Since: v1.82.x (4-axis model), updated for v1.83.0
+> Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+
+---
+
+## Purpose
+
+This page documents what the Go validator (`nftban-validate`) can observe
+and what it cannot. Every limitation listed here is a known boundary of the
+current validation model — not a bug, not a planned fix, not a promise.
+
+Operators must understand these boundaries to correctly interpret health
+output. When the validator reports IDLE for a module, it may mean "no evidence
+available to the validator" rather than "module is inactive."
+
+For the health derivation logic, see [Health Model](Health-Model).
+For term definitions, see [Glossary](Glossary-and-Vocabulary).
+For per-module behavioral details, see: [DDoS](DDoS-Protection) | [Portscan](Portscan-Detection) | [BotGuard](BotGuard) | [LoginMon](Login-Monitoring) | [Blacklist](Blacklist-and-Threat-Intelligence).
+
+---
+
+## Validation Model Boundaries
+
+The Go validator operates as a **point-in-time kernel snapshot tool**:
+
+| What it reads | What it does NOT read |
+|---|---|
+| `nft -j list ruleset` (full kernel state) | Journal/log events |
+| `nft -j list set` (per-set element counts) | Historical event patterns |
+| `systemctl is-active` (daemon state) | Daemon internal module state |
+| Config files (operator intent) | Runtime daemon memory |
+| Named counter values | Meter contents (dynamic sets) |
+
+**Consequence:** Any evidence that requires journal queries, log parsing,
+or daemon IPC is outside the validator's scope. Modules that depend on
+these evidence sources have limited effective-axis reporting.
+
+---
+
+## Per-Module Validation Scope
+
+### DDoS
+
+| What validator CAN see | What validator CANNOT see |
+|---|---|
+| 4 helper chains exist (structural) | Per-chain packet traversal count |
+| 5 named counters with values (enforcement) | Meter contents (per-IP rate state) |
+| Config ENABLED/DISABLED | Which specific IPs are rate-limited |
+| Counter > 0 = ENFORCING | Whether enforcement was correct/proportional |
+
+**Known limitations:**
+- IPv6 DDoS chain validation is incomplete — validator checks IPv4 chains
+  only. IPv6 chains are structurally identical but not independently verified
+  by the module evaluator. (Per-family structural validation catches missing
+  chains at a broader level.)
+- Jump rule verification is not performed per module — the validator confirms
+  chain existence but does not verify that the input chain contains the
+  corresponding jump rule for each DDoS helper chain.
+- No per-chain packet counter exists — individual chain traversal
+  (ddos_sanity vs ddos_protection) is not measurable.
+
+**Impact on health reporting:** DDoS enforcement evidence is strong (dedicated
+counters). The IPv6 gap is low-risk because per-family validation provides
+a broader structural safety net.
+
+---
+
+### Portscan
+
+| What validator CAN see | What validator CANNOT see |
+|---|---|
+| Chain exists (structural) | Whether the chain is logging traffic |
+| Config ENABLED/DISABLED | Detection events in kernel log |
+| Jump rule exists (structural) | Classic detector ban decisions |
+
+**Known limitations:**
+- **No dedicated kernel counter.** This is the primary evidence gap. The
+  validator cannot prove portscan enforcement from kernel alone. Effective
+  state is reported as IDLE due to lack of observable evidence — this
+  represents "no measurable activity," not confirmed inactivity.
+- IPv6 chain validation incomplete (same as DDoS).
+- Jump rule verification not performed per module.
+- Bans issued by the portscan detector land in the shared manual blacklist
+  set and are counted by `input_blacklist_manual_drop` (shared with operator
+  bans and LoginMon). The validator cannot attribute drops to portscan.
+
+**Impact on health reporting:** Portscan can only contribute structural
+evidence. The module's contribution to overall system health depends entirely
+on other modules' evidence.
+
+---
+
+### BotGuard
+
+| What validator CAN see | What validator CANNOT see |
+|---|---|
+| 6 classification sets exist (structural) | Scoring algorithm decisions |
+| Set element counts (enforcement/observation) | Whether classification is correct |
+| Chain exists + jump exists (structural) | Whether jump is reachable (shadowing) |
+| Daemon is RUNNING (runtime) | Whether BotGuard module is registered in daemon |
+| Config ENABLED/DISABLED | HTTP traffic volume reaching the chain |
+
+**Known limitations:**
+- **No dedicated named counter.** BotGuard enforcement evidence comes from
+  set population (ban/grey/emergency sets > 0 elements), not from a
+  `botguard_drop` counter. The chain uses inline counters referencing
+  `total_input_drop` which is a shared aggregate.
+- **Jump shadowing detection is best-effort.** The validator checks jump
+  presence but does not perform full rule-order analysis to determine if an
+  earlier accept rule shadows the BotGuard jump. Shadowing would make
+  BotGuard structurally present but functionally unreachable.
+- **Module registration not checked.** The validator verifies that `nftband`
+  is RUNNING but does not check the daemon journal for `[EVENT] module_start:
+  botguard`. If the daemon starts but BotGuard module fails to register,
+  the validator reports RUNNING (runtime axis passes) but no new
+  classifications occur.
+- **Residual state not surfaced as informational.** When BotGuard is DISABLED
+  but sets/chain persist in kernel, the validator reports `config: "disabled"`
+  only. It does not note that kernel objects still exist (valid residual).
+
+**Impact on health reporting:** BotGuard evidence is strong when the daemon
+is running and sets are populated. The module registration gap means a
+daemon-running-but-module-failed scenario is not detected by the validator.
+
+---
+
+### LoginMon
+
+| What validator CAN see | What validator CANNOT see |
+|---|---|
+| Daemon is RUNNING (runtime) | Auth failure detection events |
+| Config ENABLED/DISABLED | `[EVENT] login_failed` journal entries |
+| Base manual blacklist set exists (inherited) | `[EVENT] banned` journal entries |
+| — | Source binding status (distroconf resolution) |
+
+**Known limitations:**
+- **Validator effective state is always IDLE.** The validator is a point-in-time
+  kernel snapshot tool. Journal event queries for ENFORCING (`[EVENT] banned`)
+  and OBSERVING (`[EVENT] login_failed`) evidence are outside its current
+  scope. This is a limitation of the validator, not a statement about actual
+  module activity.
+- **Source binding not verified.** The validator does not check the daemon
+  journal for `[LOGINMON] <source>: <path> resolved_by=distroconf` messages.
+  If a parser cannot find its log path, the validator does not detect the
+  binding failure.
+- **Shared enforcement counter.** `input_blacklist_manual_drop` is shared
+  with operator manual bans and portscan detector bans. The validator
+  correctly avoids reading this counter for LoginMon attribution, but this
+  means LoginMon enforcement is provable only through journal evidence
+  (which the validator does not read).
+- **CLI shows richer data than validator.** `nftban login status` displays
+  event counts and ban counts from journal queries. `nftban health truth`
+  shows IDLE for LoginMon effective state. Both are correct in their respective
+  scopes, but the difference can be confusing.
+
+**Impact on health reporting:** LoginMon is the module with the largest gap
+between actual enforcement activity and validator-reported state. On a host
+with active brute-force detection and banning, the validator still reports
+LoginMon as IDLE. Operators should use `nftban login status` for LoginMon-
+specific evidence and treat the validator's IDLE as "no validator-observable
+evidence," not "module inactive."
+
+---
+
+### Blacklist & Threat Intelligence
+
+| What validator CAN see | What validator CANNOT see |
+|---|---|
+| Manual set exists + element count | Which source added each entry |
+| Manual set PRIMED (elements > 0) | Whether drops are LoginMon vs operator vs portscan |
+| Feed config files exist | Feed sync success/failure |
+| GeoIP database file exists + size | GeoIP database content freshness (45-day check partial) |
+| GeoBan ENABLED/DISABLED | Whether geoban ranges are actually in the shared set |
+
+**Known limitations:**
+- **Manual blacklist ENFORCING is not observable.** The validator reads element
+  count via `countSetElements()` but does not read the
+  `input_blacklist_manual_drop` counter. When elements > 0 and drops > 0,
+  the spec says ENFORCING — but the validator reports PRIMED because it only
+  checks elements, not drops. This is the highest-priority evidence gap across
+  all modules.
+- **Feed sync success not validated.** The validator checks feed config file
+  presence (`feedsExist()`) but does not verify that the daemon successfully
+  synced feed data into the kernel set. A host with feed configs but failed
+  sync reports LOADED (data pipeline configured) when it should report
+  DEGRADED (sync failure).
+- **GeoIP freshness only partially validated.** The validator checks database
+  file existence and non-zero size, but does not check mtime against the
+  45-day freshness threshold defined in the spec. A database older than 45
+  days is reported as LOADED instead of STALE.
+- **Shared counter attribution impossible.** `input_blacklist_drop` is shared
+  between feeds and geoban. `input_blacklist_manual_drop` is shared between
+  operator bans, LoginMon, and portscan. Per-source attribution requires
+  daemon journal evidence (ban log CLASS field).
+
+**Impact on health reporting:** The manual blacklist ENFORCING gap (GAP-BL1)
+affects every host with active bans. Operators see PRIMED when kernel is
+actively dropping traffic. Feed sync failure goes undetected. These are the
+most impactful limitations in the current validation model.
+
+---
+
+## Summary: Evidence Strength by Module
+
+| Module | Evidence type | Validator coverage | Gap severity |
+|---|---|---|---|
+| DDoS | Dedicated counters | Strong (5 counters read) | LOW (IPv6 gap) |
+| BotGuard | Dedicated sets | Strong (6 sets queried) | LOW-MEDIUM (registration gap) |
+| Portscan | Structure only | Weak (no counter) | LOW (documented, advisory module) |
+| LoginMon | Journal + shared sets | Minimal (IDLE always) | MEDIUM (journal outside scope) |
+| Blacklist (manual) | Dedicated set + counter | Partial (counter not read) | HIGH (ENFORCING unreachable) |
+| Blacklist (feeds) | Config files only | Weak (sync not verified) | MEDIUM |
+| Blacklist (geoban) | Config + DB file | Partial (freshness incomplete) | MEDIUM |
+
+---
+
+## Operator Guidance
+
+### When health says IDLE but you expect enforcement
+
+1. Check `nftban login status` for LoginMon — journal evidence shows real activity
+2. Check `nft list counter ip nftban input_blacklist_manual_drop` — counter > 0 proves enforcement even when validator reports PRIMED
+3. Check `nft list counter ip nftban input_syn_rate_exceeded` — DDoS counters are the most reliable evidence
+
+### When health says PRIMED but traffic is being dropped
+
+Manual blacklist PRIMED means entries exist but the validator did not read the
+drop counter. Check the counter directly:
+```bash
+nft list counter ip nftban input_blacklist_manual_drop
+# packets > 0 = enforcement is happening (validator gap, not system gap)
+```
+
+### When health says PROTECTED but a module is IDLE
+
+IDLE means the validator found no evidence for that specific module. The system
+is PROTECTED because other modules provide enforcement evidence. IDLE is not
+an error — it is neutral.
+
+---
+
+## Verification (MANDATORY)
+
+```bash
+# Check what validator sees vs what kernel proves
+nftban-validate --json | jq '.modules'
+# Compare with direct kernel queries:
+nft list counter ip nftban input_blacklist_manual_drop
+nft list counter ip nftban input_syn_rate_exceeded
+nft list set ip nftban http_bot_ban
+
+# Check for validator blind spots
+nftban login status          # Shows journal evidence validator cannot see
+nftban portscan history      # Shows detection events validator cannot see
+```

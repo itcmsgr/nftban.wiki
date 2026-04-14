@@ -74,14 +74,14 @@ systemctl restart suricata
 
 # Verify rules are loaded
 nftban suricata status
-# Should show: Rules Loaded: 45,234 (or similar non-zero count)
+# Should show: Rules Present: 45,234 (or similar non-zero count)
 ```
 
-**IMPORTANT:** Suricata can start and run with 0 rules loaded. This is a valid state for EVE logging, but provides NO IDS protection. Always verify `rules_loaded > 0` before relying on Suricata for threat detection.
+**IMPORTANT:** Suricata can start and run with 0 rules present. This is a valid state for EVE logging, but provides NO IDS protection. Always verify `rules_present > 0` before relying on Suricata for threat detection.
 
 NFTBan will detect this condition and show:
-- `nftban status` → `Suricata IDS........ BROKEN (0 rules loaded!)`
-- `nftban health check` → `CRITICAL: Suricata running with 0 rules loaded`
+- `nftban status` → `Suricata IDS........ BROKEN (0 rules present!)`
+- `nftban health check` → `CRITICAL: Suricata running with 0 rules present`
 
 ---
 
@@ -597,7 +597,7 @@ tail -f /var/log/nftban/suricata/eve-alerts.json | jq '.alert'
 
 ### Rules Not Loading (0 rules)
 
-If `nftban suricata status` shows 0 rules loaded:
+If `nftban suricata status` shows 0 rules present:
 
 ```bash
 # Check if suricata-update was run
@@ -608,7 +608,7 @@ suricata-update update-sources
 suricata-update
 systemctl restart suricata
 
-# Verify rules loaded
+# Verify rules present
 nftban suricata rules verify
 
 # Or auto-fix (downloads if missing)
