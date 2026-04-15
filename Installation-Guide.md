@@ -174,6 +174,25 @@ Repair resumes from the last failed phase using the install state file
 
 ---
 
+## What the Installer Creates
+
+The installer enforces the nftables schema into the kernel. After a successful
+install, the kernel contains:
+
+- 2 tables (`ip nftban`, `ip6 nftban`)
+- 3 base chains per family (input with drop policy, forward, output)
+- 7 pipeline anchors in strict order
+- Required sets (whitelist, blacklist, port sets)
+- Module helper chains (if modules enabled)
+
+See [NFT Schema & Validator Model](NFT-Schema-Validation) for the full
+structural contract and required objects.
+
+The validator runs as Phase 5 (VALIDATE) and confirms the kernel matches
+expectations. If validation fails, the install reports DEGRADED or FAILED.
+
+---
+
 ## Post-Install
 
 After install, verify the system:

@@ -15,6 +15,32 @@ dependencies. NFTBan uses 28 services and 19 timers.
 
 ---
 
+## Role in System Architecture
+
+Systemd services are the **execution layer** — they maintain and operate the
+system. They do NOT define system state.
+
+| Layer | Role |
+|---|---|
+| **Kernel** | Enforcement authority (packet decisions) |
+| **Validator** | Truth verification (reads kernel) |
+| **Systemd** | Execution layer (maintenance, sync, automation) |
+
+A running daemon does NOT guarantee protection. Only kernel structure +
+validator status define system state.
+
+- `nftband` stopped → existing kernel rules still enforce
+- Timers stopped → system degrades over time (stale feeds, no health cache)
+- Kernel broken → system DOWN regardless of service status
+
+Operators must rely on validator output (`nftban-validate`), not service status.
+
+**Failure propagation:** Timer stops → feeds become stale → blacklist data
+outdated → enforcement degrades over time. This is why the validator checks
+timer liveness (VAL-TIMER-001).
+
+---
+
 ## Core Services
 
 ### `nftband.service` — Go daemon

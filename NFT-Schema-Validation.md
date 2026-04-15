@@ -9,7 +9,7 @@
 
 ## Purpose
 
-> See also: [Architecture](Architecture-Overview) | [Health Model](Health-Model) | [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
+> See also: [Architecture](Architecture-Overview) | [Health Model](Health-Model) | [Firewall Anchor Architecture](Firewall-Anchor-Architecture) | [Security Operations](Security-Operations-Guide) | [Installation](Installation-Guide)
 
 This page describes the nftables schema structure (what kernel objects exist
 and how they are organized) and the Go validator that verifies structural
@@ -270,6 +270,21 @@ Every counter name follows: `{scope}_{semantic}_{action}`
 
 **IPv6** adds `input_syn_prefix_drop` (32 total). See
 [Glossary §Counter Naming](Glossary-and-Vocabulary) for interpretation rules.
+
+---
+
+## Lifecycle Connection
+
+The schema contract connects the install and operations phases:
+
+1. **Installer** enforces the schema into the kernel (tables, chains, sets, anchors)
+2. **Validator** verifies the kernel matches the schema after install and at runtime
+3. **Timers** maintain data freshness (feeds, GeoIP) within the schema's enforcement sets
+4. **Operations** use validator findings to diagnose and fix structural problems
+
+The findings described below are used directly in operational procedures.
+See [Security Operations Guide](Security-Operations-Guide) for real-world
+diagnosis using these findings.
 
 ---
 
