@@ -1,380 +1,201 @@
-# Systemd Units Overview
+# Systemd Units & Timers
 
-Complete reference for NFTBan systemd services and timers.
-
-## Table of Contents
-
-- [Unit Dependency Diagram](#unit-dependency-diagram)
-- [Core Services](#core-services)
-- [Timer-Activated Services](#timer-activated-services)
-- [Timer Schedule Table](#timer-schedule-table)
-- [Security Hardening](#security-hardening)
-- [Management Commands](#management-commands)
+> Type: Architecture (Operator Reference)
+> Scope: All systemd services and timers, dependencies, schedules
+> Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
 
-## Unit Dependency Diagram
+## Purpose
 
-```mermaid
-flowchart TD
-    subgraph "System Layer"
-        NET[network.target]
-        NFT[nftables.service]
-    end
+> See also: [Architecture](Architecture-Overview) | [Configuration](Configuration-Reference)
 
-    subgraph "Core Services"
-        INIT["nftban-firewall-init.service"]
-        DAEMON["nftband.service"]
-        UI["nftban-ui.service"]
-        AUTH["nftban-ui-auth.service"]
-    end
-
-    subgraph "Detection Services"
-        SURI["nftban-suricata.service"]
-        LOGIN["nftban-login-monitor.service"]
-    end
-
-    subgraph "Timer Units"
-        HEALTH_T[nftban-health.timer]
-        WATCH_T[nftban-watchdog.timer]
-        FEEDS_T[nftban-core-feeds.timer]
-        MAINT_T[nftban-maintenance.timer]
-        GEOIP_T[nftban-core-geoip.timer]
-        SNAP_T[nftban-snapshot.timer]
-    end
-
-    subgraph "Oneshot Services"
-        HEALTH[nftban-health.service]
-        WATCH[nftban-watchdog.service]
-        FEEDS[nftban-core-feeds.service]
-        MAINT[nftban-maintenance.service]
-        GEOIP[nftban-core-geoip.service]
-        SNAP[nftban-snapshot.service]
-    end
-
-    NET --> NFT
-    NFT --> INIT
-    INIT --> DAEMON
-    INIT --> UI
-    UI --> AUTH
-    DAEMON --> SURI
-    DAEMON --> LOGIN
-
-    HEALTH_T --> HEALTH
-    WATCH_T --> WATCH
-    FEEDS_T --> FEEDS
-    MAINT_T --> MAINT
-    GEOIP_T --> GEOIP
-    SNAP_T --> SNAP
-
-    style NET fill:#90caf9
-    style NFT fill:#90caf9
-    style INIT fill:#a5d6a7
-    style DAEMON fill:#ffcc80
-    style UI fill:#ffcc80
-```
+This page lists all NFTBan systemd units, their purpose, scheduling, and
+dependencies. NFTBan uses 28 services and 19 timers.
 
 ---
 
 ## Core Services
 
-### nftban-firewall-init.service
-
-Initializes nftables rules at system boot.
+### `nftband.service` — Go daemon
 
 | Property | Value |
-|----------|-------|
-| **Type** | oneshot |
+|---|---|
+| **Description** | NFTBan Daemon (Single nftables Writer) |
 | **User** | root |
-| **ExecStart** | `/usr/sbin/nftban firewall init` |
+| **ExecStart** | `/usr/lib/nftban/bin/nftband` |
+| **After** | network.target, nftables.service, nftban-firewall-init.service |
 | **Wants** | nftables.service |
-| **Before** | nftband.service, nftban-ui.service |
-
-**Description:** Creates initial nftables tables and chains for NFTBan. Runs once at boot before other services start.
-
----
-
-### nftband.service
-
-Main NFTBan daemon for IPC and event processing.
-
-| Property | Value |
-|----------|-------|
 | **Type** | notify |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftband` |
-| **Restart** | on-failure |
-| **Socket** | `/run/nftban/nftband.sock` |
+| **Role** | Ban/unban execution, LoginMon pipeline, BotGuard scoring, IPC |
 
-**Description:** Provides Unix socket IPC for CLI commands, processes events from detection services, and manages metrics export.
+This is the primary Go daemon. It writes to kernel sets. If it stops,
+daemon-dependent modules (BotGuard, LoginMon) cannot issue new protection
+actions. Kernel-only modules (DDoS, Portscan) continue enforcing.
 
----
-
-### nftban-ui.service
-
-Web dashboard server.
+### `nftban-firewall-init.service` — Boot-time schema load
 
 | Property | Value |
-|----------|-------|
-| **Type** | notify |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban-ui --config /etc/nftban/ui.conf` |
-| **Restart** | on-failure |
-| **Port** | 3940/tcp (HTTPS) |
-
-**Description:** GOTH-based web interface for NFTBan management. Provides REST API and real-time dashboard.
-
----
-
-### nftban-ui-auth.service
-
-PAM authentication helper for web UI.
-
-| Property | Value |
-|----------|-------|
-| **Type** | simple |
-| **User** | root |
-| **ExecStart** | `/usr/sbin/nftban-ui-auth` |
-| **Socket** | `/run/nftban-ui/auth.sock` |
-
-**Description:** Handles PAM authentication requests from the web UI. Runs as root to access PAM, communicates via Unix socket.
-
----
-
-### nftban-suricata.service
-
-Suricata EVE log processor.
-
-| Property | Value |
-|----------|-------|
-| **Type** | simple |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban suricata watch` |
-| **Restart** | on-failure |
-
-**Description:** Monitors Suricata EVE JSON logs and triggers bans based on configured filters and thresholds.
-
----
-
-### nftban-login-monitor.service
-
-Failed login detection service.
-
-| Property | Value |
-|----------|-------|
-| **Type** | simple |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban loginmon watch` |
-| **Restart** | on-failure |
-
-**Description:** Monitors system authentication logs for failed login attempts and triggers bans.
-
----
-
-## Timer-Activated Services
-
-### nftban-health.service
-
-Periodic health check with auto-heal.
-
-| Property | Value |
-|----------|-------|
+|---|---|
 | **Type** | oneshot |
-| **User** | nftban |
-| **ExecStart** | `/usr/bin/flock -n /var/cache/nftban/health.lock /usr/sbin/nftban health check --auto-heal --cache-status` |
-| **Capabilities** | CAP_NET_ADMIN |
-
-**Description:** Runs health checks and attempts automatic fixes for detected issues.
+| **When** | Boot (before nftband) |
+| **Role** | Loads nftables schema at boot if not already present |
 
 ---
 
-### nftban-watchdog.service
+## Timer-Driven Services
 
-System resource monitoring.
+### Maintenance cycle
 
-| Property | Value |
-|----------|-------|
-| **Type** | oneshot |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban watchdog report --save` |
+| Timer | Service | Schedule | Jitter | User | Purpose |
+|---|---|---|---|---|---|
+| `nftban-maintenance.timer` | `nftban-maintenance.service` | Every 15 min (`*:0/15`) | 5 min | root | Safety checks, housekeeping (10 steps) |
+| `nftban-watchdog.timer` | `nftban-watchdog.service` | Every 120s | — | root | System pressure monitoring |
+| `nftban-queue.timer` | `nftban-queue.service` | Variable | — | root | Task queue processing |
+| `nftban-health.timer` | `nftban-health.service` | Daily | — | root | Health cache update |
 
-**Description:** Collects system metrics (CPU, memory, disk) and exports to Prometheus format.
+**Maintenance does NOT rotate logs.** Log rotation is handled by OS `logrotate.timer`
+reading `/etc/logrotate.d/nftban`. The maintenance service runs safety checks,
+cleanup, and state verification.
+
+### Data sync
+
+| Timer | Service | Schedule | Purpose |
+|---|---|---|---|
+| `nftban-core-feeds.timer` | `nftban-core-feeds.service` | Daily ~03:34 | Threat feed sync |
+| `nftban-core-geoip.timer` | `nftban-core-geoip.service` | Weekly | GeoIP database update |
+| `nftban-unified-exporter.timer` | `nftban-unified-exporter.service` | ~60s intervals | Metrics export (Prometheus textfile + JSON) |
+
+### Module timers
+
+| Timer | Service | Purpose |
+|---|---|---|
+| `nftban-botscan.timer` | `nftban-botscan.service` | L7 batch bot scanning |
+| `nftban-tunnel.timer` | `nftban-tunnel.service` | DNS tunnel suspicion scanning |
+| `nftban-rbl-check.timer` | `nftban-rbl-check.service` | RBL/DNSBL monitoring |
+| `nftban-suricata-update.timer` | `nftban-suricata-update.service` | Suricata rule updates |
+
+### System management
+
+| Timer | Service | Purpose |
+|---|---|---|
+| `nftban-update-check.timer` | `nftban-update-check.service` | Check for new NFTBan version |
+| `nftban-update-apply.timer` | `nftban-update-apply.service` | Auto-apply updates (if configured) |
+| `nftban-snapshot.timer` | `nftban-snapshot.service` | State snapshots |
+| `nftban-rollback.timer` | `nftban-rollback.service` | Rollback monitoring |
+| `nftban-report-daily.timer` | `nftban-report-daily.service` | Daily report generation |
+
+### Pro tier (optional)
+
+| Timer | Service | Purpose |
+|---|---|---|
+| `nftban-pro-license.timer` | `nftban-pro-license.service` | License check |
+| `nftban-pro-inventory.timer` | `nftban-pro-inventory.service` | Inventory upload |
+| `nftban-community-stats.timer` | `nftban-community-stats.service` | Community statistics |
 
 ---
 
-### nftban-core-feeds.service
+## Non-Timer Services
 
-Threat feed updates.
-
-| Property | Value |
-|----------|-------|
-| **Type** | oneshot |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban feeds update` |
-
-**Description:** Downloads and processes threat intelligence feeds.
-
----
-
-### nftban-maintenance.service
-
-Periodic maintenance tasks.
-
-| Property | Value |
-|----------|-------|
-| **Type** | oneshot |
-| **User** | nftban |
-| **ExecStart** | `/usr/sbin/nftban maintenance run` |
-
-**Description:** Cleans old logs, rotates files, and performs garbage collection.
+| Service | Type | Purpose |
+|---|---|---|
+| `nftban-api.service` | long-running | REST API endpoint |
+| `nftban-ui.service` | long-running | Web dashboard |
+| `nftban-ui-auth.service` | long-running | UI authentication |
+| `nftban-suricata.service` | long-running | Suricata integration |
+| `nftban-suricata-stats.service` | oneshot | Suricata statistics |
+| `nftban-health-fix.service` | oneshot | Auto-heal runner |
+| `nftban-alert@.service` | template | Alert notification |
 
 ---
 
-## Timer Schedule Table
+## Timer Liveness (Validator Check)
 
-| Timer | Schedule | RandomDelay | Description |
-|-------|----------|-------------|-------------|
-| `nftban-health.timer` | Every 5 minutes | 30s | Health checks |
-| `nftban-watchdog.timer` | Every 1 minute | 10s | Resource monitoring |
-| `nftban-core-feeds.timer` | Every 6 hours | 5min | Threat feed updates |
-| `nftban-maintenance.timer` | Daily at 03:00 | 1h | Cleanup tasks |
-| `nftban-core-geoip.timer` | Weekly on Sunday | 2h | GeoIP database update |
-| `nftban-snapshot.timer` | Daily at 00:00 | 30min | State snapshots |
-| `nftban-rollback.timer` | Every 15 minutes | 1min | Check pending rollbacks |
-| `nftban-rbl-check.timer` | Every 12 hours | 30min | RBL status check |
+Since v1.83.0, the Go validator checks timer liveness:
 
-### Timer Configuration Example
+| Finding | Severity | Meaning |
+|---|---|---|
+| VAL-TIMER-001 | warn | Zero nftban timers active |
+| VAL-TIMER-002 | error | Timer query failed |
 
-```ini
-# /etc/systemd/system/nftban-health.timer
-[Unit]
-Description=NFTBan Health Check Timer
+If no timers are active, maintenance, feed sync, and metrics export do not
+run. The system may function structurally but operational health degrades
+over time (stale feeds, no health cache updates).
 
-[Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
-RandomizedDelaySec=30s
-Persistent=true
+---
 
-[Install]
-WantedBy=timers.target
+## Dependencies
+
+```
+nftables.service
+    ↑ Wants
+nftban-firewall-init.service
+    ↑ After
+nftband.service (daemon)
+    ↑ After
+nftban-maintenance.timer (safety checks)
+nftban-watchdog.timer (pressure monitoring)
+nftban-unified-exporter.timer (metrics)
+nftban-core-feeds.timer (feed sync)
 ```
 
----
-
-## Security Hardening
-
-All NFTBan services include systemd hardening. Example from `nftban-health.service`:
-
-```ini
-# Core hardening
-NoNewPrivileges=true
-PrivateTmp=true
-ProtectSystem=strict
-ProtectHome=true
-ProtectKernelTunables=true
-ProtectKernelModules=true
-ProtectControlGroups=true
-RestrictSUIDSGID=true
-LockPersonality=true
-
-# Filesystem restrictions
-ReadWritePaths=/var/lib/nftban /var/cache/nftban /var/log/nftban /run/nftban
-
-# Network restrictions
-RestrictAddressFamilies=AF_UNIX AF_NETLINK
-
-# Resource limits
-MemoryMax=128M
-TasksMax=10
-```
-
-### Hardening Summary
-
-| Service | PrivateTmp | ProtectSystem | MemoryMax | Capabilities |
-|---------|------------|---------------|-----------|--------------|
-| nftband | Yes | strict | 512M | CAP_NET_ADMIN |
-| nftban-ui | Yes | strict | 256M | None |
-| nftban-health | Yes | strict | 128M | CAP_NET_ADMIN |
-| nftban-watchdog | Yes | strict | 256M | None |
-| nftban-suricata | Yes | strict | 1G | CAP_NET_ADMIN |
+All timers depend on nftband being available but do NOT require it to be
+running. Timer services handle daemon-down gracefully.
 
 ---
 
 ## Management Commands
 
-### Service Status
-
 ```bash
-# Check all NFTBan services
-systemctl list-units 'nftban-*'
+# Check all NFTBan timers
+systemctl list-timers 'nftban-*' --no-legend
 
-# Detailed status
-systemctl status nftban-ui.service
+# Check daemon status
+systemctl status nftband
 
-# Check logs
-journalctl -u nftban-ui.service -f
-```
+# Restart daemon
+systemctl restart nftband
 
-### Timer Management
+# Check specific timer
+systemctl show nftban-maintenance.timer --property=NextElapseUSecRealtime
 
-```bash
-# List active timers
-systemctl list-timers 'nftban-*'
-
-# Trigger timer immediately
-systemctl start nftban-health.service
-
-# Disable a timer
-systemctl disable nftban-watchdog.timer
-```
-
-### Troubleshooting
-
-```bash
-# Check for failed units
-systemctl --failed | grep nftban
-
-# View boot log for service
-journalctl -b -u nftban-firewall-init.service
-
-# Reset failed state
-systemctl reset-failed nftban-suricata.service
-```
-
-### Dependency Analysis
-
-```bash
-# Show service dependencies
-systemctl list-dependencies nftban-ui.service
-
-# Show reverse dependencies
-systemctl list-dependencies --reverse nftband.service
-
-# Check boot order
-systemd-analyze critical-chain nftban-ui.service
+# View service logs
+journalctl -u nftband --since "1 hour ago"
+journalctl -u nftban-maintenance --since "1 hour ago"
 ```
 
 ---
 
-## File Locations
-
-| Path | Description |
-|------|-------------|
-| `/etc/systemd/system/nftban-*.service` | Service unit files |
-| `/etc/systemd/system/nftban-*.timer` | Timer unit files |
-| `/usr/lib/systemd/system/nftban-*.service` | Package-installed units |
-| `/etc/systemd/system/nftban-*.service.d/` | Override directories |
-
-### Creating Overrides
+## Verification (MANDATORY)
 
 ```bash
-# Create override directory
-sudo systemctl edit nftban-ui.service
+# Check all timers are active
+systemctl list-timers 'nftban-*' --no-legend | wc -l
+# Expected: 10+ timers (depends on enabled modules)
 
-# This creates /etc/systemd/system/nftban-ui.service.d/override.conf
+# Check daemon is running
+systemctl is-active nftband
+# Expected: "active"
+
+# Check validator timer finding
+nftban-validate --json | jq '.findings[] | select(.code | startswith("VAL-TIMER"))'
+# Empty = no timer issues
+
+# Check maintenance ran recently
+journalctl -u nftban-maintenance --since "30 min ago" --no-pager | tail -3
 ```
 
 ---
 
-*Documentation for NFTBan v1.39.0 systemd integration. See source files in `install/systemd/` for complete unit definitions.*
+## Limitations
+
+- **Maintenance does NOT rotate logs.** This is handled by OS logrotate. The
+  old wiki incorrectly stated maintenance performs log rotation.
+- **Maintenance runs as root** (not as `nftban` user). The old wiki incorrectly
+  stated `User=nftban`.
+- **Maintenance schedule is every 15 minutes** (`OnCalendar=*:0/15` with 5min
+  jitter), not daily. The old wiki stated incorrect cadence.
+- **Watchdog timer is 120s**, not configurable via config files.
+- **Timer liveness is checked by validator** but individual timer health is not.
+  A specific timer can be stopped without triggering a finding — only zero
+  total timers triggers VAL-TIMER-001.
