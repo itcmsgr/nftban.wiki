@@ -12,8 +12,12 @@
 > See also: [Architecture](Architecture-Overview) | [Supported Platforms](Supported-Platforms) | [Configuration](Configuration-Reference)
 
 This page covers installing NFTBan via package (DEB/RPM) or from source.
-The Go installer (`nftban-installer`) manages the install lifecycle through
-a 5-phase state machine with conflict detection and SSH safety.
+The installer enforces the system contract on the kernel: after install,
+the kernel must contain the required nftables schema and the validator must
+report PROTECTED or IDLE.
+
+The Go installer (`nftban-installer`) manages this lifecycle through a
+5-phase state machine with conflict detection and SSH safety.
 
 ---
 
@@ -253,6 +257,21 @@ nftban-validate --json | jq '.status'
 nft list set ip nftban tcp_ports_in
 # Must include your SSH port
 ```
+
+---
+
+## Design Principle
+
+The installer enforces the kernel truth model:
+
+1. **Configuration is intent** — the operator declares what should be enabled
+2. **Installer enforces intent** — transforms config into kernel state
+3. **Validator verifies reality** — confirms kernel matches expectations
+4. **CLI reports derived state** — presents validator output to operator
+
+This model is invariant across install methods and implementation changes.
+The installer's role is to bring the kernel from "no NFTBan" to "schema
+loaded + validator reports PROTECTED." Everything after that is runtime.
 
 ---
 

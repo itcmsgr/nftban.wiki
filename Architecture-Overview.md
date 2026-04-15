@@ -268,7 +268,7 @@ evidence used by the validator.
 | Pipeline anchors | `anchor_hygiene` through `anchor_final` | STRUCTURAL (existence) + OBSERVATIONAL (value) |
 | Aggregates | `total_input_accept`, `total_input_drop` | DERIVED (not for module claims) |
 
-For the full counter catalog, see the [Metrics & Evidence Model](Metrics-Architecture).
+For the full counter catalog, see the [Metrics & Evidence Model](Metrics-and-Evidence-Model).
 
 ---
 
@@ -361,9 +361,12 @@ nftban firewall rebuild
     └── 4. If invalid → abort, keep existing ruleset
 ```
 
-Schema definition authority resides in `cli/lib/nftban/lib/nft_schema.sh`
-(canonical source for table/chain/set definitions). Runtime authority resides
-in the kernel — what `nft list ruleset` returns is the actual enforced state. The Go validator reads the generated
+The schema is a **logical contract** that defines required kernel objects.
+It is not tied to a specific implementation language. Runtime authority
+resides in the kernel — what `nft list ruleset` returns is the actual enforced
+state. Current implementation: schema generated via shell (`nft_schema.sh`),
+migrating to Go in 1.90.x. The contract remains identical regardless of
+implementation. The Go validator reads the generated
 schema via `schema_generated.go` (codegen from nft_schema.sh).
 
 **Rebuild invariant:** If rebuild validation fails, the existing ruleset is
@@ -405,7 +408,8 @@ nftban health truth
   separate tables allow per-family validation and independent set types.
 - **No runtime rule modification.** The daemon writes to sets, not to rules.
   Rule changes require a full schema rebuild (`nftban firewall rebuild`).
-- **Schema generation is shell-only.** The nft_schema.sh generator is not yet
-  migrated to Go. This is part of the 1.90.x shell-to-Go migration direction.
+- **Schema generation is currently shell-based.** The schema contract is
+  language-agnostic. Current implementation uses `nft_schema.sh`. Migration
+  to Go is part of the 1.90.x direction. The contract is unchanged by this.
 - **No cluster mode.** NFTBan operates on a single host. There is no
   distributed state synchronization between hosts.

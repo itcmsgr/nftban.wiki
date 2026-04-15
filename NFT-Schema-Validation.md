@@ -50,26 +50,49 @@ Each table contains:
 
 ---
 
-## Schema Generator
+## Schema Authority
 
-### Authority
+The schema defines the **required kernel structure** — tables, chains, sets,
+anchors, counters, and their relationships. It is a logical contract that
+specifies what must exist in the kernel for NFTBan to function.
 
-Schema definition authority resides in `cli/lib/nftban/lib/nft_schema.sh`
-(1,651 lines). This is the canonical source for all table, chain, set, and
-rule definitions. Runtime authority resides in the kernel — what
-`nft list ruleset` returns is the actual enforced state.
+| Layer | Role |
+|---|---|
+| **Schema contract** | Defines what MUST exist (language-agnostic) |
+| **Kernel** | Runtime authority (what actually exists) |
+| **Validator** | Verifies kernel matches the schema contract |
 
-### Generation flow
+The schema contract remains identical regardless of how it is generated or
+loaded. Operators should rely on kernel state (`nft list ruleset`) and
+validator output (`nftban-validate`), not on implementation details.
+
+### Current implementation
+
+Schema is currently generated via shell (`cli/lib/nftban/lib/nft_schema.sh`,
+1,651 lines) and loaded atomically via `nft -f`. This is an internal
+implementation detail — the schema contract it enforces is the stable layer.
 
 ```
-nft_schema.sh (canonical definition)
+Schema definition (logical contract)
+    │ currently implemented by
+    ▼
+nft_schema.sh (shell generator)
     │ generates
     ▼
 nftables ruleset (text)
     │ loaded via
     ▼
 nft -f (atomic load into kernel)
+    │ verified by
+    ▼
+nftban-validate (Go validator)
 ```
+
+Future versions will migrate schema generation to Go as part of the unified
+control plane (1.90.x direction). The schema contract, kernel objects, and
+validator checks remain unchanged.
+
+### Atomic rebuild
 
 Schema is regenerated and loaded atomically via `nftban firewall rebuild`:
 
@@ -79,15 +102,15 @@ Schema is regenerated and loaded atomically via `nftban firewall rebuild`:
 4. If invalid → abort, keep existing ruleset
 
 **Invariant:** If rebuild validation fails, the existing ruleset is preserved.
-No partial state.
+No partial state. Since v1.70.0, rebuild failure is FATAL — no fallback reload.
 
 ### Codegen for Go validator
 
 The Go validator needs to know what objects to expect. This is handled by
-codegen from the shell schema:
+codegen from the schema definition:
 
 ```
-nft_schema.sh → generate-schema.sh → schema_generated.go
+Schema definition → codegen → schema_generated.go
 ```
 
 `schema_generated.go` contains:
@@ -325,7 +348,10 @@ git diff --exit-code internal/validator/schema_generated.go
 - **No full shadowing analysis.** The validator checks anchor flow for gaps
   but does not perform rule-by-rule reachability analysis. A broad accept
   before a module jump could shadow the module without detection.
-- **Schema generator is shell-only.** `nft_schema.sh` is not yet migrated
-  to Go. This is part of the 1.90.x shell-to-Go migration direction.
-- **Codegen drift is possible.** If `nft_schema.sh` changes without re-running
-  codegen, `schema_generated.go` becomes stale. CI gate G3-4 catches this.
+- **Schema generation is currently shell-based.** The schema contract is
+  language-agnostic. Current implementation uses `nft_schema.sh`. Future
+  versions will use Go (1.90.x direction). The contract, kernel objects,
+  and validator checks are unchanged by this migration.
+- **Codegen drift is possible.** If the schema definition changes without
+  re-running codegen, `schema_generated.go` becomes stale. CI gate G3-4
+  catches this.
