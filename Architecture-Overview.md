@@ -95,6 +95,50 @@ These rules hold at all times and cannot be overridden by userspace components:
 
 ---
 
+## System Contract (Canonical Invariants)
+
+NFTBan guarantees the following invariants when the system is healthy:
+
+1. **Kernel contains nftables schema:**
+   - Tables: `ip nftban`, `ip6 nftban`
+   - Base chains: input (drop policy), forward, output
+   - Required sets: whitelist, blacklist (both types), service ports
+
+2. **Input chain follows the 7-anchor pipeline:**
+   HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL
+
+3. **Validator agrees with kernel:**
+   `nftban-validate` reports PROTECTED or IDLE when structure is correct
+
+4. **CLI reflects validator truth:**
+   `nftban health` output matches `nftban-validate` output (INV-CONS-001)
+
+5. **Config expresses intent, kernel expresses reality:**
+   ENABLED in config + MISSING in kernel = DEGRADED (VAL-CONS-001)
+
+If any invariant is violated, the system state is DEGRADED or DOWN.
+
+---
+
+## Metrics & Evidence Classes
+
+NFTBan exposes three metric classes that serve different purposes:
+
+| Class | Source | What it proves | Examples |
+|---|---|---|---|
+| **Structural** | Validator | System integrity (objects exist, ordered correctly) | Tables, chains, anchors, sets present |
+| **Enforcement** | Kernel counters | Real protection activity (packets processed) | `input_blacklist_drop`, `input_syn_rate_exceeded` |
+| **Operational** | Timers / services | Data freshness and system maintenance | Feed sync, GeoIP updates, exporter runs |
+
+- Counters prove enforcement happened
+- Validator proves structure is correct
+- Metrics exporter exposes both for monitoring systems (Prometheus, JSON)
+
+For the full counter catalog, see [Metrics & Evidence Model](Metrics-Architecture).
+For evidence interpretation rules, see [Glossary](Glossary-and-Vocabulary).
+
+---
+
 ## Table Structure
 
 NFTBan uses two nftables tables, one per address family:
