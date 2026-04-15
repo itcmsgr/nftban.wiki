@@ -199,7 +199,7 @@ These master switches control the config axis for each module.
 | **Default** | varies by install |
 | **Values** | `"true"` / `"false"` |
 | **Axis effect** | Config: ENABLED or DISABLED |
-| **Data dependency** | Requires GeoIP database at `/var/cache/nftban/geoban/dbip-country-lite.mmdb` |
+| **Data dependency** | Requires GeoIP database at `/var/lib/nftban/geoip/dbip-country-lite.mmdb` |
 | **If ENABLED + DB missing** | STALE (VAL-GEOBAN-001 finding emitted) |
 | **Zero countries configured** | Valid IDLE — not a failure |
 

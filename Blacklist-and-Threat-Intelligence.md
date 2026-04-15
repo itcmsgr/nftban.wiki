@@ -182,7 +182,7 @@ policy scope, not a failure.
 | Property | Value |
 |---|---|
 | Default database | DB-IP Country Lite (`dbip-country-lite.mmdb`) |
-| Location | `/var/cache/nftban/geoban/dbip-country-lite.mmdb` |
+| Location | `/var/lib/nftban/geoip/dbip-country-lite.mmdb` |
 | Update frequency | Monthly (auto-sync via `nftban-core-geoip.timer`) |
 | Freshness threshold | 45 days (older = STALE) |
 
@@ -258,7 +258,7 @@ journalctl -u nftband | grep "SYNC.*Feeds" | tail -3
 # Expected: "[SYNC] Feeds IPv4: loaded N ranges"
 
 # Check GeoIP database
-ls -la /var/cache/nftban/geoban/dbip-country-lite.mmdb
+ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb
 # File exists + size > 0 + mtime < 45 days = fresh
 # Missing or empty = STALE (VAL-GEOBAN-001)
 
