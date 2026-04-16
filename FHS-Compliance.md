@@ -81,7 +81,7 @@ The `nftban` user is also a member of the `nftban-auditor` group.
 | `/usr/lib/nftban/health/` | 0755 | root:root | Health check modules |
 | `/usr/lib/nftban/setup/` | 0755 | root:root | Setup and installation scripts |
 | `/usr/lib/nftban/cron/` | 0755 | root:root | Cron/timer job scripts |
-| `/usr/lib/nftban/tests/` | 0755 | root:root | Test scripts (smoke tests, validation) |
+| `/usr/lib/nftban/tests/` | 0755 | root:root | Test scripts (selftest suite, validation) |
 | `/usr/lib/nftban/data/` | 0755 | root:root | Static data files (registries, schemas) |
 | `/usr/lib/nftban/tools/` | 0755 | root:root | Utility tools and scripts |
 
