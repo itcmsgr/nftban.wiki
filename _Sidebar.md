@@ -29,6 +29,7 @@
 * [Security Operations Guide](Security-Operations-Guide)
 * [GeoIP Database Guide](GeoIP-Database-Guide)
 * [FHS Compliance](FHS-Compliance)
+* [Troubleshooting: Smoke & Selftest](Troubleshooting-Smoke-and-Selftest)
 
 **Verification & Trust**
 * [Glossary & Vocabulary](Glossary-and-Vocabulary)
