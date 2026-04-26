@@ -108,6 +108,8 @@ nftban whitelist add 10.0.0.1
 
 **Web GUI access:**
 
+> **Retired in v1.100.1b.A.** The nftban Web GUI (`nftban-ui`) and its PAM auth daemon (`nftban-ui-auth`) are no longer shipped. The descriptive text below applies to NFTBan releases up to v1.100.0; on later releases the GUI service is not present and operators use the `nftban` CLI directly. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
+
 URL: `https://SERVER:3940` — PAM authentication. Members can log in, view dashboard, ban/unban IPs, manage whitelist, configure modules, view logs, generate reports. Root login is blocked by design.
 
 ### `nftban-auditor` Group (Read-Only)

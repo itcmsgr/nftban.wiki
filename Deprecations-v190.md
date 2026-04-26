@@ -28,6 +28,18 @@ the canonical metrics or architecture surface.
 
 ## Deprecated Components
 
+### Web GUI (`nftban-ui`) and PAM auth daemon (`nftban-ui-auth`)
+
+| Property | Value |
+|---|---|
+| Status | **RETIRED in v1.100.1b.A** |
+| Components | `nftban-ui` binary, `nftban-ui-auth` binary, `nftban-ui.service`, `nftban-ui-auth.service`, `nftban-ui-auth.socket`, PAM config |
+| Reason | Lifecycle simplification before v2.0; PAM build-dependency reduction; SLSA coverage scoped to nftban-core |
+| Replacement (v1.100.x) | None — operators use the `nftban` CLI directly |
+| Transitional handling | Package upgrade hooks (DEB `prerm`, RPM `%pre`) stop, disable, mask, and remove orphaned units + binaries on existing installs |
+
+Source trees, cross-cutting references, and broader documentation cleanup are tracked as later stabilization releases (v1.100.1b.B, .C, .D). See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired) for the full historical record.
+
 ### Sampler (`internal/metrics/sampler.go`)
 
 | Property | Value |

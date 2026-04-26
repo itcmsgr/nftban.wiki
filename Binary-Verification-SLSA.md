@@ -37,16 +37,18 @@ NFTBan distributes pre-built Go binaries with **SLSA Level 3** provenance. This 
 
 ## NFTBan Binaries
 
+> **Retired in v1.100.1b.A.** The nftban Web GUI (`nftban-ui`) and its PAM auth daemon (`nftban-ui-auth`) are no longer shipped. SLSA build coverage is now scoped to `nftban-core`. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
+
 | Binary | Description | CGO |
 |--------|-------------|-----|
 | `nftban-core` | Main CLI backend (feeds, geoip, sync) | No |
-| `nftban-ui` | Web GUI server (port 3940) | No |
-| `nftban-ui-auth` | PAM authentication daemon | Yes |
+| `nftban-ui` | Web GUI server (port 3940) — **retired in v1.100.1b.A** | No |
+| `nftban-ui-auth` | PAM authentication daemon — **retired in v1.100.1b.A** | Yes |
 
 ### Architectures
 
 - `linux-amd64` (x86_64)
-- `linux-arm64` (AArch64) - except nftban-ui-auth
+- `linux-arm64` (AArch64) — `nftban-ui-auth` was amd64-only when shipped (retired in v1.100.1b.A)
 
 ---
 
