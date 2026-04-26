@@ -551,7 +551,6 @@ Panel service accounts **cannot**:
 - Enable/disable services
 - Modify configuration
 - Ban/unban IPs directly (must use wrapper)
-- Access Web GUI
 
 For the full permission matrix, see [Security Architecture - Permission Matrix](./Security-Architecture#permission-matrix).
 

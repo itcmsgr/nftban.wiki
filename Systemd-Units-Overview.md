@@ -123,17 +123,15 @@ cleanup, and state verification.
 
 ## Non-Timer Services
 
-> **Retired in v1.100.1b.A.** `nftban-ui.service`, `nftban-ui-auth.service`, and `nftban-ui-auth.socket` are no longer shipped. On upgrade, package `prerm` / `%pre` hooks stop, disable, mask, and remove these units. The rows below are retained for historical reference; on v1.100.1b.A and later they are absent. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
-
 | Service | Type | Purpose |
 |---|---|---|
 | `nftban-api.service` | long-running | REST API endpoint |
-| `nftban-ui.service` | long-running | Web dashboard — **retired in v1.100.1b.A** |
-| `nftban-ui-auth.service` | long-running | UI authentication — **retired in v1.100.1b.A** |
 | `nftban-suricata.service` | long-running | Suricata integration |
 | `nftban-suricata-stats.service` | oneshot | Suricata statistics |
 | `nftban-health-fix.service` | oneshot | Auto-heal runner |
 | `nftban-alert@.service` | template | Alert notification |
+
+> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also shipped `nftban-ui.service`, `nftban-ui-auth.service`, and `nftban-ui-auth.socket` (Web GUI + PAM auth). All three were retired in v1.100.1b.A and removed entirely by v1.100.1b.D. On upgrade from a pre-v1.100.1b.A install, package `prerm` / `%pre` hooks stop, disable, mask, and remove the orphaned units. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
 
 ---
 

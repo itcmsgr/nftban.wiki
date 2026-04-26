@@ -53,7 +53,7 @@ Defined in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
 
 | Type | Name | Purpose |
 |------|------|---------|
-| Group | `nftban` | Admin/Operator group (full access, CLI, Web GUI, Polkit) |
+| Group | `nftban` | Admin/Operator group (full CLI access + Polkit) |
 | Group | `nftban-auditor` | Auditor group (read-only report and log access) |
 | Group | `nftban-panel` | Panel integration group (limited operator actions) |
 | User | `nftban` | Service account (home: `/var/lib/nftban`, shell: `/usr/sbin/nologin`) |
@@ -70,7 +70,7 @@ The `nftban` user is also a member of the `nftban-auditor` group.
 |------|------|-------|---------|
 | `/usr/bin/nftban` | 0755 | root:root | Main CLI entry point |
 | `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
-| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftband`, `nftban-api`). `nftban-ui` + `nftban-ui-auth` **retired in v1.100.1b.A** — see [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired) |
+| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftband`, `nftban-api`) |
 | `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
 | `/usr/lib/nftban/cli/` | 0755 | root:root | CLI command modules |
 | `/usr/lib/nftban/lib/` | 0755 | root:root | Library modules |
@@ -229,7 +229,6 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-suricata.service` | Suricata integration wrapper |
 | `nftban-suricata-update.service` | Suricata rule updater |
 | `nftban-firewall-init.service` | Firewall initialization |
-| `nftban-ui.service` | Web UI server — **retired in v1.100.1b.A** (see [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired)) |
 
 ### Timer Units
 

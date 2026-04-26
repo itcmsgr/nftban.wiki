@@ -50,7 +50,7 @@ NFTBan uses a **3-group security model**:
 
 | Group | Purpose | Permissions |
 |-------|---------|-------------|
-| `nftban` | **Admin/Operator** - humans, CLI, Web GUI | Full access (config, actions, service management via Polkit) |
+| `nftban` | **Admin/Operator** - humans, CLI | Full access (config, actions, service management via Polkit) |
 | `nftban-auditor` | **Read-only** - compliance, SOC, reports | View only (status, logs, reports - NO actions) |
 | `nftban-panel` | **Panel Operator** - cPanel, DirectAdmin, Plesk | Limited actions (ban/unban, status - NO config, NO restart) |
 
@@ -87,7 +87,6 @@ systemctl daemon-reload
 - `nftban-maintenance.service/.timer`, `nftban-watchdog.service/.timer`
 - `nftban-queue.service/.timer`, `nftban-unified-exporter.service/.timer`
 - `nftban-snapshot.service/.timer`, `nftban-rollback.service/.timer`
-- `nftban-ui.service`, `nftban-ui-auth.service/.socket`
 - `suricata.service`, `suricata-update.service/.timer`
 
 **CLI commands:**
@@ -106,11 +105,7 @@ nftban geoban block CN
 nftban whitelist add 10.0.0.1
 ```
 
-**Web GUI access:**
-
-> **Retired in v1.100.1b.A.** The nftban Web GUI (`nftban-ui`) and its PAM auth daemon (`nftban-ui-auth`) are no longer shipped. The descriptive text below applies to NFTBan releases up to v1.100.0; on later releases the GUI service is not present and operators use the `nftban` CLI directly. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
-
-URL: `https://SERVER:3940` — PAM authentication. Members can log in, view dashboard, ban/unban IPs, manage whitelist, configure modules, view logs, generate reports. Root login is blocked by design.
+> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also exposed a Web GUI (`https://SERVER:3940`, PAM-authenticated) for `nftban` group members — dashboard, ban/unban, whitelist, module configuration, reports. The GUI was retired in v1.100.1b.A and removed entirely by v1.100.1b.D; current releases provide CLI access only. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
 
 ### `nftban-auditor` Group (Read-Only)
 
@@ -149,8 +144,6 @@ nftban report
 nftban config --view
 ```
 
-**Web GUI access:** Yes (read-only view, cannot modify)
-
 **Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules.
 
 ### `nftban-panel` Group (Panel Integration)
@@ -172,7 +165,7 @@ systemctl reload nftban-core.service       # reload ONLY
 systemctl reload nftban-core-feeds.service # reload ONLY
 ```
 
-**Cannot:** start/stop/restart, enable/disable, modify rules directly, ban/unban, use pkexec, access GUI.
+**Cannot:** start/stop/restart, enable/disable, modify rules directly, ban/unban, use pkexec.
 
 ### Permission Matrix
 
@@ -188,13 +181,12 @@ systemctl reload nftban-core-feeds.service # reload ONLY
 | Read logs | Yes | Yes | Yes |
 | Write configs | Yes | No | No |
 | Write audit reports | No | Yes | No |
-| Access Web GUI | Yes (PAM) | Yes (read-only) | No |
 | Use nftban CLI | Yes | Yes (read-only) | Yes (limited) |
 
 ### Adding Users
 
 ```bash
-# Admin/Operators (CLI, Web GUI, full access)
+# Admin/Operators (CLI, full access)
 sudo usermod -aG nftban username
 
 # Auditors (read-only)
@@ -216,14 +208,14 @@ newgrp nftban
 
 ```bash
 sudo usermod -aG nftban alice
-# Alice: all CLI, Web GUI, manage services (Polkit), ban/unban, config changes
+# Alice: all CLI, manage services (Polkit), ban/unban, config changes
 ```
 
 **Read-only auditor:**
 
 ```bash
 sudo usermod -aG nftban-auditor auditor
-# auditor: read logs, view status, generate compliance reports, access Web GUI (read-only)
+# auditor: read logs, view status, generate compliance reports
 ```
 
 **DirectAdmin panel integration:**
@@ -819,19 +811,6 @@ newgrp nftban
 ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules
 ```
 
-### GUI Login Fails
-
-```bash
-# 1. Verify user is in nftban group
-id username | grep nftban
-
-# 2. Check PAM authentication
-pamtest nftban-ui username
-
-# 3. Check GUI service
-systemctl status nftban-ui.service
-systemctl status nftban-ui-auth.service
-```
 
 ### Security Best Practices
 

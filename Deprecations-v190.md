@@ -32,30 +32,30 @@ the canonical metrics or architecture surface.
 
 | Property | Value |
 |---|---|
-| Status | **RETIRED in v1.100.1b.A** |
-| Components | `nftban-ui` binary, `nftban-ui-auth` binary, `nftban-ui.service`, `nftban-ui-auth.service`, `nftban-ui-auth.socket`, PAM config |
+| Status | **RETIRED — removal complete** |
+| Components | `nftban-ui` binary, `nftban-ui-auth` binary, `nftban-ui.service`, `nftban-ui-auth.service`, `nftban-ui-auth.socket`, PAM config, Go source trees, GOTH-era handlers/middleware/auth/session/authproto packages |
 | Reason | Lifecycle simplification before v2.0; PAM build-dependency reduction; SLSA coverage scoped to nftban-core |
-| Replacement (v1.100.x) | None — operators use the `nftban` CLI directly |
+| Replacement | None — operators use the `nftban` CLI directly |
+| Removal stages | v1.100.1b.A (stop shipping) → v1.100.1b.B (delete source trees) → v1.100.1b.C1 (orphan-package delete) → v1.100.1b.C2 (cross-cutting prune) → v1.100.1b.D (docs/registry cleanup) |
 | Transitional handling | Package upgrade hooks (DEB `prerm`, RPM `%pre`) stop, disable, mask, and remove orphaned units + binaries on existing installs |
+| CLI surface | `nftban gui` and `nftban health gui` subcommands removed in v1.100.1b.C2 |
 
-Source trees, cross-cutting references, and broader documentation cleanup are tracked as later stabilization releases (v1.100.1b.B, .C, .D). See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired) for the full historical record.
+See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired) for the full historical record.
 
 ### Sampler (`internal/metrics/sampler.go`)
 
 | Property | Value |
 |---|---|
-| Status | **DEPRECATED** |
+| Status | **DEPRECATED — orphan after Web GUI retirement** |
 | Metrics | 16 gauges on custom `prometheus.NewRegistry()` |
-| Consumer | nftban-ui (current UI, under redesign) |
-| Reason | Creates parallel truth system. UI should consume daemon `/metrics`. |
-| Removal | When nftban-ui is replaced by GOTH-based UI |
+| Original consumer | `nftban-ui` (retired in v1.100.1b.A) |
+| Reason | Creates parallel truth system. The daemon `/metrics` endpoint is the authoritative source. |
+| Removal | Pending — no remaining consumer; safe to delete in a later cleanup pass. |
 
 The sampler maintains its own health gauge, network stats, and ring buffer of
 samples. This duplicates the daemon's authoritative metrics and creates a second
-health interpretation that may diverge from the watchdog and validator.
-
-The new UI architecture (GOTH) will consume the daemon `/metrics` endpoint or
-IPC, not maintain its own collector.
+health interpretation that may diverge from the watchdog and validator. With
+the Web GUI retired, it has no consumer.
 
 ### Analytics Prometheus Metrics (`internal/analytics/prometheus.go`)
 
@@ -85,11 +85,10 @@ exporter covers all their metrics. They can be removed without downstream impact
 
 | Property | Value |
 |---|---|
-| Status | **TRANSITIONAL** |
+| Status | **PENDING REMOVAL — orphan after Web GUI retirement** |
 | Output | `traffic_history.json`, `dropped_by_country.json`, `dropped_by_port.json` |
-| Consumer | Current nftban-ui |
-| Blocker | UI redesign must provide alternative data path |
-| Removal | After GOTH UI ships with its own data fetching |
+| Original consumer | `nftban-ui` (retired in v1.100.1b.A) |
+| Removal | Tracked under v1.100.1b.D — verify no remaining sourcing in `nftban_unified_exporter*.sh`, then delete. |
 
 ### JSON Compatibility Exporter (`nftban_exporter_json_compat.sh`)
 
@@ -123,9 +122,9 @@ on the JSON files they produce.
 
 | Property | Value |
 |---|---|
-| Status | **OUT OF SCOPE (1.x)** |
-| Reason | UI is under full redesign. Current UI code is deprecated. |
-| Design principle | UI is a consumer, not a collector. It will consume daemon `/metrics` or IPC. |
+| Status | **RETIRED — not part of the 1.x core contract** |
+| Outcome | The GOTH-stack Web GUI (`nftban-ui` + `nftban-ui-auth`) was retired in v1.100.1b.A and fully removed by v1.100.1b.D. NFTBan 1.x has no shipped Web GUI. |
+| Future | Any future GUI surface (2.x or later) is undecided and is not part of the 1.x contract. |
 
 ### OpenTelemetry Export
 
