@@ -9,6 +9,7 @@ NFTBan follows the Linux Filesystem Hierarchy Standard (FHS 3.0) for all file pl
 - [Purpose](#purpose)
 - [Source of Truth](#source-of-truth)
 - [System Users and Groups](#system-users-and-groups)
+- [Identity authority model: sysusers.d format vs identity creation mechanism](#identity-authority-model-sysusersd-format-vs-identity-creation-mechanism)
 - [Directory Layout](#directory-layout)
   - [Binaries and Libraries](#binaries-and-libraries)
   - [Configuration](#configuration)
@@ -49,7 +50,7 @@ The runtime implementation is in [`cli/lib/nftban/core/nftban_fhs_spec.sh`](http
 
 ## System Users and Groups
 
-Defined in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
+The intended identity set is declared in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
 
 | Type | Name | Purpose |
 |------|------|---------|
@@ -59,6 +60,70 @@ Defined in `/usr/lib/sysusers.d/nftban.conf` (generated from `fhs-spec.yaml`).
 | User | `nftban` | Service account (home: `/var/lib/nftban`, shell: `/usr/sbin/nologin`) |
 
 The `nftban` user is also a member of the `nftban-auditor` group.
+
+The `sysusers.d` file is the **declarative identity recipe** — it states *what* identities the package expects to exist. The **execution mechanism** that actually creates these identities at install time is the package scriptlet (DEB postinst / RPM `%pre`), not `systemd-sysusers`. See [Identity authority model](#identity-authority-model-sysusersd-format-vs-identity-creation-mechanism) below.
+
+---
+
+## Identity authority model: sysusers.d format vs identity creation mechanism
+
+NFTBan adopts the **sysusers.d declarative format** as the source of identity intent, but does **not** yet adopt `systemd-sysusers` as the runtime execution mechanism. These are two separate decisions; the project has made the first one and deliberately deferred the second.
+
+### Why distinguish format from mechanism
+
+A package can ship a `sysusers.d` file as a **recipe** for system identities without that recipe being **executed by `systemd-sysusers`**. The recipe records the contract — names, group memberships, descriptions — and the mechanism that materialises that contract is a separate concern. Many distributions allow either:
+
+- **Declarative + `systemd-sysusers` execution** — the file is consumed by `systemd-sysusers` at package-install time.
+- **Declarative + scriptlet execution** — the file is shipped as the recipe of record, but `getent` / `groupadd` / `useradd` in DEB postinst / RPM `%pre` actually create the identities.
+
+NFTBan currently uses the second model. The `sysusers.d` file is the recipe; the lifecycle scriptlets are the mechanism.
+
+### Current execution path
+
+Production package install (both DEB and RPM) creates identities through `getent` / `groupadd` / `useradd` in lifecycle scriptlets — see the postinst heredoc constructed in `packaging/build_nftban.sh`. `systemd-sysusers` is **not invoked** during install.
+
+```bash
+# Conceptual shape of the postinst (DEB) / %pre (RPM) — actual production mechanism:
+getent group nftban         >/dev/null || groupadd -r nftban
+getent group nftban-auditor >/dev/null || groupadd -r nftban-auditor
+getent group nftban-panel   >/dev/null || groupadd -r nftban-panel
+getent passwd nftban        >/dev/null || useradd -r -g nftban \
+    -d /var/lib/nftban -s /usr/sbin/nologin -c "NFTBan system user" nftban
+```
+
+### Three different files named `nftban.conf` — directory is the namespace
+
+The basename `nftban.conf` appears in three different locations with three different authorities. The directory determines the meaning; the basename alone is ambiguous.
+
+| Path | Role | Operator-editable? |
+|------|------|--------------------|
+| `/etc/nftban/nftban.conf` | NFTBan **application/operator config** (runtime behaviour, feeds, thresholds) | yes |
+| `install/systemd/sysusers.d/nftban.conf` → `/usr/lib/sysusers.d/nftban.conf` | systemd **identity recipe** (declares groups + user) | no — generated |
+| `install/systemd/tmpfiles.d/nftban.conf` → `/usr/lib/tmpfiles.d/nftban.conf` | systemd **directory/runtime path recipe** (declares mode + owner of `/var/lib/nftban/*`, `/run/nftban`, etc.) | no — generated |
+
+When referring to any of these in code review, audit notes, or operator docs, always include the full path or the qualifier (`sysusers.d/nftban.conf`, `tmpfiles.d/nftban.conf`). The bare basename without directory context is not enough.
+
+### Precedent in other distributions
+
+This format-first, mechanism-second adoption is consistent with packaging direction in major distributions, without overclaiming alignment:
+
+- **Fedora** has discussed adopting the `sysusers.d` format as the canonical identity declaration while keeping macros/scriptlets that call `useradd` / `groupadd` as the execution mechanism — the format declaration migrates first, the execution path migrates later.
+- **OpenSUSE** uses `user(<name>)` / `group(<name>)` virtual `Provides:` to express identity dependencies in package metadata, with similar separation between declaration and creation mechanism.
+- **Arch** ships `sysusers.d` files and runs `systemd-sysusers` from install hooks, illustrating the fully-migrated end-state.
+- **Debian** has historically created identities via `adduser` / `addgroup` in maintainer scripts (`postinst`). Debhelper now provides `dh_installsysusers`, which lets a Debian package ship a `sysusers.d` file as the recipe and have it processed at install time — but maintainer-script `adduser`/`addgroup` remain the canonical mechanism in most existing packages. The format-vs-mechanism separation is the same idea expressed in Debian's own packaging vocabulary.
+- **Ubuntu** inherits the Debian model directly. The same `sysusers.d`-as-recipe / scriptlet-as-mechanism split applies on Ubuntu releases that ship NFTBan (22.04, 24.04). NFTBan's CI Runtime Truth matrix exercises Ubuntu 24.04 explicitly to confirm the recipe + scriptlet combination produces the documented on-disk state.
+
+NFTBan is at the same starting point as modern Linux distros adopting this model: declarative recipe shipped, scriptlet execution preserved. Migration to `systemd-sysusers` execution is a future step, not a current one.
+
+### Cautions
+
+- **Do not edit `/usr/lib/sysusers.d/nftban.conf` or `install/systemd/sysusers.d/nftban.conf` manually.** Both are generated from `build/fhs-spec.yaml`; manual edits are overwritten on the next regeneration.
+- **Do not confuse the sysusers recipe with the application config.** `/etc/nftban/nftban.conf` is for operators; the systemd recipes are for the package builder.
+- **Do not switch production from `groupadd`/`useradd` to `systemd-sysusers` without a separate gated redesign.** A migration to `systemd-sysusers` execution requires:
+  - Resolving the SYSUSERS-GECOS-G-LINES format-strictness gap (a known dormant gap in the current `g`-line declarations that `systemd-sysusers` rejects but `groupadd` accepts);
+  - Confirming the broader Self-Healing Authority redesign scope before changing the production identity-creation mechanism.
+
+  Until both are resolved, the recipe-only adoption is the contract. The CI Runtime Truth Gate verifies that the `tmpfiles.d` directory authority — which depends on the identities being present — produces the expected on-disk state regardless of whether the mechanism that materialised them was scriptlet or `systemd-sysusers`.
 
 ---
 
@@ -201,11 +266,18 @@ The `z` directive enforces ownership on **existing** directories, which is criti
 
 ### sysusers.d
 
-`/usr/lib/sysusers.d/nftban.conf` creates system users and groups. Generated from `fhs-spec.yaml`.
+`/usr/lib/sysusers.d/nftban.conf` is the **declarative identity recipe**, generated from `fhs-spec.yaml`. It records the intended groups and user.
+
+In current packages, `systemd-sysusers` is **not** the identity-creation mechanism. The DEB postinst / RPM `%pre` scriptlets create identities directly with `getent` / `groupadd` / `useradd`. The `sysusers.d` file documents the contract; the scriptlet enforces it.
+
+The form below is the upstream invocation that *would* materialise the recipe via `systemd-sysusers`, shown for reference only — it is not part of the install-time path:
 
 ```bash
+# Reference only — not executed by NFTBan's package install path today:
 systemd-sysusers /usr/lib/sysusers.d/nftban.conf
 ```
+
+See [Identity authority model](#identity-authority-model-sysusersd-format-vs-identity-creation-mechanism) for the full format-vs-mechanism explanation and the cautions that apply before any migration to `systemd-sysusers` execution.
 
 ### Service Units
 
