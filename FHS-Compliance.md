@@ -1,5 +1,7 @@
 # FHS Compliance
 
+> **Last verified against code:** 2026-05-09 — main HEAD `1d2c4b6` (v1.107 lifecycle arc; Slot 5a closed by PR #576, Slot 5b closed by PR #579, Slot 6 POLKIT-AUTHORITY in flight). All tables on this page are cross-checked against `build/fhs-spec.yaml`, `install/systemd/tmpfiles.d/nftban.conf`, `install/systemd/sysusers.d/nftban.conf`, `install/packaging/deb/nftban-dir-attrs.list`, `install/packaging/rpm/nftban-files.inc`, and `packaging/build_nftban.sh` at that HEAD. If you make a packaging change, please update this page in the same review.
+
 NFTBan follows the Linux Filesystem Hierarchy Standard (FHS 3.0) for all file placement, ownership, and permissions.
 
 ---
@@ -133,9 +135,9 @@ NFTBan is at the same starting point as modern Linux distros adopting this model
 
 | Path | Mode | Owner | Purpose |
 |------|------|-------|---------|
-| `/usr/bin/nftban` | 0755 | root:root | Main CLI entry point |
+| `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-readable so the `nftban` group can run it without sudo) |
 | `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
-| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftband`, `nftban-api`) |
+| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftban-core`, `nftband`, `nftban-validate`, `nftban-installer`, bundled `yq`) |
 | `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
 | `/usr/lib/nftban/cli/` | 0755 | root:root | CLI command modules |
 | `/usr/lib/nftban/lib/` | 0755 | root:root | Library modules |
@@ -149,6 +151,8 @@ NFTBan is at the same starting point as modern Linux distros adopting this model
 | `/usr/lib/nftban/tests/` | 0755 | root:root | Test scripts (selftest suite, validation) |
 | `/usr/lib/nftban/data/` | 0755 | root:root | Static data files (registries, schemas) |
 | `/usr/lib/nftban/tools/` | 0755 | root:root | Utility tools and scripts |
+| `/usr/lib/nftban/scripts/` | 0755 | root:root | Generator + post-install helper scripts |
+| `/usr/lib/nftban/templates/` | 0755 | root:root | Library-side templates (e.g. `nftables.conf.tpl`) |
 
 ### Configuration
 
@@ -171,57 +175,85 @@ All configuration is under `/etc/nftban/`. Owned by `root:nftban` with mode `075
 | `/etc/nftban/patterns.d/` | 0750 | root:nftban | Detection pattern files |
 | `/etc/nftban/patterns.d/botscan/` | 0750 | root:nftban | Bot scanner patterns |
 | `/etc/nftban/connectors/` | 0750 | root:nftban | Connector configs (Zabbix, Elasticsearch, Kafka) |
-| `/etc/nftban/distros/` | 0755 | root:root | Distribution-specific configuration |
+| `/etc/nftban/distros/` | 0750 | root:nftban | Distribution-specific configuration |
+| `/etc/nftban/access.d/` | 0750 | root:nftban | Access-control entries |
+| `/etc/nftban/templates/` | 0750 | root:nftban | Operator-facing templates (logrotate, etc.) |
+| `/etc/nftban/nftables.d/` | 0750 | root:nftban | Operator nftables overrides |
+| `/etc/nftban/ssl/` | 0750 | root:nftban | TLS material for outbound connectors |
+| `/etc/nftban/conf.d/rbl/` | 0750 | root:nftban | RBL (DNSBL) configuration |
+| `/etc/nftban/conf.d/geoban/` | 0750 | root:nftban | GeoBan configuration |
+| `/etc/nftban/conf.d/geoip/` | 0750 | root:nftban | GeoIP module configuration |
+| `/etc/nftban/conf.d/botguard/` | 0750 | root:nftban | BotGuard configuration |
+| `/etc/nftban/conf.d/botguard/profiles/` | 0750 | root:nftban | BotGuard profile presets |
+| `/etc/nftban/conf.d/suricata/` | 0750 | root:nftban | Suricata-integration configuration |
+| `/etc/nftban/conf.d/tunnel/` | 0750 | root:nftban | DNS-tunnel detector configuration |
+| `/etc/nftban/suricata/` (+ `profiles/`, `config/`, `rules/`, `cache/`, `state/`, `state/last-good/`) | 0750 | root:nftban | Suricata profile/rule/state tree |
 
 **Distro configs** in `/etc/nftban/distros/`: `almalinux.conf`, `centos.conf`, `debian.conf`, `fedora.conf`, `rhel.conf`, `rocky.conf`, `ubuntu.conf`.
 
 ### Variable Data
 
-Top-level `/var/lib/nftban/` is owned by `root:nftban` as a **security boundary** to prevent privilege escalation. Subdirectories where the daemon writes are `nftban:nftban`.
+Top-level `/var/lib/nftban/` is owned by `root:nftban` as a **security boundary** to prevent privilege escalation. Most subdirectories where the daemon writes are `nftban:nftban`. A small number of directories deliberately keep `root:nftban` ownership (backup territory) or open one specific channel to a different group (the auditor write-channel).
 
-| Path | Mode | Owner | Purpose |
-|------|------|-------|---------|
-| `/var/lib/nftban/` | 0750 | root:nftban | Application state (security boundary) |
-| `/var/lib/nftban/banned/` | 0750 | nftban:nftban | Banned IP state files |
-| `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | Whitelist state files |
-| `/var/lib/nftban/feeds/` | 0750 | nftban:nftban | Threat feed data |
-| `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | GeoIP databases (`.mmdb` files) |
-| `/var/lib/nftban/reports/` | 0750 | nftban:nftban | Generated reports |
-| `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | Baseline reports |
-| `/var/lib/nftban/reports/watchdog/` | 0750 | nftban:nftban | Watchdog system reports |
-| `/var/lib/nftban/reports/auditors/` | 0770 | root:nftban-auditor | Auditor reports (compliance access) |
-| `/var/lib/nftban/metrics/` | 0750 | nftban:nftban | Metrics database |
-| `/var/lib/nftban/stats/` | 0750 | nftban:nftban | Runtime statistics |
-| `/var/lib/nftban/stats/history/` | 0750 | nftban:nftban | Stats history |
-| `/var/lib/nftban/stats/profiles/` | 0750 | nftban:nftban | Stats profiles |
-| `/var/lib/nftban/snapshots/` | 0750 | nftban:nftban | Hourly stats snapshots |
-| `/var/lib/nftban/exports/` | 0750 | nftban:nftban | User data exports (JSON, CSV) |
-| `/var/lib/nftban/queue/` | 0750 | nftban:nftban | Task queue root |
-| `/var/lib/nftban/queue/pending/` | 0750 | nftban:nftban | Pending tasks |
-| `/var/lib/nftban/queue/work/` | 0750 | nftban:nftban | In-progress tasks |
-| `/var/lib/nftban/queue/dlq/` | 0750 | nftban:nftban | Dead letter queue |
-| `/var/lib/nftban/mailspool/` | 0750 | nftban:nftban | Failed mail retry queue |
-| `/var/lib/nftban/pro/` | 0750 | root:nftban | Pro subscription data |
+The table below is sourced from [`install/systemd/tmpfiles.d/nftban.conf`](https://github.com/itcmsgr/nftban/blob/main/install/systemd/tmpfiles.d/nftban.conf) and [`install/packaging/rpm/nftban-files.inc`](https://github.com/itcmsgr/nftban/blob/main/install/packaging/rpm/nftban-files.inc) — the two generated authority files. `/var/lib/nftban/` and `/var/lib/nftban/community/` are **package-shipped** (RPM `%dir %attr` + DEB `nftban.dirs`); the remaining subdirectories are **tmpfiles-managed** (created at boot or after a `systemd-tmpfiles --create` run).
+
+| Path | Mode | Owner | Authority | Purpose |
+|------|------|-------|-----------|---------|
+| `/var/lib/nftban/` | 0750 | root:nftban | package | Application state (security boundary) |
+| `/var/lib/nftban/community/` | 0750 | nftban:nftban | package | Community (shared) data |
+| `/var/lib/nftban/banned/` | 0750 | nftban:nftban | tmpfiles | Banned IP state files |
+| `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | tmpfiles | Whitelist state files |
+| `/var/lib/nftban/feeds/` | 0750 | nftban:nftban | tmpfiles | Threat feed data |
+| `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | tmpfiles | GeoIP databases (`.mmdb` files) |
+| `/var/lib/nftban/reports/` | 0750 | nftban:nftban | tmpfiles | Generated reports |
+| `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | tmpfiles | Baseline reports |
+| `/var/lib/nftban/reports/watchdog/` | 0750 | nftban:nftban | tmpfiles | Watchdog system reports |
+| `/var/lib/nftban/reports/auditors/` | 0770 | root:nftban-auditor | tmpfiles | Auditor write-channel (compliance access) |
+| `/var/lib/nftban/reports/archive/` | 0750 | nftban:nftban | tmpfiles | Archived reports |
+| `/var/lib/nftban/metrics/` | 0750 | nftban:nftban | tmpfiles | Metrics database |
+| `/var/lib/nftban/stats/` | 0750 | nftban:nftban | tmpfiles | Runtime statistics |
+| `/var/lib/nftban/stats/history/` | 0750 | nftban:nftban | tmpfiles | Stats history |
+| `/var/lib/nftban/stats/profiles/` | 0750 | nftban:nftban | tmpfiles | Stats profiles |
+| `/var/lib/nftban/snapshots/` | 0750 | nftban:nftban | tmpfiles | Hourly stats snapshots |
+| `/var/lib/nftban/exports/` | 0750 | nftban:nftban | tmpfiles | User data exports (JSON, CSV) |
+| `/var/lib/nftban/queue/` | 0750 | nftban:nftban | tmpfiles | Task queue root |
+| `/var/lib/nftban/queue/pending/` | 0750 | nftban:nftban | tmpfiles | Pending tasks |
+| `/var/lib/nftban/queue/work/` | 0750 | nftban:nftban | tmpfiles | In-progress tasks |
+| `/var/lib/nftban/queue/dlq/` | 0750 | nftban:nftban | tmpfiles | Dead letter queue |
+| `/var/lib/nftban/mailspool/` | 0750 | nftban:nftban | tmpfiles | Failed mail retry queue |
+| `/var/lib/nftban/state/` | 0750 | nftban:nftban | tmpfiles | Runtime state |
+| `/var/lib/nftban/staging/` | 0750 | nftban:nftban | tmpfiles | Staging area |
+| `/var/lib/nftban/config/` | 0750 | nftban:nftban | tmpfiles | Runtime-derived config cache |
+| `/var/lib/nftban/login/` | 0750 | nftban:nftban | tmpfiles | Login monitoring state |
+| `/var/lib/nftban/portscan/` | 0750 | nftban:nftban | tmpfiles | Port scan detector state |
+| `/var/lib/nftban/panels/` | 0750 | nftban:nftban | tmpfiles | Panel adapter state |
+| `/var/lib/nftban/botguard/` | 0750 | nftban:nftban | tmpfiles | BotGuard state |
+| `/var/lib/nftban/tunnel/` | 0750 | nftban:nftban | tmpfiles | DNS-tunnel detector state |
+| `/var/lib/nftban/analytics/` | 0750 | nftban:nftban | tmpfiles | Analytics state |
+| `/var/lib/nftban/recorder/` | 0750 | nftban:nftban | tmpfiles | Event recorder state |
+| `/var/lib/nftban/suricata/` | 0750 | nftban:nftban | tmpfiles | Suricata integration state |
+| `/var/lib/nftban/watchdog/` | 0750 | nftban:nftban | tmpfiles | Watchdog state |
+| `/var/lib/nftban/backup/` | 0750 | root:nftban | tmpfiles | Backup territory (root-owned by intent) |
+| `/var/lib/nftban/update-backups/` | 0750 | root:nftban | tmpfiles | Update-rollback backups (root-owned by intent) |
+| `/var/lib/nftban/pro/` | 0750 | root:nftban | tmpfiles | Pro subscription data (root-owned by intent) |
 
 ### Logs
+
+The directory layer is the only part of the log tree the package authority covers. Per-file ownership and mode for individual log files (`bans.log`, `nftban-actions.log`, `portscan.log`, etc.) are not declared in `tmpfiles.d`, `nftban-files.inc`, or `nftban-dir-attrs.list`; those files are created at runtime by the daemon and the project does not currently ship a per-file authority assertion for them. If you need an exact statement of per-file mode/owner, read it from the running system rather than from this page.
+
+The directory rows below are sourced from [`install/systemd/tmpfiles.d/nftban.conf`](https://github.com/itcmsgr/nftban/blob/main/install/systemd/tmpfiles.d/nftban.conf):
 
 | Path | Mode | Owner | Purpose |
 |------|------|-------|---------|
 | `/var/log/nftban/` | 0750 | nftban:nftban | Log root |
-| `/var/log/nftban/bans.log` | 0640 | nftban:nftban-auditor | Ban/unban actions |
-| `/var/log/nftban/nftban-actions.log` | 0640 | nftban:nftban-auditor | Action log |
-| `/var/log/nftban/portscan.log` | 0640 | nftban:nftban-auditor | Port scan detections |
-| `/var/log/nftban/login_alert.log` | 0640 | nftban:nftban-auditor | Login monitoring events |
-| `/var/log/nftban/cloudflare.log` | 0640 | nftban:nftban-auditor | Cloudflare integration |
-| `/var/log/nftban/maintenance.log` | 0640 | nftban:nftban-auditor | Maintenance tasks |
-| `/var/log/nftban/cli-errors.log` | 0640 | nftban:nftban-auditor | CLI errors |
 | `/var/log/nftban/watchdog/` | 0750 | nftban:nftban | Watchdog logs |
 | `/var/log/nftban/reports/` | 0750 | nftban:nftban | Report logs |
 | `/var/log/nftban/rbl/` | 0750 | nftban:nftban | RBL check cache |
+| `/var/log/nftban/botguard/` | 0750 | nftban:nftban | BotGuard logs |
+| `/var/log/nftban/metrics/` | 0750 | nftban:nftban | Metrics logs |
+| `/var/log/nftban/soak/` | 0750 | nftban:nftban | Soak-test logs |
 
-All log files use `nftban:nftban-auditor 0640` to ensure the auditor group has read access for compliance.
-
-Log rotation is configured in `/etc/logrotate.d/nftban` (auto-generated by health fix if missing).
+Log rotation is configured in `/etc/logrotate.d/nftban`, installed by the package from [`install/config/nftban.logrotate`](https://github.com/itcmsgr/nftban/blob/main/install/config/nftban.logrotate) (mode `0644`, `%config(noreplace)`). The Suricata-integration logs use a separate drop-in: `/etc/logrotate.d/nftban-suricata`. Both files use `copytruncate` so processes that hold open file handles do not need to be reloaded after rotation.
 
 ### Cache and Runtime
 
@@ -247,7 +279,8 @@ Read-only application data, installed by the package.
 | `/usr/share/nftban/dashboards/grafana/` | 0755 | root:root | Grafana dashboard JSON files |
 | `/usr/share/nftban/specs/` | 0755 | root:root | Specification files |
 | `/usr/share/bash-completion/completions/nftban` | 0644 | root:root | Bash tab completion |
-| `/usr/share/man/man8/nftban.8` | 0644 | root:root | Man page |
+
+> **Note:** the package does **not** ship a man page. CLI documentation is registry-driven (`commands.registry.yml` consumed by `nftban help` / `scripts/generate-help.sh`). The hand-maintained `install/man/man8/nftban.8` was retired because it competed with the registry source-of-truth and caused symmetric DEB+RPM Phase-6 verify failures. If you see a `/usr/share/man/man8/nftban.8` on a host, it is a leftover from an older install — newer packages do not place it.
 
 ---
 
@@ -255,14 +288,15 @@ Read-only application data, installed by the package.
 
 ### tmpfiles.d
 
-`/usr/lib/tmpfiles.d/nftban.conf` creates and enforces runtime directories. Generated from `fhs-spec.yaml`.
+`/usr/lib/tmpfiles.d/nftban.conf` creates the runtime directory tree under `/var/lib/nftban/`, `/var/log/nftban/`, `/var/cache/nftban/`, and `/run/nftban/`. Generated from `fhs-spec.yaml`.
 
 ```bash
-# Create directories (d) and enforce ownership on existing (z)
 systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
 ```
 
-The `z` directive enforces ownership on **existing** directories, which is critical when `/run/nftban/` is created by `nftband.socket` before tmpfiles runs.
+The current generated file uses **only `d` (create) directives** — there are no `z`/`Z` (enforce-ownership) directives in the current authority. If a directory already exists at the time tmpfiles runs, systemd-tmpfiles will **not** silently re-chown it. Ownership convergence on an existing tree is the responsibility of the install scriptlet (postinst chown loop reading `nftban-dir-attrs.list`) and the `nftban permissions enforce` command.
+
+`nftband.socket` does **not** create `/run/nftban/` — its previous `RuntimeDirectory=` directive was removed; the socket unit now relies on `tmpfiles.d` having created the directory.
 
 ### sysusers.d
 
@@ -281,12 +315,11 @@ See [Identity authority model](#identity-authority-model-sysusersd-format-vs-ide
 
 ### Service Units
 
-All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian).
+All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian). The canonical list (and per-unit description) lives in [Systemd Units Overview](./Systemd-Units-Overview); the table below is a curated subset of the most operator-relevant units. For the **complete** unit inventory, see [`install/systemd/`](https://github.com/itcmsgr/nftban/tree/main/install/systemd) in the repo.
 
 | Unit | Purpose |
 |------|---------|
-| `nftband.service` | Main daemon (single nftables writer) |
-| `nftban-core.service` | Core service |
+| `nftband.service` | Main daemon (single nftables writer; socket-activated by `nftband.socket`) |
 | `nftban-core-feeds.service` | Threat feed updater |
 | `nftban-core-geoip.service` | GeoIP database updater |
 | `nftban-health.service` | Periodic health check with auto-heal |
@@ -297,25 +330,50 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-unified-exporter.service` | Unified metrics exporter |
 | `nftban-snapshot.service` | Stats snapshot |
 | `nftban-rollback.service` | Rollback service |
-| `nftban-login-monitor.service` | Login monitoring daemon |
 | `nftban-suricata.service` | Suricata integration wrapper |
 | `nftban-suricata-update.service` | Suricata rule updater |
 | `nftban-firewall-init.service` | Firewall initialization |
+| `nftban-rebuild-recovery.service` | Rebuild recovery (post-failure) |
+| `nftban-soak.service` | Post-install soak validation |
+| `nftban-report-daily.service` | Daily report generator |
+| `nftban-community-stats.service` | Community-stats opt-in submitter |
+| `nftban-rbl-check.service` | RBL check |
+| `nftban-botscan.service` | Bot scanner |
+| `nftban-tunnel.service` | DNS-tunnel detector |
+| `nftban-update-check.service` | Update-availability check |
+| `nftban-update-apply.service` | Update apply |
+| `nftban-pro-inventory.service` | Pro-tier inventory (where applicable) |
+| `nftban-pro-license.service` | Pro-tier license validator |
+| `nftban-suricata-stats.service` | Suricata stats |
+| `nftban-alert@.service` | Alert dispatch (templated) |
 
 ### Timer Units
 
 | Timer | Purpose |
 |-------|---------|
-| `nftban-health.timer` | Daily health check (03:00, 15min after boot) |
+| `nftban-health.timer` | Periodic health check |
 | `nftban-maintenance.timer` | Periodic maintenance |
 | `nftban-watchdog.timer` | Periodic runtime monitoring |
 | `nftban-queue.timer` | Queue processing |
 | `nftban-unified-exporter.timer` | Metrics export |
-| `nftban-snapshot.timer` | Hourly stats snapshot |
-| `nftban-rollback.timer` | Daily rollback cleanup |
-| `nftban-core-feeds.timer` | Daily threat feed update |
-| `nftban-core-geoip.timer` | Monthly GeoIP update |
-| `nftban-suricata-update.timer` | Daily Suricata rule update |
+| `nftban-snapshot.timer` | Stats snapshot |
+| `nftban-rollback.timer` | Rollback cleanup |
+| `nftban-core-feeds.timer` | Threat feed update |
+| `nftban-core-geoip.timer` | GeoIP update |
+| `nftban-suricata-update.timer` | Suricata rule update |
+| `nftban-rebuild-recovery.timer` | Rebuild recovery |
+| `nftban-soak.timer` | Soak validation |
+| `nftban-report-daily.timer` | Daily report |
+| `nftban-community-stats.timer` | Community stats |
+| `nftban-rbl-check.timer` | RBL check |
+| `nftban-botscan.timer` | Bot scanner |
+| `nftban-tunnel.timer` | Tunnel detector |
+| `nftban-update-check.timer` | Update check |
+| `nftban-update-apply.timer` | Update apply |
+| `nftban-pro-inventory.timer` | Pro inventory |
+| `nftban-pro-license.timer` | Pro license |
+
+(Specific schedules, calendars, and deltas live in [Systemd Units Overview](./Systemd-Units-Overview) and the unit files themselves; this page does not duplicate them to avoid drift.)
 
 ---
 
@@ -341,16 +399,17 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 
 The immutable attribute is set by the package `%post` script and removed by `%preun` before upgrades.
 
-**Linux capabilities** (`setcap`):
-- `/usr/lib/nftban/bin/nftban-core` — `CAP_NET_ADMIN` for non-root nftables operations
+**Linux capabilities** (`setcap cap_net_admin+ep`):
+- `/usr/lib/nftban/bin/nftban-core`
+- `/usr/lib/nftban/bin/nftband`
 
-Capabilities are set by the package install script and verified by the health check.
+Both binaries receive `CAP_NET_ADMIN` so they can perform nftables operations without running as root. The capabilities are applied by the Go installer (`internal/installer/fhs/permissions.go::SetCapabilities`) when the system has `setcap` available; if `setcap` is missing the step is skipped with a debug log. The health check verifies the resulting state and reports drift.
 
 ### Permission Enforcement
 
 Permissions are enforced through three layers:
 
-1. **tmpfiles.d** (runtime) — Creates directories and enforces ownership on boot and timer trigger.
+1. **tmpfiles.d** (runtime) — Creates missing directories at boot or on explicit `systemd-tmpfiles --create`; it does not re-chown already-existing trees because the current generated file uses only `d` directives.
 2. **Package scripts** (installation) — RPM `%post` / DEB `postinst` set initial ownership and permissions.
 3. **Health auto-heal** (ongoing) — `nftban-health.service` periodically checks and fixes permissions. Runs as `nftban` user with `CAP_NET_ADMIN`; root-only operations (chown) are skipped gracefully.
 
@@ -364,13 +423,18 @@ sudo nftban health fix all
 
 ## Polkit Authorization
 
-Polkit rules control which systemd units the `nftban` group can manage without root. Rules are installed to `/etc/polkit-1/rules.d/`.
+Polkit rules control which systemd units the `nftban` group can manage without root. The install path differs by packager:
+
+- **RPM** (Fedora/RHEL/AlmaLinux/Rocky/CentOS Stream) ships rules at `/etc/polkit-1/rules.d/`.
+- **DEB** (Debian/Ubuntu) ships rules at `/usr/share/polkit-1/rules.d/` (per the upstream Debian polkit packaging convention).
+
+Both locations are picked up by polkitd at runtime; the difference is purely packaging convention.
 
 | Rule File | Group | Access Level |
 |-----------|-------|-------------|
 | `10-nftban-systemd.rules` | `nftban` | Start/stop/restart/reload whitelisted units |
 | `20-nftban-auditor.rules` | `nftban-auditor` | Read-only status queries |
-| `30-nftban-panel.rules` | `nftban-panel` | Limited reload access |
+| `30-nftban-panel.rules` | `nftban-panel` | Limited reload access (status pending — under POLKIT-AUTHORITY review for live-consumer audit) |
 
 The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting** only. No wildcards or prefix matching. See [Polkit](./Polkit) for the full allowlist.
 
@@ -381,7 +445,7 @@ The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting*
 `/etc/nftban/nftban.conf` defines canonical path variables. Scripts must source this file and reference variables rather than hardcoding paths.
 
 ```bash
-NFTBAN_BIN="/usr/bin/nftban"
+NFTBAN_BIN="/usr/sbin/nftban"
 NFTBAN_CORE_BIN="/usr/lib/nftban/bin/nftban-core"
 NFTBAN_LIB_DIR="/usr/lib/nftban"
 NFTBAN_CONFIG_DIR="/etc/nftban"
@@ -425,13 +489,16 @@ sudo usermod -aG nftban $USER
 
 **`/run/nftban/` owned by `root:root` after reboot**
 
-Cause: `nftband.socket` created the directory before `tmpfiles.d` ran.
+Cause: `tmpfiles.d` did not run, or it ran before the `nftban` system group existed (so the `chown` step silently fell through to `root:root` defaults).
 
 ```bash
+# Re-run tmpfiles.d explicitly. Requires the nftban group to exist (it is
+# created by the package postinst); on a freshly-imaged system you may
+# need to run the postinst-equivalent identity creation first.
 sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
 ```
 
-The `z` directive in `tmpfiles.d/nftban.conf` handles this automatically.
+`/run/nftban/` is created exclusively by `tmpfiles.d` — `nftband.socket` does not declare a `RuntimeDirectory=` directive (this was removed to prevent a previously-observed ownership race). The current `tmpfiles.d/nftban.conf` uses only `d` (create) directives, so a directory that already exists with the wrong owner will not be silently re-chowned by tmpfiles; ownership convergence on an existing tree is the responsibility of the install scriptlet's chown loop or `nftban permissions enforce`.
 
 **`run as root` during health fix**
 
