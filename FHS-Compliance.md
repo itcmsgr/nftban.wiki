@@ -388,7 +388,7 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `/var/lib/nftban/*/` | nftban:nftban (0750) | Subdirectories are daemon-writable |
 | `/var/lib/nftban/reports/auditors/` | root:nftban-auditor (0770) | Auditor group has access for compliance |
 | `/var/log/nftban/` | nftban:nftban (0750) | Daemon-written logs |
-| `/var/log/nftban/*.log` | nftban:nftban-auditor (0640) | Auditor group can read logs |
+| `/var/log/nftban/*.log` | runtime-created; no package-level per-file authority | Directory layer (`/var/log/nftban` `0750 nftban:nftban`) is authoritative. Individual log file owner/mode is not declared by any generated package authority. After first logrotate rotation, `install/config/nftban.logrotate`'s `create 0640 nftban nftban` directive applies to listed files. |
 | `/usr/lib/nftban/` | root:root (0755) | Read-only libraries, executable by all |
 
 ### Security Hardening
