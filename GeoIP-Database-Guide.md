@@ -85,7 +85,7 @@ NFTBan supports **two GeoIP database providers**. Choose the one that best fits 
 
 ```bash
 # Download database
-sudo nftban-core geoip update
+nftban geoip update
 
 # Test lookup
 nftban-core geoip lookup 8.8.8.8
@@ -110,7 +110,7 @@ nftban geoip config set-source maxmind
 nftban geoip config set-key YOUR_LICENSE_KEY_HERE
 
 # Download database
-sudo nftban-core geoip update
+nftban geoip update
 ```
 
 **Step 3:** Verify it works
@@ -208,7 +208,7 @@ Performance Test (10 lookups):
 
 ```bash
 # Download latest database
-sudo nftban-core geoip update
+nftban geoip update
 ```
 
 ### IP Lookup
@@ -274,7 +274,7 @@ This means:
 ls -l /var/lib/nftban/geoip/
 
 # If missing, download it
-sudo nftban-core geoip update
+nftban geoip update
 ```
 
 ### Download Fails
@@ -297,7 +297,7 @@ GeoIP accuracy varies:
 - **City-level:** ~70% accurate (MaxMind City only)
 
 Solutions:
-- Update database: `sudo nftban-core geoip update`
+- Update database: `nftban geoip update`
 - VPN/proxy IPs show VPN server location, not user location
 
 ### Permission Denied
@@ -319,7 +319,7 @@ sudo chmod 750 /var/lib/nftban/geoip/
 nftban-core geoip status
 
 # Update database
-sudo nftban-core geoip update
+nftban geoip update
 
 # Lookup IP address
 nftban-core geoip lookup <IP>

@@ -327,7 +327,7 @@ Automatic detection and correction of permission/ownership issues. Privilege-awa
 ### How It Works
 
 1. **Check** — Scan all FHS directories for missing dirs, wrong permissions, wrong ownership
-2. **Fix** — If directory owned by nftban and parent is writable: create and chmod. If running as root: create, chown, chmod. Otherwise: report and suggest `sudo nftban health fix all`
+2. **Fix** — If directory owned by nftban and parent is writable: create and chmod. If running as root: create, chown, chmod. Otherwise: report and suggest `nftban health fix all`
 3. **Report** — Summary of fixed items and items needing root
 4. **Log** — All actions to systemd journal
 
@@ -344,7 +344,7 @@ nftban fhs mail-report admin@example.com
 
 # Auto-fix (smart healing)
 nftban health fix all              # as nftban user (fixes owned dirs)
-sudo nftban health fix all         # as root (fixes everything)
+nftban health fix all         # as root (fixes everything)
 nftban health fix directories      # fix only directories
 nftban health fix permissions      # fix only permissions
 ```
@@ -369,7 +369,7 @@ $ nftban health fix all
      /etc/nftban: chmod 750 (currently 755, owned by root)
 
 Summary: Fixed 5 items | Needs root: 3 items
-→ sudo nftban health fix all
+→ nftban health fix all
 ```
 
 ### Automatic Daily Heal
@@ -473,7 +473,7 @@ sudo -u nftban nftban health fix all
 
 ```bash
 sudo rm -rf /usr/lib/nftban/bin
-sudo nftban health fix all
+nftban health fix all
 # Expected: Creates /usr/lib/nftban/bin with root:root 755
 ```
 

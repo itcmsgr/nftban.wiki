@@ -18,13 +18,13 @@ DNS tunneling tools (iodine, dnscat2, dns2tcp) encode data in DNS queries using 
 
 ```bash
 # Enable monitoring
-sudo nftban tunnel enable
+nftban tunnel enable
 
 # Check status
 nftban tunnel status
 
 # Run immediate scan
-sudo nftban tunnel scan
+nftban tunnel scan
 
 # View top suspects
 nftban tunnel top
@@ -137,15 +137,15 @@ nftban tunnel status --json      # JSON output
 ### tunnel enable / disable
 
 ```bash
-sudo nftban tunnel enable        # Persists to main.conf.local, starts timer
-sudo nftban tunnel disable       # Persists to main.conf.local, stops timer
+nftban tunnel enable        # Persists to main.conf.local, starts timer
+nftban tunnel disable       # Persists to main.conf.local, stops timer
 ```
 
 ### tunnel scan
 
 ```bash
-sudo nftban tunnel scan          # Interactive scan with output
-sudo nftban tunnel scan --quiet  # Timer mode (minimal output, logs to file)
+nftban tunnel scan          # Interactive scan with output
+nftban tunnel scan --quiet  # Timer mode (minimal output, logs to file)
 ```
 
 ### tunnel top

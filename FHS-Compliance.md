@@ -416,7 +416,7 @@ Permissions are enforced through three layers:
 For manual enforcement as root:
 
 ```bash
-sudo nftban health fix all
+nftban health fix all
 ```
 
 ---
@@ -464,11 +464,11 @@ NFTBAN_DISTRO_CONF_DIR="/etc/nftban/distros"
 # Check FHS compliance status
 nftban fhs status
 
-# Fix permissions (requires root)
-sudo nftban health fix permissions
+# Fix permissions (requires elevated privileges; members of the nftban group are authorized via PolicyKit/polkit)
+nftban health fix permissions
 
-# Fix all detected issues (requires root)
-sudo nftban health fix all
+# Fix all detected issues (requires elevated privileges; members of the nftban group are authorized via PolicyKit/polkit)
+nftban health fix all
 
 # Run health check with auto-heal (as nftban user or root)
 nftban health check --auto-heal
@@ -502,10 +502,10 @@ sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
 
 **`run as root` during health fix**
 
-Cause: Operations like `chown` require root privileges.
+Cause: Operations like `chown` require elevated privileges (members of the nftban group are authorized via PolicyKit/polkit rules).
 
 ```bash
-sudo nftban health fix all
+nftban health fix all
 ```
 
 Auto-heal (`nftban-health.service`) handles non-root operations automatically. Root-only operations are skipped with a warning.

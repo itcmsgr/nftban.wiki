@@ -612,7 +612,7 @@ systemctl restart suricata
 nftban suricata rules verify
 
 # Or auto-fix (downloads if missing)
-sudo nftban suricata rules ensure
+nftban suricata rules ensure
 ```
 
 **Common causes:**
