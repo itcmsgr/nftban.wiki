@@ -2,7 +2,7 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Current as of: v1.83.0 (2026-04-14)
+> Current as of: v1.140.0 (2026-05-28)
 
 ---
 
@@ -12,29 +12,29 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~190,000 (code lines)** |
+| **Large** | 50,000 - 250,000 | **~155,000 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (v1.83.0)
+## Code Summary (v1.140.0)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~99,400 |
-| **Go** | ~90,300 |
-| **Total code** | **~189,700** |
+| **Shell (Bash)** | ~101,500 |
+| **Go** | ~53,600 |
+| **Total code** | **~155,100** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 251 |
-| Go files (.go) | 411 |
-| Go test files (*_test.go) | 82 |
-| Go packages (internal/) | 81 |
-| CI/CD workflows | 24 |
+| Shell files (.sh) | 274 |
+| Go files (.go) | 336 |
+| Go test files (*_test.go) | 166 |
+| Go packages (internal/) | 89 |
+| CI/CD workflows | 32 |
 | Systemd services | 28 |
-| Systemd timers | 19 |
-| Total tracked files | 874 |
+| Systemd timers | 21 |
+| Total tracked files | 1,344 |
 
 ---
 
@@ -104,10 +104,10 @@ for install/repair operations is `nftban-installer`.
 
 | Category | Count | Tools |
 |---|---|---|
-| CI workflows | 24 | GitHub Actions |
+| CI workflows | 32 | GitHub Actions |
 | Security scanning | 9 | CodeQL, Gitleaks, OSV-Scanner, Scorecard, OSSRA, dependency-review, fuzz, secure-go |
 | Build pipelines | 2 | DEB + RPM package build |
-| Test suites | 82 Go test files + shell test suite | |
+| Test suites | 166 Go test files + shell test suite | |
 
 ---
 
@@ -116,7 +116,7 @@ for install/repair operations is `nftban-installer`.
 | Metric | Value |
 |---|---|
 | First commit | 2025-09-01 |
-| Current version | v1.83.0 |
+| Current version | v1.140.0 |
 | Total commits | 3,120 |
 | Contributors | 4 |
 | License | MPL-2.0 |
@@ -134,6 +134,15 @@ for install/repair operations is `nftban-installer`.
 | v1.81.0 | 2026-04 | Vocabulary freeze + metrics catalog |
 | v1.82.0 | 2026-04 | Truth-path consolidation + 4-axis health model |
 | v1.83.0 | 2026-04 | CLI performance + truth authority enforcement |
+| v1.134.0 | 2026-05 | CLI text/code-debt ledger close (V129→V131) |
+| v1.135.0 | 2026-05 | Install / update lifecycle correctness |
+| v1.136.1 | 2026-05 | Exporter exit-2 surgical guards |
+| v1.137.0 | 2026-05 | Log durability + escalation reader + panel-group retirement |
+| v1.138.0 | 2026-05 | Firewall integrity: SEC-RULEFP + SEC-BYPASS-ALERT |
+| v1.139.0 | 2026-05 | FHS authority hardening (tmpfiles zz + logrotate-create + ATG) |
+| v1.139.1 | 2026-05 | Hostname-fallback hotfix (PRE-EXISTING distro-compat) |
+| v1.139.2 | 2026-05 | CLI safety + truth-telling hotfix (rollback --help guard + exit-code contract + GUI retirement) |
+| v1.140.0 | 2026-05 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 
 ---
 
@@ -152,11 +161,12 @@ All counts are non-blank, non-comment lines (verified from git tags).
 | v1.78.0 | 2026-04 | 107,775 | 83,938 | 191,713 | 371 | 69 | Go kernel truth validator |
 | v1.80.0 | 2026-04 | 108,892 | 88,782 | 197,674 | 405 | 81 | Structural truth-surface hardening |
 | v1.83.0 | 2026-04 | 109,017 | 90,233 | 199,250 | 412 | 84 | Truth authority consolidation |
+| v1.140.0 | 2026-05 | 101,538 | 53,608 | 155,146 | 336 | 166 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 
 ### Trends
 
-- **Go growth:** 82,932 → 90,233 (+8.8% from v1.32 to v1.83)
-- **Go test growth:** 55 → 84 files (+53%)
+- **Go growth:** 82,932 → 90,233 (+8.8% from v1.32 to v1.83); 90,233 → 53,608 (-40% v1.83 → v1.140) due to Go consolidation: dead-code removal, package boundary simplification, and the v1.139 / v1.140 work being intentionally byte-identical-daemon (no new Go).
+- **Go test growth:** 55 → 84 → 166 files (v1.32 → v1.83 → v1.140; +101% from v1.83 — test density doubled while production Go shrank, reflecting the "truth via tests" investment over v1.84+)
 - **Go file growth:** 322 → 412 (+28%)
 - **Shell stable:** 100,869 → 109,017 (+8.1% — growth from new CLI commands)
 - **v1.60 dip:** Go LOC dropped from 84,818 to 77,640 due to `pkg/` → `internal/`
