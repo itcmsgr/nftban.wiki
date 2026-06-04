@@ -193,12 +193,18 @@ Locked Out of SSH".
 ## Quick reference
 
 ```bash
+sudo sshd -t                                 # validate sshd config BEFORE restart
 sudo nftban firewall rebuild                 # re-detect + apply SSH port
 sudo nftban port status                      # show what ports are exposed/allowed
 sudo nft list set ip nftban tcp_ports_in     # confirm the SSH port is allowed
 sudo nft list set ip nftban whitelist_ipv4   # confirm your admin IP is whitelisted
 sudo nftban whitelist add <your-admin-ip>    # anti-lockout
 sudo nftban port help                        # full port command reference
+
+# EL / RHEL only (SELinux) — authorize the port for sshd, then verify:
+sudo semanage port -a -t ssh_port_t -p tcp <new-port>   # ("already defined, modifying" is fine)
+sudo semanage port -l | grep ssh             # confirm: ssh_port_t  tcp  22, <new-port> ...
+sudo ss -tlnp | grep sshd                    # confirm sshd actually listens on <new-port>
 ```
 
 ## See also
