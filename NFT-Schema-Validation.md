@@ -148,8 +148,9 @@ dropped at ANCHOR_FINAL.
 | `blacklist_manual_ipv4` | hash, timeout | Manual bans + LoginMon + portscan |
 | `tcp_ports_in` | hash | Allowed inbound TCP service ports |
 | `udp_ports_in` | hash | Allowed inbound UDP service ports |
+| `ssh_ports` | inet_service | SSH listener ports for the set-driven brute-force rate-limit (`tcp dport @ssh_ports ct count`). As of v1.145: internal/derived (reconciled from SSH detection), TCP-only, not user-managed |
 
-**IPv6:** Mirror structure with `_ipv6` suffix (except port sets which are shared).
+**IPv6:** Mirror structure with `_ipv6` suffix (except port sets, including `ssh_ports`, which keep the same name in both the `ip` and `ip6` tables). As of v1.145, `ssh_ports` is a required set in both families; a missing `ssh_ports` is a required-set validation failure.
 
 ### Helper chains (module-scoped)
 

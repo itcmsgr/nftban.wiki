@@ -153,15 +153,27 @@ integrations, specifically to prevent lockout.
 ## Strongly recommended: whitelist your admin IP
 
 If you administer the server from a fixed IP, whitelist it so a firewall rebuild
-or a mistake can never lock you out:
+or a mistake can never lock you out. As of **v1.149** there are three explicit tiers:
 
 ```bash
+# Permanent (recommended for a fixed admin IP) — durable + survives rebuild/reload/restart:
+sudo nftban whitelist add --static <your-admin-ip>
+
+# Temporary (this session only) — lost on the next firewall rebuild/reload/restart:
 sudo nftban whitelist add <your-admin-ip>
+
+# Timed (auto-expires) — e.g. a 1-hour maintenance window:
+sudo nftban whitelist add --ttl 1h <your-admin-ip>
 ```
 
-> Note: a runtime `nftban whitelist add` takes effect immediately. For a permanent
-> entry that survives every rebuild, keep it in a `whitelist.d/*.conf` file. See
-> [[Security-Operations-Guide]].
+> - **`--static`** writes a durable entry to `whitelist.d/99-manual.conf` (no expiry) and
+>   applies it live immediately. It survives firewall reload, daemon restart, and reboot.
+>   Remove it with `sudo nftban whitelist remove --static <ip>`.
+> - **default `add`** is runtime-only (the CLI now warns you of this) — handy for a quick
+>   one-off, but it does **not** survive a rebuild.
+> - **`--ttl <dur>`** writes a session entry that auto-expires after the duration.
+>
+> See [[Security-Operations-Guide]].
 
 ## Do not "test" by port-scanning
 

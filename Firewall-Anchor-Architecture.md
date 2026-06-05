@@ -143,6 +143,11 @@ chain input {
     counter name anchor_detect comment "NFTBAN_ANCHOR:ANCHOR_DETECT"
     ← portscan_detection jump inserts here
     CT limits (SSH, HTTP, MAIL) → drop
+    # As of v1.145 the SSH brute-force CT limit is set-driven:
+    #   ct state new tcp dport @ssh_ports ct count over N → drop
+    # @ssh_ports holds every detected sshd listener port (TCP-only,
+    # IPv4/IPv6 mirrored), so runtime SSH-port changes update set
+    # membership without re-rendering the rule.
     SYN meter → accept/drop
 
     # ── Phase 5: SERVICE ──────────────────────────────────────
@@ -199,7 +204,7 @@ These invariants are enforced by CI (`validate-chain-order.sh`) and runtime heal
 | ID | Rule | Severity |
 |----|------|----------|
 | INV-F-001 | Whitelist accept before blacklist drop | CRITICAL |
-| INV-F-002 | SSH port present in `tcp_ports_in` or explicit SSH rule exists | WARNING |
+| INV-F-002 | SSH port present in `tcp_ports_in` (reachability) and, as of v1.145, in `ssh_ports` (brute-force rate-limit) | WARNING |
 | INV-F-003 | At least one whitelist entry exists (anti-lockout) | WARNING |
 
 ---
