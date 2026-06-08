@@ -12,28 +12,28 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~155,000 (non-blank, non-comment)** |
+| **Large** | 50,000 - 250,000 | **~164,800 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (v1.140.0)
+## Code Summary (v1.166.0)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~101,500 |
-| **Go** | ~53,600 |
-| **Total code** | **~155,100** |
+| **Shell (Bash)** | ~110,200 |
+| **Go** | ~54,600 |
+| **Total code** | **~164,800** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 274 |
-| Go files (.go) | 336 |
-| Go test files (*_test.go) | 166 |
-| Go packages (internal/) | 89 |
+| Shell files (.sh) | 348 |
+| Go files (.go) | 340 |
+| Go test files (*_test.go) | 182 |
+| Go packages (internal/) | 92 |
 | CI/CD workflows | 32 |
-| Systemd services | 28 |
-| Systemd timers | 21 |
+| Systemd services | 29 |
+| Systemd timers | 22 |
 | Total tracked files | 1,344 |
 
 ---
@@ -41,8 +41,8 @@
 ## Language Ratio
 
 ```
-Shell (Bash)  ████████████████████████░░░░░░░░░░░░░░  52%
-Go            ████████████████████████████████████░░  48%
+Shell (Bash)  ██████████████████████████░░░░░░░░░░░░  67%
+Go            █████████████████████████████████░░░░░  33%
 ```
 
 The project is a **Go + Shell hybrid**:
@@ -62,8 +62,8 @@ for install/repair operations is `nftban-installer`.
 
 | Object type | Count | Source |
 |---|---|---|
-| Named counters | 31 (IPv4), 32 (IPv6) | nftables schema |
-| Named sets | ~19 (base required) | schema_generated.go |
+| Named counters | 30 (IPv4), 31 (IPv6) | nftables.conf (install/nftables) |
+| Named sets | 16 all-known / 6 base-required (per family) | schema_generated.go |
 | Pipeline anchors | 7 | HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL |
 | Helper chains | up to 6 (module-dependent) | ddos (4), portscan (1), botguard (1) |
 | Base chains | 3 per family (input, forward, output) | nftables schema |
@@ -72,9 +72,9 @@ for install/repair operations is `nftban-installer`.
 
 | Metric | Count |
 |---|---|
-| CLI command handlers | 119 |
+| CLI command handlers | 117 |
 | CLI subcommands (total entry points) | 91+ |
-| Top-level commands | 35 |
+| Top-level commands | 73 |
 
 ### Protection modules
 
@@ -154,7 +154,7 @@ All counts are non-blank, non-comment lines (verified from git tags).
 |---|---|---|---|---|---|---|---|
 | v1.32.0 | 2025-12 | 100,869 | 82,932 | 183,801 | 322 | 55 | Large set management |
 | v1.36.0 | 2025-12 | 101,131 | 83,652 | 184,783 | 325 | 55 | Go loginmon pipeline |
-| v1.56.0 | 2026-02 | 106,670 | 84,818 | 191,488 | 330 | 55 | Current version baseline |
+| v1.56.0 | 2026-02 | 106,670 | 84,818 | 191,488 | 330 | 55 | v1.56 baseline |
 | v1.60.0 | 2026-03 | 105,469 | 77,640 | 183,109 | 313 | 54 | Go package consolidation (pkg/ → internal/) |
 | v1.68.1 | 2026-03 | 107,387 | 77,640 | 185,027 | 313 | 54 | Pre-truth-model baseline |
 | v1.73.0 | 2026-03 | 106,789 | 81,899 | 188,688 | 361 | 67 | Go RPM installer |
@@ -162,6 +162,7 @@ All counts are non-blank, non-comment lines (verified from git tags).
 | v1.80.0 | 2026-04 | 108,892 | 88,782 | 197,674 | 405 | 81 | Structural truth-surface hardening |
 | v1.83.0 | 2026-04 | 109,017 | 90,233 | 199,250 | 412 | 84 | Truth authority consolidation |
 | v1.140.0 | 2026-05 | 101,538 | 53,608 | 155,146 | 336 | 166 | **Ubuntu 26.04 LTS Tier-1 introduction** |
+| v1.166.0 | 2026-06 | 110,204 | 54,610 | 164,814 | 340 | 182 | RPM packaging correctness + templates %files dedup |
 
 ### Trends
 

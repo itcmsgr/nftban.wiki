@@ -99,6 +99,7 @@ Every claim about system state must trace to one of these evidence types:
 | [Portscan Detection](Portscan-Detection) | L3/L4 | Structure only (no counter) | **None** (validator cannot prove enforcement) | NO |
 | [Login Monitoring](Login-Monitoring) | L2 Auth | Journal events + shared sets | **Outside validator** (journal not read) | YES |
 | [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence) | L1 IP | Shared sets + shared counters | **Mixed** | Partial |
+| GeoBan | L1 IP | Shared set (`geoban`) + GeoIP DB + shared counter | **Mixed** | YES (sync) |
 
 Additional modules (**not part of the validator truth model** — external integrations):
 
@@ -192,14 +193,14 @@ For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 
 | Property | Value |
 |---|---|
-| **Version** | 1.83.0 |
+| **Version** | 1.166.0 |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
-| **Architecture** | Go + Shell hybrid (~90K Go, ~99K Shell) |
-| **Enforcement** | nftables kernel (63 counters, ~19 sets, 7 anchors per family) |
+| **Architecture** | Go + Shell hybrid (~55K Go, ~110K Shell) |
+| **Enforcement** | nftables kernel (~30 named counters and 16 sets per family, 7 anchors per family) |
 | **Daemon** | `nftband` (Go) — writes to kernel sets, runs loginmon + BotGuard |
 | **Validator** | `nftban-validate` (Go) — read-only, ~1ms, frozen JSON schema |
-| **CLI** | `nftban` (Shell) — 119 command handlers, presentation layer |
+| **CLI** | `nftban` (Shell) — 117 command handlers across 73 top-level commands, presentation layer |
 
 ---
 
