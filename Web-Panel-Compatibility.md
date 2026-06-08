@@ -525,7 +525,6 @@ Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
 | DirectAdmin | `nftban-da` | `nftban-panel` |
 | cPanel/WHM | `nftban-cp` | `nftban-panel` |
 | Plesk | `nftban-pl` | `nftban-panel` |
-| Webmin | `nftban-wm` | `nftban-panel` |
 
 ### Creating Service Accounts
 

@@ -266,7 +266,6 @@ Detected Services:
   ✓ HTTP (80/tcp)        - nginx/1.24
   ✓ HTTPS (443/tcp)      - nginx/1.24
   ✓ MySQL (3306/tcp)     - MySQL 8.0 (localhost only)
-  ✓ Redis (6379/tcp)     - Redis 7.0 (localhost only)
 
 Recommended Rule Categories:
   • emerging-web_server

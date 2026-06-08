@@ -2,7 +2,7 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Current as of: v1.140.0 (2026-05-28)
+> Current as of: v1.166.0 (2026-06-08)
 
 ---
 
@@ -116,7 +116,7 @@ for install/repair operations is `nftban-installer`.
 | Metric | Value |
 |---|---|
 | First commit | 2025-09-01 |
-| Current version | v1.140.0 |
+| Current version | v1.166.0 |
 | Total commits | 3,120 |
 | Contributors | 4 |
 | License | MPL-2.0 |

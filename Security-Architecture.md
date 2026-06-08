@@ -148,7 +148,7 @@ nftban config --view
 
 ### `nftban-panel` Group (Panel Integration)
 
-Hosting control panel service accounts (DirectAdmin, cPanel, Plesk, Webmin) with **reload-only** access.
+Hosting control panel service accounts (DirectAdmin, cPanel, Plesk) with **reload-only** access.
 
 ```
 Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
