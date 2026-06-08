@@ -148,32 +148,32 @@ for install/repair operations is `nftban-installer`.
 
 ## Historical Size Evolution
 
-All counts are non-blank, non-comment lines (verified from git tags).
+All counts are non-blank, non-comment lines (verified from git tags). **Go LOC is non-test production Go** (`*.go` excluding `*_test.go`), counted consistently across every row; test files are tracked separately in the **Go tests** column. Earlier revisions of this table counted test files in the Go LOC and Go files columns for the pre-v1.140 rows, which made Go appear to drop ~40% at v1.140 — a methodology artifact. Corrected here: the real production-Go change v1.83→v1.140 is −22% (a genuine `pkg/`→`internal/` + dead-code consolidation), then roughly flat.
 
 | Version | Date | Bash LOC | Go LOC | Total | Go files | Go tests | Milestone |
 |---|---|---|---|---|---|---|---|
-| v1.32.0 | 2025-12 | 100,869 | 82,932 | 183,801 | 322 | 55 | Large set management |
-| v1.36.0 | 2025-12 | 101,131 | 83,652 | 184,783 | 325 | 55 | Go loginmon pipeline |
-| v1.56.0 | 2026-02 | 106,670 | 84,818 | 191,488 | 330 | 55 | v1.56 baseline |
-| v1.60.0 | 2026-03 | 105,469 | 77,640 | 183,109 | 313 | 54 | Go package consolidation (pkg/ → internal/) |
-| v1.68.1 | 2026-03 | 107,387 | 77,640 | 185,027 | 313 | 54 | Pre-truth-model baseline |
-| v1.73.0 | 2026-03 | 106,789 | 81,899 | 188,688 | 361 | 67 | Go RPM installer |
-| v1.78.0 | 2026-04 | 107,775 | 83,938 | 191,713 | 371 | 69 | Go kernel truth validator |
-| v1.80.0 | 2026-04 | 108,892 | 88,782 | 197,674 | 405 | 81 | Structural truth-surface hardening |
-| v1.83.0 | 2026-04 | 109,017 | 90,233 | 199,250 | 412 | 84 | Truth authority consolidation |
+| v1.32.0 | 2025-12 | 100,869 | 64,258 | 165,127 | 267 | 55 | Large set management |
+| v1.36.0 | 2025-12 | 101,131 | 64,978 | 166,109 | 270 | 55 | Go loginmon pipeline |
+| v1.56.0 | 2026-02 | 106,670 | 66,142 | 172,812 | 275 | 55 | v1.56 baseline |
+| v1.60.0 | 2026-03 | 105,469 | 61,318 | 166,787 | 259 | 54 | Go package consolidation (pkg/ → internal/) |
+| v1.68.1 | 2026-03 | 107,387 | 61,318 | 168,705 | 259 | 54 | Pre-truth-model baseline |
+| v1.73.0 | 2026-03 | 106,789 | 63,985 | 170,774 | 294 | 67 | Go RPM installer |
+| v1.78.0 | 2026-04 | 107,775 | 65,422 | 173,197 | 302 | 69 | Go kernel truth validator |
+| v1.80.0 | 2026-04 | 108,892 | 68,146 | 177,038 | 324 | 81 | Structural truth-surface hardening |
+| v1.83.0 | 2026-04 | 109,017 | 68,758 | 177,775 | 328 | 84 | Truth authority consolidation |
 | v1.140.0 | 2026-05 | 101,538 | 53,608 | 155,146 | 336 | 166 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 | v1.166.0 | 2026-06 | 110,204 | 54,610 | 164,814 | 340 | 182 | RPM packaging correctness + templates %files dedup |
 
 ### Trends
 
-- **Go growth:** 82,932 → 90,233 (+8.8% from v1.32 to v1.83); 90,233 → 53,608 (-40% v1.83 → v1.140) due to Go consolidation: dead-code removal, package boundary simplification, and the v1.139 / v1.140 work being intentionally byte-identical-daemon (no new Go).
-- **Go test growth:** 55 → 84 → 166 files (v1.32 → v1.83 → v1.140; +101% from v1.83 — test density doubled while production Go shrank, reflecting the "truth via tests" investment over v1.84+)
-- **Go file growth:** 322 → 412 (+28%)
-- **Shell stable:** 100,869 → 109,017 (+8.1% — growth from new CLI commands)
-- **v1.60 dip:** Go LOC dropped from 84,818 to 77,640 due to `pkg/` → `internal/`
-  package consolidation (48 packages moved, dead code removed)
-- **v1.73+ acceleration:** Go LOC grew 77,640 → 90,233 (+16%) as installer,
-  validator, and module health code was added in Go
+- **Go (non-test) growth:** 64,258 → 68,758 (+7.0% from v1.32 to its v1.83 peak), then a real consolidation decline 68,758 → 53,608 (−22% v1.83 → v1.140) from dead-code removal, package-boundary simplification, and the v1.139/v1.140 work being intentionally byte-identical-daemon (no new production Go); v1.140 → v1.166 edges back up +1.9% (53,608 → 54,610). The old "−40%" figure was an artifact of comparing all-Go (incl. tests) against non-test Go.
+- **Go test growth:** 55 → 84 → 166 → 182 files (v1.32 → v1.83 → v1.140 → v1.166; +98% v1.83 → v1.140 — test density nearly doubled even as production Go was consolidated, reflecting the "truth via tests" investment over v1.84+)
+- **Go file (non-test) growth:** 267 → 340 (+27% v1.32 → v1.166)
+- **Shell growth:** 100,869 → 110,204 (+9.3% — new CLI commands, sbin helpers, installer/build shell)
+- **v1.60 dip:** non-test Go dropped 66,142 → 61,318 (v1.56 → v1.60, −7.3%) during the `pkg/` → `internal/`
+  package consolidation (dead code removed) — real under consistent non-test counting
+- **v1.73+ recovery:** after the v1.60 consolidation, non-test Go grew 61,318 → 68,758 (v1.68.1 → v1.83, +12%)
+  as the Go RPM installer, kernel truth validator, and module-health code landed
 
 ---
 
