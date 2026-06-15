@@ -19,6 +19,10 @@ decisions (allow, throttle, ban, emergency drop) based on set membership.
 The daemon watches HTTP traffic patterns, scores source IPs, and populates
 the classification sets.
 
+BotGuard handles burst and concurrency behavior only. For access-log
+endpoint-volume floods — such as repeated `POST /xmlrpc.php` or `POST /wp-login.php`
+answered with `200` — see [BotScan](BotScan#endpoint-flood-protection-xml-rpc--wp-login).
+
 ---
 
 ## How It Works

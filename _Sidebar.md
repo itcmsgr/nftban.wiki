@@ -14,7 +14,7 @@
 
 **Modules**
 * [BotGuard (HTTP L7)](BotGuard)
-* [BotScan: Endpoint-Flood (XML-RPC / wp-login)](BotScan-Endpoint-Flood-Protection)
+* [BotScan (Web Access-Log)](BotScan)
 * [DDoS Protection (L3/L4)](DDoS-Protection)
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
