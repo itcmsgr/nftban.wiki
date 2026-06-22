@@ -49,9 +49,9 @@ flowchart TD
     CT -- "SSH &gt; 15 concurrent" --> D4[DROP]
     CT -- "HTTP/HTTPS &gt; 200 concurrent" --> D5[DROP]
     CT -- "Mail/SMTP &gt; 30 concurrent" --> D6[DROP]
-    CT -- "within limits" --> SYN{SYN rate meter<br/>100/s · burst 200}
+    CT -- "within limits" --> SYN{per-IP service-port<br/>SYN meter · 25/s burst 50}
     SYN -- "over rate" --> D7[DROP]
-    SYN -- "within rate" --> PFX{ddos_prefix<br/>/24 IPv4 · /64 IPv6}
+    SYN -- "within rate" --> PFX{ddos_prefix SYN/conn<br/>/24 IPv4 · /64 IPv6 · 100/s burst 200}
     PFX -- "prefix SYN/conn flood" --> D8[DROP]
     PFX -- "ok" --> PROT{ddos_protection<br/>SMTP/DNS/ICMP/UDP flood}
     PROT -- "service flood" --> D9[DROP]
