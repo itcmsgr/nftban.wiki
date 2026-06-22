@@ -345,6 +345,64 @@ WARN findings alone do not change status.
 
 ---
 
+## Firewall-transition health — inspecting and clearing a resolved alarm
+
+As of v1.192.1, NFTBan records harm-keyed firewall-transition health in
+`/var/lib/nftban/state/firewall_transition_health.json` (cumulative counters
+`floor_breach_count`, `service_port_breach_count`,
+`table_absent_while_committed_count`). A non-zero counter surfaces in `nftban health`
+and `nftban status`:
+
+```
+Firewall Transition (CRITICAL):
+  [CRITICAL] FW-TRANSITION-HEALTH: floor_breach=1
+```
+
+These counters are **cumulative** — each records that a management-floor /
+service-port / table-absent condition was observed *during a past firewall
+transition* (e.g. a non-atomic rebuild window). The counter does not
+auto-decrement, so a single historical transient leaves the alarm latched even
+after the live floor is fully restored.
+
+As of v1.198.2 the operator verdict reflects an active transition alarm:
+`nftban health` reads `Upgrade readiness: PASS_WITH_WARN` / `Action needed: WARN`
+and `nftban status` qualifies its Health roll-up — the headline no longer reads
+clean (`PASS`/`NONE`/green) beside a `CRITICAL` transition line. Runtime protection
+may still read `PROTECTED`: the transition alarm is a health/observability signal,
+not a current enforcement failure.
+
+### Inspect
+
+```bash
+nftban firewall transition-health status
+```
+
+### Clear a RESOLVED alarm (the safe, ban-preserving path)
+
+If the underlying condition is resolved — the live management floor (loopback,
+established/related, and the SSH port) is present — acknowledge the alarm:
+
+```bash
+nftban firewall transition-health ack
+```
+
+`ack` zeroes the cumulative counters **only after a live probe verifies the
+management floor is intact**. It writes through the same product state-writer the
+daemon uses — it does **not** touch the nftables ruleset or any ban set, so **bans
+are preserved** and the prior anomaly timestamp is kept for audit. A clean
+`nftban firewall rebuild` clears a resolved alarm the same way (the rebuild
+re-bases the ruleset and resets the counters on a verified-clean floor).
+
+### Safety
+
+- `ack` **refuses** if a current breach still exists (the live floor is not
+  intact). Restore the floor first with `nftban firewall rebuild`, then retry.
+- **Do NOT** run `nftban firewall reset --force` merely to clear a resolved
+  transition alarm. `reset --force` flushes all sets and **drops every ban**. The
+  `ack` path is the proportionate, ban-preserving way to clear a resolved alarm.
+
+---
+
 ## Verification (MANDATORY)
 
 ```bash
