@@ -31,6 +31,37 @@ pipeline. Each chain handles a distinct class of traffic pressure:
 | `ddos_prefix` | Phase 5 (Detect) | Per /24 prefix SYN and connection rate limiting (IPv4). Per /64 prefix in IPv6. |
 | `ddos_protection` | Phase 5 (Detect) | Per-IP connection limits for SMTP, DNS, ICMP, UDP. Rate limiting. |
 
+### Enforcement pipeline
+
+The kernel evaluates an inbound packet against the chains in order; the first
+matching guard drops it, otherwise it proceeds to service admission. The
+thresholds shown are the shipped defaults (`conf.d/ddos/classic.conf`,
+per-host configurable). As of v1.197.0:
+
+```mermaid
+flowchart TD
+    P([Inbound packet]) --> S{ddos_sanity<br/>Phase 1 hygiene}
+    S -- "Xmas / NULL / non-SYN-new / fragmented" --> D1[DROP]
+    S -- clean --> PEN{ddos_penalty<br/>Phase 3 ban ladder}
+    PEN -- "source in ban set" --> D2[DROP]
+    PEN -- "in rate-limit set, over limit" --> D3[DROP]
+    PEN -- "within limit / not penalised" --> CT{Per-IP connection limits<br/>ct count · Phase 5}
+    CT -- "SSH &gt; 15 concurrent" --> D4[DROP]
+    CT -- "HTTP/HTTPS &gt; 200 concurrent" --> D5[DROP]
+    CT -- "Mail/SMTP &gt; 30 concurrent" --> D6[DROP]
+    CT -- "within limits" --> SYN{SYN rate meter<br/>100/s · burst 200}
+    SYN -- "over rate" --> D7[DROP]
+    SYN -- "within rate" --> PFX{ddos_prefix<br/>/24 IPv4 · /64 IPv6}
+    PFX -- "prefix SYN/conn flood" --> D8[DROP]
+    PFX -- "ok" --> PROT{ddos_protection<br/>SMTP/DNS/ICMP/UDP flood}
+    PROT -- "service flood" --> D9[DROP]
+    PROT -- "ok" --> ADM([Service admission · Phase 6])
+```
+
+The textual `Traffic flow` below is the precise per-rule reference; the diagram
+is a navigational overview of the same path. Enforcement is kernel-only — see
+[Kernel-only enforcement](#kernel-only-enforcement).
+
 ### Traffic flow
 
 ```
