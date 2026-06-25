@@ -2,7 +2,7 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Current as of: v1.166.0 (2026-06-08)
+> Current as of: v1.203.0 (2026-06-25)
 
 ---
 
@@ -12,29 +12,29 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~164,800 (non-blank, non-comment)** |
+| **Large** | 50,000 - 250,000 | **~175,300 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (v1.166.0)
+## Code Summary (v1.203.0)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~110,200 |
-| **Go** | ~54,600 |
-| **Total code** | **~164,800** |
+| **Shell (Bash)** | ~118,000 |
+| **Go** (non-test) | ~57,400 |
+| **Total code** | **~175,300** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 348 |
-| Go files (.go) | 340 |
-| Go test files (*_test.go) | 182 |
-| Go packages (internal/) | 92 |
-| CI/CD workflows | 32 |
+| Shell files (.sh) | 474 |
+| Go files (.go, non-test) | 356 |
+| Go test files (*_test.go) | 229 |
+| Go packages (internal/) | 94 |
+| CI/CD workflows | 33 |
 | Systemd services | 29 |
 | Systemd timers | 22 |
-| Total tracked files | 1,344 |
+| Total tracked files | 1,572 |
 
 ---
 
@@ -104,10 +104,10 @@ for install/repair operations is `nftban-installer`.
 
 | Category | Count | Tools |
 |---|---|---|
-| CI workflows | 32 | GitHub Actions |
+| CI workflows | 33 | GitHub Actions |
 | Security scanning | 9 | CodeQL, Gitleaks, OSV-Scanner, Scorecard, OSSRA, dependency-review, fuzz, secure-go |
 | Build pipelines | 2 | DEB + RPM package build |
-| Test suites | 166 Go test files + shell test suite | |
+| Test suites | 229 Go test files + shell test suite | |
 
 ---
 
@@ -116,8 +116,8 @@ for install/repair operations is `nftban-installer`.
 | Metric | Value |
 |---|---|
 | First commit | 2025-09-01 |
-| Current version | v1.166.0 |
-| Total commits | 3,120 |
+| Current version | v1.203.0 |
+| Total commits | 3,730 |
 | Contributors | 4 |
 | License | MPL-2.0 |
 
@@ -143,6 +143,8 @@ for install/repair operations is `nftban-installer`.
 | v1.139.1 | 2026-05 | Hostname-fallback hotfix (PRE-EXISTING distro-compat) |
 | v1.139.2 | 2026-05 | CLI safety + truth-telling hotfix (rollback --help guard + exit-code contract + GUI retirement) |
 | v1.140.0 | 2026-05 | **Ubuntu 26.04 LTS Tier-1 introduction** |
+| v1.202.0 | 2026-06 | Whitelist durable-apply reconcile + range-aware verify |
+| v1.203.0 | 2026-06 | Blacklist file-entry fail-open fix (topology cleanup) |
 
 ---
 
@@ -163,6 +165,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.83.0 | 2026-04 | 109,017 | 68,758 | 177,775 | 328 | 84 | Truth authority consolidation |
 | v1.140.0 | 2026-05 | 101,538 | 53,608 | 155,146 | 336 | 166 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 | v1.166.0 | 2026-06 | 110,204 | 54,610 | 164,814 | 340 | 182 | RPM packaging correctness + templates %files dedup |
+| v1.203.0 | 2026-06 | 117,961 | 57,370 | 175,331 | 356 | 229 | Whitelist durable reconcile + blacklist file-entry fail-open fix (topology cleanup) |
 
 ### Trends
 

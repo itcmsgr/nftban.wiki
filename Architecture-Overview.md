@@ -277,7 +277,7 @@ Sets hold IP addresses, port numbers, and enforcement state.
 
 | Set | Type | Purpose |
 |---|---|---|
-| `whitelist_ipv4/ipv6` | hash | Trusted IPs — bypass all restrictions |
+| `whitelist_ipv4/ipv6` | interval (auto-merge) | Trusted IPs/networks — bypass all restrictions |
 | `blacklist_ipv4/ipv6` | interval, timeout | Feed + geoban enforcement |
 | `blacklist_manual_ipv4/ipv6` | timeout | Manual bans + LoginMon bans |
 | `tcp_ports_in` / `udp_ports_in` | hash | Allowed service ports |

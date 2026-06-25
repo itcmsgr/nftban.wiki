@@ -143,7 +143,7 @@ dropped at ANCHOR_FINAL.
 
 | Set | Type | Purpose |
 |---|---|---|
-| `whitelist_ipv4` | hash | Trusted IPs — bypass all restrictions |
+| `whitelist_ipv4` | interval (auto-merge) | Trusted IPs/networks — bypass all restrictions |
 | `blacklist_ipv4` | interval, timeout | Feed + geoban enforcement |
 | `blacklist_manual_ipv4` | hash, timeout | Manual bans + LoginMon + portscan |
 | `tcp_ports_in` | hash | Allowed inbound TCP service ports |

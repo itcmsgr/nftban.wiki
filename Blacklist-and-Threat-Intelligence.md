@@ -69,6 +69,39 @@ Manual bans use a separate `blacklist_manual_ipv4/ipv6`. This means:
 Interval sets are efficient for large IP range lists (thousands of CIDRs).
 Hash sets are efficient for individual IP lookups with timeout-based expiry.
 
+### File-backed bans and unified replace (as of v1.203.0)
+
+`blacklist.d/*.conf` entries (operator hand-edited bans and persisted
+permanent/persistent-offender bans) are routed by entry shape — symmetric for
+IPv4 and IPv6:
+
+| `blacklist.d` entry | Routes to | Set type |
+|---|---|---|
+| Single IP (e.g. `45.66.77.88`) | `blacklist_manual_ipv4` / `blacklist_manual_ipv6` | hash |
+| CIDR / range (e.g. `45.66.0.0/16`) | `blacklist_ipv4` / `blacklist_ipv6` | interval |
+
+**Why single IPs go to the hash set (fail-open fix).** Before v1.203.0,
+`blacklist.d` single-IP entries were merged into the feed/geoban-owned interval
+set, which is then atomically flushed-and-replaced on every feed/geoban load —
+so a file-backed ban stopped being enforced once feeds loaded
+(`BUG-BLACKLIST-FILE-ENTRY-FAIL-OPEN-ON-FEED-RELOAD`). As of v1.203.0 single IPs
+are added to the manual hash sets, which the feed/geoban replace never touches,
+so a `blacklist.d` single-IP ban **survives a feed reload**.
+
+**Unified replace (no source clobber).** As of v1.203.0 the interval sets
+`blacklist_ipv4/_ipv6` are populated by a single atomic flush-and-replace whose
+input is the union of feed CIDRs + geoban CIDRs + `blacklist.d` CIDR/range
+entries. Because all interval sources go through one replace, they coexist and
+**no source overwrites another** (earlier, sequential per-source replaces could
+let a later source wipe an earlier one's ranges). Enforcement counters are
+unchanged — no new per-source counters were added (see Shared Counter
+Attribution Rules).
+
+> Removal: `nftban unban <ip>` remains the canonical removal path — it clears the
+> entry from `blacklist.d/*.conf` and from the live kernel set(s). Deleting a
+> single-IP line from `blacklist.d` by hand and re-syncing does not by itself
+> remove a live hash-set entry; use `nftban unban`.
+
 ---
 
 ## Source: Manual Blacklist
@@ -109,7 +142,10 @@ Feed configuration files in `conf.d/feeds/` define external IP lists (e.g.,
 TOR exit nodes, known botnets). The daemon periodically syncs feed data,
 converts IP lists to CIDR ranges, and loads them into `blacklist_ipv4/ipv6`.
 
-Sync success is logged: `[SYNC] Feeds IPv4: loaded 847 ranges (from 1270 input CIDRs)`
+Sync is logged (as of v1.203.0, feed CIDRs are queued into the unified interval
+replace — see "File-backed bans and unified replace"):
+`[SYNC] Feeds IPv4: 1270 input CIDRs queued for unified replace`, followed by
+`[SYNC] Unified blacklist_ipv4 replace: N input CIDRs (feeds+geoban+blacklist.d)`.
 
 ### Configuration
 
@@ -155,7 +191,9 @@ the current upstream source.
 GeoBan blocks traffic from entire countries based on a GeoIP database. The
 daemon reads the DB-IP Country Lite database (or MaxMind GeoLite2), resolves
 configured country codes to IP ranges, and loads them into `blacklist_ipv4/ipv6`
-alongside feed data.
+alongside feed data. As of v1.203.0 geoban ranges are contributed to the single
+unified interval replace (with feeds and `blacklist.d` CIDRs), so geoban and feed
+ranges coexist without overwriting each other.
 
 ### Configuration
 
@@ -253,9 +291,10 @@ nft list counter ip nftban input_blacklist_drop
 # Counter > 0 = blacklist-family ENFORCING (not attributable)
 # Counter = 0 = NEUTRAL
 
-# Check feed sync status
-journalctl -u nftband | grep "SYNC.*Feeds" | tail -3
-# Expected: "[SYNC] Feeds IPv4: loaded N ranges"
+# Check feed sync status (as of v1.203.0)
+journalctl -u nftband | grep -E "SYNC.*(Feeds|Geoban|Unified)" | tail -5
+# Expected: "[SYNC] Feeds IPv4: N input CIDRs queued for unified replace"
+#           "[SYNC] Unified blacklist_ipv4 replace: N input CIDRs (feeds+geoban+blacklist.d)"
 
 # Check GeoIP database
 ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb
@@ -307,9 +346,11 @@ the set as part of the rebuild process.
 
 ## Limitations
 
-- **Shared set for feeds + geoban.** `blacklist_ipv4/ipv6` contains ranges from
-  both sources. Cannot determine from kernel alone whether a set entry came
-  from feeds or geoban. Daemon sync logs provide provenance.
+- **Shared set for feeds + geoban (+ `blacklist.d` CIDRs).** `blacklist_ipv4/ipv6`
+  contains ranges from all interval sources. As of v1.203.0 they are written by a
+  single unified replace, so sources coexist (no clobber), but the kernel set alone
+  cannot determine whether a given entry came from feeds, geoban, or `blacklist.d`.
+  Daemon sync logs provide provenance.
 - **Shared counter for feeds + geoban.** `input_blacklist_drop` cannot attribute
   enforcement to feeds or geoban individually.
 - **Shared counter for manual sources.** `input_blacklist_manual_drop` cannot
