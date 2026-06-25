@@ -1,4 +1,8 @@
-# NFTBan
+<p align="center">
+  <img src="https://nftban.com/nftban-logo.png" alt="NFTBan logo" width="140" height="140">
+</p>
+
+<h1 align="center">NFTBan</h1>
 
 NFTBan is an open-source Linux Intrusion Prevention System (IPS) and firewall
 manager built on nftables, designed to integrate cleanly with modern Linux
