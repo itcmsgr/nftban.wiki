@@ -5,7 +5,7 @@
 > Since: v1.80.x
 > Config: multiple (see per-source configuration below)
 > Daemon dependency: Source-dependent — manual blacklist enforcement is
-> kernel-self-contained; feed sync and geoban sync require the daemon
+> kernel-self-contained; feed and geoban updates require the daemon
 
 ---
 
@@ -260,9 +260,9 @@ nftban ban <ip> [duration]   # Add manual ban
 nftban unban <ip>            # Remove manual ban
 nftban blacklist list        # List manual blacklist entries
 nftban feeds list            # List configured feeds
-nftban feeds sync            # Trigger feed sync
+nftban feeds update          # Update feeds (all or a specific feed)
 nftban geoban status         # Show GeoBan state
-nftban geoban sync           # Trigger GeoIP + GeoBan sync
+nftban geoban update         # Resolve countries and load geoban ranges
 nftban geoip status          # Show GeoIP database state
 ```
 
@@ -321,13 +321,13 @@ nftban-validate --json | jq '.modules.blacklist'
 
 **Symptom:** Feeds state reported as degraded. Journal shows sync errors.
 **Cause:** Network issue, upstream feed unavailable, or daemon not running.
-**Fix:** `nftban feeds sync` (manual retry). Check network connectivity.
+**Fix:** `nftban feeds update` (manual retry). Check network connectivity.
 
 ### STALE: GeoIP database missing or outdated
 
 **Symptom:** Finding VAL-GEOBAN-001. GeoBan state = STALE.
 **Cause:** Database file missing, empty, or older than 45 days.
-**Fix:** `nftban geoban sync` or `nftban geoip update`
+**Fix:** `nftban geoban update` or `nftban geoip update`
 
 ### Zero counter after feed load
 

@@ -22,7 +22,7 @@ not compute health independently.
 | **Truth commands** | `status`, `health`, `validate` | Read and present kernel-derived state |
 | **Module inspection** | `ddos status`, `botguard status`, `login status` | Per-module state display |
 | **Action commands** | `ban`, `unban`, `firewall rebuild` | Write to kernel sets or reload schema |
-| **Data pipeline** | `feeds sync`, `geoban sync`, `geoip update` | External data management |
+| **Data pipeline** | `feeds update`, `geoban update`, `geoip update` | External data management |
 | **Infrastructure** | `config show`, `watchdog status`, `services` | System and service information |
 
 For the health derivation model, see [Health Model](Health-Model).
@@ -419,7 +419,7 @@ v1.80.x when describing behavior stable across the series.
 
 - Module command semantics (`ddos status`, `botguard status`, etc.) — unchanged
 - Action commands (`ban`, `unban`, `firewall rebuild`) — unchanged
-- Data pipeline commands (`feeds sync`, `geoban sync`) — unchanged
+- Data pipeline commands (`feeds update`, `geoban update`) — unchanged
 - Config commands (`config show`) — unchanged
 - Trust level classification model — unchanged (defined in v1.82)
 - CLI ↔ validator alignment rule (INV-CONS-001) — unchanged (defined in v1.80.x)
