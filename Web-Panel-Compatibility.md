@@ -2,6 +2,8 @@
 
 NFTBan integration with web hosting control panels -- auto-detection, firewall rules, and management.
 
+> **Retired (v1.137):** The `nftban-panel` privilege group, the `nftban-panelctl` wrapper, and `30-nftban-panel.rules` (described under "Panel Service Accounts" below) are **retired**. Current packages create only two groups — `nftban` (operator) and `nftban-auditor` (read-only). Panel **firewall** integration (port auto-detection/opening for cPanel / DirectAdmin / Plesk) is current and unaffected; the panel-group RBAC content below is kept for historical reference only.
+
 ---
 
 ## Table of Contents
@@ -503,9 +505,11 @@ NFTBAN_SKIP_XTABLES_FIX=1 ./install.sh
 
 ---
 
-## Panel Service Accounts
+## Panel Service Accounts (RETIRED v1.137 — historical)
 
-NFTBan provides a secure integration model for hosting panels using dedicated service accounts and the `nftban-panel` group.
+> **This entire section is historical.** The `nftban-panel` group, the `nftban-panelctl` wrapper, and `30-nftban-panel.rules` were **retired in v1.137**. Current packages create only `nftban` and `nftban-auditor`. The content below is preserved for historical reference and does **not** describe current behavior.
+
+NFTBan provided a secure integration model for hosting panels using dedicated service accounts and the `nftban-panel` group.
 
 ### Security Model
 

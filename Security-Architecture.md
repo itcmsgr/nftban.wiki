@@ -52,7 +52,7 @@ NFTBan uses a **3-group security model**:
 |-------|---------|-------------|
 | `nftban` | **Admin/Operator** - humans, CLI | Full access (config, actions, service management via Polkit) |
 | `nftban-auditor` | **Read-only** - compliance, SOC, reports | View only (status, logs, reports - NO actions) |
-| `nftban-panel` | **Panel Operator** - cPanel, DirectAdmin, Plesk | Limited actions (ban/unban, status - NO config, NO restart) |
+| `nftban-panel` _(retired v1.137)_ | _Historical_ — Panel Operator (cPanel, DirectAdmin, Plesk) | Retired; not created by current packages — use `nftban` |
 
 ### Authorization Hierarchy
 
@@ -62,7 +62,7 @@ CanAct()    → nftban OR nftban-panel (runtime actions: ban/unban)
 CanRead()   → nftban OR nftban-auditor OR nftban-panel (view logs/status)
 ```
 
-> **Deprecated:** The `nftban-cli` group is no longer used. Use `nftban` for admin access.
+> **Deprecated / Retired:** The `nftban-cli` group is no longer used (use `nftban`). The `nftban-panel` group and `30-nftban-panel.rules` were **retired in v1.137** — the current model is two-tier (`nftban` operator + `nftban-auditor` read-only). The `nftban-panel` row and the `CanAct()`/`CanRead()` lines above are historical; current packages create only `nftban` and `nftban-auditor`.
 
 ### `nftban` Group (Service)
 

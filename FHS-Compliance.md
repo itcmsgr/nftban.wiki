@@ -58,7 +58,7 @@ The intended identity set is declared in `/usr/lib/sysusers.d/nftban.conf` (gene
 |------|------|---------|
 | Group | `nftban` | Admin/Operator group (full CLI access + Polkit) |
 | Group | `nftban-auditor` | Auditor group (read-only report and log access) |
-| Group | `nftban-panel` | Panel integration group (limited operator actions) |
+| Group | `nftban-panel` _(retired v1.137)_ | Historical panel-integration group — **not created** by current packages (only `nftban` + `nftban-auditor` are) |
 | User | `nftban` | Service account (home: `/var/lib/nftban`, shell: `/usr/sbin/nologin`) |
 
 The `nftban` user is also a member of the `nftban-auditor` group.
@@ -88,7 +88,7 @@ Production package install (both DEB and RPM) creates identities through `getent
 # Conceptual shape of the postinst (DEB) / %pre (RPM) — actual production mechanism:
 getent group nftban         >/dev/null || groupadd -r nftban
 getent group nftban-auditor >/dev/null || groupadd -r nftban-auditor
-getent group nftban-panel   >/dev/null || groupadd -r nftban-panel
+# nftban-panel group retired v1.137 — current packages create only nftban + nftban-auditor
 getent passwd nftban        >/dev/null || useradd -r -g nftban \
     -d /var/lib/nftban -s /usr/sbin/nologin -c "NFTBan system user" nftban
 ```
@@ -434,7 +434,7 @@ Both locations are picked up by polkitd at runtime; the difference is purely pac
 |-----------|-------|-------------|
 | `10-nftban-systemd.rules` | `nftban` | Start/stop/restart/reload whitelisted units |
 | `20-nftban-auditor.rules` | `nftban-auditor` | Read-only status queries |
-| `30-nftban-panel.rules` | `nftban-panel` | Limited reload access (status pending — under POLKIT-AUTHORITY review for live-consumer audit) |
+| `30-nftban-panel.rules` _(retired v1.137)_ | — | **Not shipped.** Only `10-nftban-systemd.rules` + `20-nftban-auditor.rules` are installed |
 
 The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting** only. No wildcards or prefix matching. See [Polkit](./Polkit) for the full allowlist.
 
