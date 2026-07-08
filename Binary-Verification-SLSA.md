@@ -13,6 +13,12 @@ NFTBan distributes the pre-built Go binary `nftban-core` with **SLSA Level 3** p
 1. The binary was built from NFTBan's official GitHub repository
 2. The binary was built in an isolated, tamper-resistant environment
 3. The binary matches the exact source code commit claimed
+
+> **Scope (be precise).** SLSA Level 3 provenance covers the standalone **`nftban-core`** binary
+> only. The `nftband` daemon and the RPM/DEB **packages** are distributed with SHA-256 checksums
+> (`SHA256SUMS`, verified in the release pipeline) but are **not cryptographically signed** today
+> (no GPG/cosign package signatures). Cryptographic package signing is planned; until it ships,
+> verify packages with the published checksums.
 4. The binary was not modified after build
 
 ---

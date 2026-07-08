@@ -36,11 +36,24 @@ NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group ac
 
 ## Reporting Vulnerabilities
 
-**Do NOT report security vulnerabilities through public GitHub issues.**
+**Do NOT report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-Report via email: security@itcms.gr
+Report privately, in order of preference:
 
-See the [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) for disclosure timeline and supported versions.
+1. **GitHub private Security Advisory (preferred):** [Report a vulnerability](https://github.com/itcmsgr/nftban/security/advisories/new) — private, encrypted in transit.
+2. **Email (fallback):** security@itcms.gr with a `[SECURITY]` subject prefix.
+
+- **Encrypted contact:** a PGP key is **pending publication**; until then prefer the private Security Advisory.
+- **Confidentiality:** reports are handled **TLP:RED** by default until a disclosure classification is agreed.
+- **Coordination:** please do **not** publish exploit code or reproduction details before a fix is released and the coordinated-disclosure window has elapsed.
+
+NFTBan follows a coordinated vulnerability disclosure model and is designed to be compatible with CVE, CVSS, CWE, TLP, and VEX workflows. It does **not** claim membership, certification, or protection by any external security body.
+
+Canonical policy and process:
+- [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md)
+- [Coordinated Disclosure](https://github.com/itcmsgr/nftban/blob/main/docs/security/COORDINATED_DISCLOSURE.md)
+- [Security Advisory Process](https://github.com/itcmsgr/nftban/blob/main/docs/security/SECURITY_ADVISORY_PROCESS.md)
+- [Vulnerability Classes](https://github.com/itcmsgr/nftban/blob/main/docs/security/VULNERABILITY_CLASSES.md)
 
 ---
 

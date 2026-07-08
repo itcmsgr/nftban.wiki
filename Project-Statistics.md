@@ -17,7 +17,7 @@
 
 ---
 
-## Code Summary (v1.203.0)
+## Code Summary (snapshot as of v1.203.0)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
@@ -116,7 +116,7 @@ for install/repair operations is `nftban-installer`.
 | Metric | Value |
 |---|---|
 | First commit | 2025-09-01 |
-| Current version | v1.203.0 |
+| Current version | see [GitHub Releases](https://github.com/itcmsgr/nftban/releases) |
 | Total commits | 3,730 |
 | Contributors | 4 |
 | License | MPL-2.0 |
