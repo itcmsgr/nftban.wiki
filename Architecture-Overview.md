@@ -170,12 +170,12 @@ Packet arrives
     │
     ▼
 ANCHOR_HYGIENE ─── Phase 1: Sanity
+    │  Loopback → ACCEPT (input_loopback_accept)   ← first, v1.217.0
     │  Invalid state → DROP (input_invalid_drop)
     │  ddos_sanity chain → malformed packet filtering
     │
     ▼
 ANCHOR_TRUSTED ─── Phase 2: Trust
-    │  Loopback → ACCEPT
     │  Whitelist → ACCEPT (input_whitelist_accept)
     │
     ▼

@@ -5,6 +5,7 @@
 > Since: v1.80.x
 > Config: `conf.d/ddos/main.conf` (`.local` override)
 > Daemon dependency: NO — kernel-only enforcement
+> Last verified: v1.218.7
 
 ---
 
@@ -93,9 +94,11 @@ Packet arrives at input chain
 
 Once rules are loaded, DDoS protection works without the daemon. If `nftband`
 stops, all rate limits, connection limits, and penalty rules continue enforcing.
-The daemon manages penalty set population and event-driven escalation.
-Schema generation and reload are handled by the CLI. Packet-level decisions
-are entirely kernel-side.
+The penalty ladder is scored by the shell maintenance timer
+(`nftban_ddos_classic.sh`); the daemon only proxies the resulting set-write
+through its single nftables-write authority (IPC) and does not perform the
+scoring itself. Schema generation and reload are handled by the CLI.
+Packet-level decisions are entirely kernel-side.
 
 This is fundamentally different from BotGuard and LoginMon, which require
 the daemon for scoring and set population.
@@ -130,7 +133,15 @@ blacklist counter, DDoS counters are independently attributable.
 
 Counter > 0 = ENFORCING (positive evidence). Counter = 0 = NEUTRAL (not failure).
 
-### Penalty Sets (managed by daemon when running)
+> **Where the connection-limit counters live.** The `input_ct_ssh_drop`,
+> `input_ct_http_drop`, and `input_ct_mail_drop` counters are part of the
+> always-on base schema (rendered into the input chain at install), not the
+> DDoS module. They enforce per-IP connection limits (SSH 15, HTTP/HTTPS 200,
+> Mail 30) even when `DDOS_ENABLED="false"`. They are listed here because they
+> sit in the same input pipeline the DDoS chains feed into, but they do not
+> depend on DDoS being enabled.
+
+### Penalty Sets (populated via the maintenance timer)
 
 | Set | Purpose |
 |---|---|
@@ -139,9 +150,11 @@ Counter > 0 = ENFORCING (positive evidence). Counter = 0 = NEUTRAL (not failure)
 | `ddos_limit_5m` | IPs rate-limited for 5 minutes |
 | `ddos_limit_10s` | IPs rate-limited for 10 seconds |
 
-Penalty sets are timeout-based. The daemon populates them based on scoring.
-If the daemon stops, existing penalty entries continue enforcing until they
-expire (kernel-managed timeouts).
+Penalty sets are timeout-based. The penalty ladder is computed by the shell
+maintenance timer (`nftban_ddos_classic.sh`), which scores strikes and selects
+the target penalty set. The daemon only proxies the resulting set-write through
+its single nftables-write authority (IPC); it does not perform the scoring.
+Existing penalty entries keep enforcing via kernel timeouts if the daemon stops.
 
 ### Meters (per-IP rate tracking)
 
@@ -294,10 +307,12 @@ will increment when limits are exceeded.
 - **Connection limits are in the schema, not config.** Changing SSH/HTTP/Mail
   connection limits requires editing the schema generator and rebuilding.
   There is no runtime config variable for these limits.
-- **Penalty set population requires daemon.** While kernel enforcement of
-  existing penalty entries works without the daemon, adding new IPs to penalty
-  sets requires `nftband` to be RUNNING. If the daemon stops, no new penalty
-  escalations occur.
+- **New penalty escalations pause without the write path.** The penalty ladder
+  is scored by the shell maintenance timer (`nftban_ddos_classic.sh`), but the
+  resulting set-write is proxied through the daemon's single nftables-write
+  authority (IPC). Kernel enforcement of existing penalty entries continues
+  regardless; adding new IPs to penalty sets needs both the timer and that write
+  path. Existing entries keep enforcing via kernel timeouts if the daemon stops.
 - **SYN meter and DDoS counters overlap.** `input_syn_rate_exceeded` fires both
   for legitimate SYN floods AND for SYN to non-service ports. It proves
   enforcement occurred, not that an attack was blocked.

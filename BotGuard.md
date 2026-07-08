@@ -2,7 +2,7 @@
 
 > Type: Module
 > Layer: L2 — HTTP bot behavior (L7 classification, L3/L4 enforcement)
-> Since: v1.80.x
+> Since: v1.80.x · Last verified: v1.218.7
 > Config: `conf.d/botguard/main.conf` (`.local` override)
 > Daemon dependency: YES — daemon required for scoring and set population
 

@@ -6,6 +6,7 @@
 > Config: multiple (see per-source configuration below)
 > Daemon dependency: Source-dependent — manual blacklist enforcement is
 > kernel-self-contained; feed and geoban updates require the daemon
+> Last verified: v1.218.7
 
 ---
 
@@ -77,8 +78,8 @@ IPv4 and IPv6:
 
 | `blacklist.d` entry | Routes to | Set type |
 |---|---|---|
-| Single IP (e.g. `45.66.77.88`) | `blacklist_manual_ipv4` / `blacklist_manual_ipv6` | hash |
-| CIDR / range (e.g. `45.66.0.0/16`) | `blacklist_ipv4` / `blacklist_ipv6` | interval |
+| Single IP (e.g. `203.0.113.88`) | `blacklist_manual_ipv4` / `blacklist_manual_ipv6` | hash |
+| CIDR / range (e.g. `203.0.113.0/24`) | `blacklist_ipv4` / `blacklist_ipv6` | interval |
 
 **Why single IPs go to the hash set (fail-open fix).** Before v1.203.0,
 `blacklist.d` single-IP entries were merged into the feed/geoban-owned interval
@@ -199,7 +200,7 @@ ranges coexist without overwriting each other.
 
 | Key | File | Default | Meaning |
 |---|---|---|---|
-| `GEOBAN_ENABLED` | `conf.d/geoban/main.conf` | varies | Master enable/disable |
+| `GEOBAN_ENABLED` | `conf.d/geoban/main.conf` | `"true"` | Master enable/disable. Enabled by default, but ships with `GEOBAN_DEFAULT_POLICY="allow"` (block only listed countries). With no countries configured, GeoBan is enabled-but-IDLE and blocks nothing; add countries to activate blocking. |
 
 Country selection is configured in the geoban config files. `geoban: 0/0` in
 sync output means geoban is enabled but no countries are configured for

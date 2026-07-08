@@ -1,12 +1,14 @@
 # Binary Verification (SLSA Level 3)
 
-NFTBan distributes pre-built Go binaries with SLSA Level 3 provenance verification.
+> Last verified: v1.218.7
+
+NFTBan distributes the pre-built Go binary `nftban-core` with SLSA Level 3 provenance.
 
 ---
 
 ## Overview
 
-NFTBan distributes pre-built Go binaries with **SLSA Level 3** provenance. This means you can cryptographically verify that:
+NFTBan distributes the pre-built Go binary `nftban-core` with **SLSA Level 3** provenance. This means you can cryptographically verify that:
 
 1. The binary was built from NFTBan's official GitHub repository
 2. The binary was built in an isolated, tamper-resistant environment
@@ -67,10 +69,10 @@ go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
 From GitHub Releases:
 ```bash
 # Download binary
-curl -LO https://github.com/itcmsgr/nftban-v1.0-dev/releases/download/v1.0.0/nftban-core-linux-amd64
+curl -LO https://github.com/itcmsgr/nftban/releases/download/v1.0.0/nftban-core-linux-amd64
 
 # Download provenance
-curl -LO https://github.com/itcmsgr/nftban-v1.0-dev/releases/download/v1.0.0/nftban-core-linux-amd64.intoto.jsonl
+curl -LO https://github.com/itcmsgr/nftban/releases/download/v1.0.0/nftban-core-linux-amd64.intoto.jsonl
 ```
 
 ### Step 3: Verify
@@ -78,7 +80,7 @@ curl -LO https://github.com/itcmsgr/nftban-v1.0-dev/releases/download/v1.0.0/nft
 ```bash
 slsa-verifier verify-artifact nftban-core-linux-amd64 \
   --provenance-path nftban-core-linux-amd64.intoto.jsonl \
-  --source-uri github.com/itcmsgr/nftban-v1.0-dev \
+  --source-uri github.com/itcmsgr/nftban \
   --source-tag v1.0.0
 ```
 
@@ -142,12 +144,12 @@ This proves:
 
 ```bash
 # Download and verify (recommended)
-curl -LO https://github.com/itcmsgr/nftban-v1.0-dev/releases/download/v1.0.0/nftban-core-linux-amd64
-curl -LO https://github.com/itcmsgr/nftban-v1.0-dev/releases/download/v1.0.0/nftban-core-linux-amd64.intoto.jsonl
+curl -LO https://github.com/itcmsgr/nftban/releases/download/v1.0.0/nftban-core-linux-amd64
+curl -LO https://github.com/itcmsgr/nftban/releases/download/v1.0.0/nftban-core-linux-amd64.intoto.jsonl
 
 slsa-verifier verify-artifact nftban-core-linux-amd64 \
   --provenance-path nftban-core-linux-amd64.intoto.jsonl \
-  --source-uri github.com/itcmsgr/nftban-v1.0-dev
+  --source-uri github.com/itcmsgr/nftban
 ```
 
 ### Option 2: NFTBan Installer (Auto-Verification)
@@ -202,7 +204,7 @@ If you're building NFTBan packages for a Linux distribution:
 
 ```bash
 # Clone with specific tag
-git clone --branch v1.0.0 https://github.com/itcmsgr/nftban-v1.0-dev.git
+git clone --branch v1.0.0 https://github.com/itcmsgr/nftban.git
 
 # Verify tag signature (if GPG signed)
 git tag -v v1.0.0
@@ -216,7 +218,7 @@ If your package uses pre-built binaries from releases:
 # In your package build script
 slsa-verifier verify-artifact nftban-core-linux-amd64 \
   --provenance-path nftban-core-linux-amd64.intoto.jsonl \
-  --source-uri github.com/itcmsgr/nftban-v1.0-dev \
+  --source-uri github.com/itcmsgr/nftban \
   --source-tag "${PKGVER}"
 ```
 
@@ -251,7 +253,7 @@ You're verifying against the wrong repository:
 --source-uri github.com/someone-else/nftban
 
 # Correct
---source-uri github.com/itcmsgr/nftban-v1.0-dev
+--source-uri github.com/itcmsgr/nftban
 ```
 
 ### "Tag mismatch"
@@ -282,13 +284,13 @@ go install github.com/slsa-framework/slsa-verifier/v2/cli/slsa-verifier@latest
 # Verify binary
 slsa-verifier verify-artifact BINARY \
   --provenance-path BINARY.intoto.jsonl \
-  --source-uri github.com/itcmsgr/nftban-v1.0-dev
+  --source-uri github.com/itcmsgr/nftban
 
 # List release artifacts
-gh release view v1.0.0 --repo itcmsgr/nftban-v1.0-dev
+gh release view v1.0.0 --repo itcmsgr/nftban
 
 # Download all artifacts
-gh release download v1.0.0 --repo itcmsgr/nftban-v1.0-dev
+gh release download v1.0.0 --repo itcmsgr/nftban
 ```
 
 ---

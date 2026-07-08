@@ -4,7 +4,7 @@ BotScan is a log-driven detector that reads web server access logs and bans sour
 IPs that match web-abuse patterns or cross volume thresholds. It is the owner of
 web-endpoint abuse detection.
 
-> Last verified: v1.190.1.
+> Last verified: v1.218.7.
 
 ---
 

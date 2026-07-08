@@ -1,7 +1,7 @@
 # Trademark and Branding
 
 > **Purpose:** Explains the NFTBan trademark policy, allowed and prohibited uses of the NFTBan name, and fork naming requirements.
-> **Last verified:** v1.68.0
+> **Last verified:** v1.218.7
 
 ---
 

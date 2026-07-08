@@ -1,5 +1,7 @@
 # Changing the SSH Port Safely
 
+> Last verified: v1.218.7
+
 This page is for the common case: **you changed your SSH port** in
 `/etc/ssh/sshd_config` and restarted `sshd`, and you want to make sure NFTBan
 lets the new port through — without locking yourself out.
@@ -103,7 +105,7 @@ it handles more than a single `Port` line:
   ```
   Port 2222
   Port 4444
-  Port 55000
+  Port 2022
   ```
   All three are detected and placed in `ssh_ports` + `tcp_ports_in`. NFTBan will
   **not** collapse to just the first port (that multi-port lockout was fixed in
@@ -127,7 +129,7 @@ nothing — only active directives count.
 
 After a rebuild, every active SSH port should show up in both sets:
 ```bash
-sudo nft list set ip nftban tcp_ports_in     # e.g. 2222, 4444, 55000 all present
+sudo nft list set ip nftban tcp_ports_in     # e.g. 2222, 4444, 2022 all present
 sudo nft list set ip nftban ssh_ports
 ```
 

@@ -3,7 +3,7 @@
 > Type: Verification & Trust
 > Scope: Canonical terminology for CLI, validator JSON, and wiki
 > Authority: NFTBAN_VOCABULARY_REFERENCE v1.81 (FROZEN)
-> Since: v1.81.0
+> Since: v1.81.0 · Last verified: v1.218.7
 
 ---
 

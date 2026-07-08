@@ -1,6 +1,6 @@
 # Firewall Anchor Architecture
 
-> As of v1.62.0 | Contract document | Last updated: 2026-04-02
+> As of v1.62.0 | Contract document | Last updated: 2026-04-02 | Last verified: v1.218.7
 
 NFTBan's firewall uses a fixed rule structure called the **Anchor Skeleton**. Every packet entering the system traverses exactly 7 phases in a fixed order. Modules (DDoS, portscan, botguard, etc.) plug into this structure at defined insertion points. They cannot change the order, skip phases, or insert rules outside their designated zone.
 
@@ -48,8 +48,8 @@ Anchors solve this by placing **named counter rules with comments** at phase bou
 Every packet entering NFTBan's input chain traverses 7 phases in this exact order:
 
 ```
-Phase 0: HYGIENE     — Drop broken packets (ct state invalid)
-Phase 1: TRUSTED     — Accept known-good traffic (loopback, whitelist)
+Phase 0: HYGIENE     — loopback accept first, then drop broken packets (ct state invalid). As of v1.217.0, loopback accept precedes the invalid-drop.
+Phase 1: TRUSTED     — Accept known-good traffic (whitelist)
 Phase 2: BAN         — Drop known-bad traffic (blacklist, per-IP port access)
 Phase 3: ESTABLISHED — Accept packets belonging to existing connections
 Phase 4: DETECT      — Rate limits, SYN metering, connection tracking limits
@@ -116,12 +116,12 @@ chain input {
 
     # ── Phase 0: HYGIENE ──────────────────────────────────────
     counter name anchor_hygiene comment "NFTBAN_ANCHOR:ANCHOR_HYGIENE"
-    ct state invalid → drop
+    iif "lo" → accept   # loopback FIRST (v1.217.0 LOOPBACK_BEFORE_INVALID)
+    ct state invalid → drop   # external INVALID dropped, after the loopback carve-out
 
     # ── Phase 1: TRUSTED ──────────────────────────────────────
     counter name anchor_trusted comment "NFTBAN_ANCHOR:ANCHOR_TRUSTED"
     ← ddos_sanity jump inserts here
-    iif "lo" → accept
     @whitelist_ipv4 → accept
 
     # ── Phase 2: BAN ──────────────────────────────────────────

@@ -370,6 +370,25 @@ No partial state.
 **What it does:** Checks if a specific IP or port is allowed/blocked by
 tracing it through the kernel ruleset.
 
+### `nftban search <ip|port>`
+
+> Trust Level: KERNEL-BACKED
+
+**What it does:** Reports which kernel set an IP (or port) falls in —
+`whitelist`, `blacklist (manual)`, or `blacklist` — using CIDR-containment
+matching. Read-only; never changes state. Flags: `--json`, `--no-interactive`.
+
+```bash
+nftban search 203.0.113.100
+nftban search 2001:db8::1
+nftban search 203.0.113.0/24
+nftban search 203.0.113.100 --json
+```
+
+For the full forensic workflow (which module banned an IP, `bans.log` fields,
+and the `nft list set` kernel-truth checks) see the operator contract:
+[Ban forensics](https://github.com/itcmsgr/nftban/blob/main/docs/operator/BAN_FORENSICS.md).
+
 ### `nftban list`
 
 > Trust Level: KERNEL-BACKED

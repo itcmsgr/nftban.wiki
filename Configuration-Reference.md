@@ -4,6 +4,7 @@
 > Scope: All configuration files, load order, and relationship to runtime truth
 > Files: `/etc/nftban/` (base) + `conf.d/` (per-module)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> Last verified: v1.218.7
 
 ---
 
@@ -196,7 +197,7 @@ These master switches control the config axis for each module.
 | Property | Value |
 |---|---|
 | **File** | `conf.d/geoban/main.conf` (`.local` override) |
-| **Default** | varies by install |
+| **Default** | `"true"` — GeoBan is enabled by default, but ships with `GEOBAN_DEFAULT_POLICY="allow"` (block only listed countries). With no countries configured it is enabled-but-IDLE and blocks nothing; add countries to activate blocking. |
 | **Values** | `"true"` / `"false"` |
 | **Axis effect** | Config: ENABLED or DISABLED |
 | **Data dependency** | Requires GeoIP database at `/var/lib/nftban/geoip/dbip-country-lite.mmdb` |

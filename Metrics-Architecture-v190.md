@@ -2,7 +2,7 @@
 
 > Type: Architecture (Metrics, Evidence, Export)
 > Scope: Daemon /metrics endpoint, kernel counter catalog, evidence classes
-> Since: v1.78.0 (Go daemon /metrics), updated v1.88.0
+> Since: v1.78.0 (Go daemon /metrics), updated v1.88.0 | Last verified: v1.218.7
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
@@ -57,7 +57,7 @@ endpoint is always present when the daemon is running. As of v1.88.0:
 | ACL | Localhost only (`127.0.0.1`, `::1`) |
 | Registration | `promauto` on `prometheus.DefaultRegistry` |
 | Total metrics | 108 unique metric names |
-| Source | `cmd/nftband/daemon_http.go:49-56` |
+| Source | `cmd/nftband/daemon_http.go:99-105` (/metrics ACL) |
 
 The localhost restriction prevents information disclosure. Prometheus,
 VictoriaMetrics, or vmagent must run on the same host or use an SSH tunnel.

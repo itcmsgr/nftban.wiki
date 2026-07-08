@@ -1,6 +1,6 @@
 # FHS Compliance
 
-> **Last verified against code:** 2026-05-09 — main HEAD `1d2c4b6` (v1.107 lifecycle arc; Slot 5a closed by PR #576, Slot 5b closed by PR #579, Slot 6 POLKIT-AUTHORITY in flight). All tables on this page are cross-checked against `build/fhs-spec.yaml`, `install/systemd/tmpfiles.d/nftban.conf`, `install/systemd/sysusers.d/nftban.conf`, `install/packaging/deb/nftban-dir-attrs.list`, `install/packaging/rpm/nftban-files.inc`, and `packaging/build_nftban.sh` at that HEAD. If you make a packaging change, please update this page in the same review.
+> **Last verified against code:** v1.218.7 (2026-07-08). All tables on this page are cross-checked against `build/fhs-spec.yaml`, `install/systemd/tmpfiles.d/nftban.conf`, `install/systemd/sysusers.d/nftban.conf`, `install/packaging/deb/nftban-dir-attrs.list`, `install/packaging/rpm/nftban-files.inc`, and `packaging/build_nftban.sh` at that HEAD. If you make a packaging change, please update this page in the same review.
 
 NFTBan follows the Linux Filesystem Hierarchy Standard (FHS 3.0) for all file placement, ownership, and permissions.
 

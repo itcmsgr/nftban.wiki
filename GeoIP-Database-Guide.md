@@ -204,6 +204,9 @@ Performance Test (10 lookups):
   Performance: EXCELLENT (<1ms)
 ```
 
+> Timings shown are illustrative example output and depend on hardware and database size;
+> NFTBan publishes no benchmark guarantees. The lookup path is an in-memory MaxMind `.mmdb` read.
+
 ### Update Database
 
 ```bash
@@ -373,4 +376,4 @@ nftban geoip config set-source dbip
 
 ---
 
-**Last updated:** March 2026 | NFTBan v1.19.10
+**Last verified:** v1.218.7

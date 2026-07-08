@@ -376,3 +376,18 @@ journalctl -u nftband --since "1 min ago" | grep "module_start"
   operator ban). Journal evidence is required for attribution.
 - **Counter reset on rebuild.** All counters return to zero after rebuild.
   This is NEUTRAL, not an indication of problems.
+
+## Operator contracts (in the repo `/docs`)
+
+This guide is the human-facing walkthrough. The exact, version-stamped command / kernel / exit-code
+contracts live in the repo under `docs/operator/` and are reviewed alongside code — use those when you
+need the authoritative behavior:
+
+- [Emergency recovery and rollback](https://github.com/itcmsgr/nftban/blob/main/docs/operator/EMERGENCY_RECOVERY_AND_ROLLBACK.md)
+  — `nftban update rollback`, `nftban firewall rebuild`, emergency mode, self-lockout recovery.
+- [Ban forensics](https://github.com/itcmsgr/nftban/blob/main/docs/operator/BAN_FORENSICS.md)
+  — `bans.log` format, which set means which origin, `nft list set` kernel-truth checks.
+- [Production baseline](https://github.com/itcmsgr/nftban/blob/main/docs/operator/PRODUCTION_BASELINE.md)
+  — what a healthy host looks like: version, health, validate, expected tables/sets, defaults.
+- [Metrics truth](https://github.com/itcmsgr/nftban/blob/main/docs/operator/METRICS_TRUTH.md)
+  — `stats.json`, the single `nftban.prom`, the `:9580` loopback bind rule, and the CLI-is-a-report caveat.

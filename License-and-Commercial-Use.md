@@ -1,7 +1,7 @@
 # License and Commercial Use
 
 > **Purpose:** Explains the NFTBan license model, what MPL-2.0 requires, and how commercial and fork usage works.
-> **Last verified:** v1.68.0
+> **Last verified:** v1.218.7
 
 ---
 

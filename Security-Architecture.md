@@ -1,6 +1,8 @@
 # Security Architecture
 
-NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a 3-group access control model. No sudo required for service management.
+> Last verified: v1.218.7
+
+NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group access control model. No sudo required for service management.
 
 ---
 
@@ -10,14 +12,12 @@ NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a 3-group acce
 - [Access Control Model](#access-control-model)
   - [nftban Group](#nftban-group-operators)
   - [nftban-auditor Group](#nftban-auditor-group-read-only)
-  - [nftban-panel Group](#nftban-panel-group-panel-integration)
   - [Permission Matrix](#permission-matrix)
   - [Adding Users](#adding-users)
   - [Setup Examples](#setup-examples)
 - [Polkit Integration](#polkit-integration)
   - [Service Management Rules](#service-management-rules)
   - [Auditor Rules](#auditor-rules)
-  - [Panel Rules](#panel-rules)
   - [Attack Surface Analysis](#attack-surface-analysis)
 - [FHS Auto-Heal](#fhs-auto-heal)
   - [How It Works](#how-it-works)
@@ -46,23 +46,26 @@ See the [Security Policy (SECURITY.md)](https://github.com/itcmsgr/nftban/blob/m
 
 ## Access Control Model
 
-NFTBan uses a **3-group security model**:
+NFTBan uses a **two-group security model**:
 
 | Group | Purpose | Permissions |
 |-------|---------|-------------|
 | `nftban` | **Admin/Operator** - humans, CLI | Full access (config, actions, service management via Polkit) |
 | `nftban-auditor` | **Read-only** - compliance, SOC, reports | View only (status, logs, reports - NO actions) |
-| `nftban-panel` _(retired v1.137)_ | _Historical_ — Panel Operator (cPanel, DirectAdmin, Plesk) | Retired; not created by current packages — use `nftban` |
 
 ### Authorization Hierarchy
 
 ```
 CanConfig() → nftban only (configuration changes)
-CanAct()    → nftban OR nftban-panel (runtime actions: ban/unban)
-CanRead()   → nftban OR nftban-auditor OR nftban-panel (view logs/status)
+CanAct()    → nftban only (runtime actions: ban/unban)
+CanRead()   → nftban OR nftban-auditor (view logs/status)
 ```
 
-> **Deprecated / Retired:** The `nftban-cli` group is no longer used (use `nftban`). The `nftban-panel` group and `30-nftban-panel.rules` were **retired in v1.137** — the current model is two-tier (`nftban` operator + `nftban-auditor` read-only). The `nftban-panel` row and the `CanAct()`/`CanRead()` lines above are historical; current packages create only `nftban` and `nftban-auditor`.
+> **Retired:** The `nftban-cli` group is no longer used (use `nftban`). The `nftban-panel`
+> group and its `30-nftban-panel.rules` tier were **retired in v1.137** — the shipped model is
+> two-tier (`nftban` operator + `nftban-auditor` read-only). Current packages create only
+> `nftban` and `nftban-auditor`, and only `10-nftban-systemd.rules` and
+> `20-nftban-auditor.rules` ship.
 
 ### `nftban` Group (Service)
 
@@ -146,42 +149,26 @@ nftban config --view
 
 **Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules.
 
-### `nftban-panel` Group (Panel Integration)
-
-Hosting control panel service accounts (DirectAdmin, cPanel, Plesk) with **reload-only** access.
-
-```
-Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
-```
-
-**Security layers:** Unix group membership → Polkit authorization (`30-nftban-panel.rules`) → `nftban-panelctl` wrapper (command registry RBAC).
-
-**Allowed operations:**
-
-```bash
-systemctl status nftban-core.service
-systemctl is-active nftban-*.service
-systemctl reload nftban-core.service       # reload ONLY
-systemctl reload nftban-core-feeds.service # reload ONLY
-```
-
-**Cannot:** start/stop/restart, enable/disable, modify rules directly, ban/unban, use pkexec.
+> **Retired (v1.137):** An `nftban-panel` group with reload-only access (for cPanel/DirectAdmin/Plesk
+> service accounts, routed through a `30-nftban-panel.rules` tier and an `nftban-panelctl` wrapper)
+> existed in earlier releases. It was **retired in v1.137** and is not created by current packages.
+> Panel integrations should use the `nftban` group.
 
 ### Permission Matrix
 
-| Action | nftban | nftban-auditor | nftban-panel |
-|--------|--------|----------------|--------------|
-| Start/stop/restart services | Yes (Polkit) | No | No |
-| Reload services | Yes (Polkit) | No | Yes (limited) |
-| Enable/disable services | Yes (Polkit) | No | No |
-| Query service status | Yes | Yes (Polkit) | Yes |
-| Ban/unban IPs | Yes | No | Yes |
-| Modify whitelist | Yes | No | Yes |
-| Read configs | Yes | Yes | Yes |
-| Read logs | Yes | Yes | Yes |
-| Write configs | Yes | No | No |
-| Write audit reports | No | Yes | No |
-| Use nftban CLI | Yes | Yes (read-only) | Yes (limited) |
+| Action | nftban | nftban-auditor |
+|--------|--------|----------------|
+| Start/stop/restart services | Yes (Polkit) | No |
+| Reload services | Yes (Polkit) | No |
+| Enable/disable services | Yes (Polkit) | No |
+| Query service status | Yes | Yes (Polkit) |
+| Ban/unban IPs | Yes | No |
+| Modify whitelist | Yes | No |
+| Read configs | Yes | Yes |
+| Read logs | Yes | Yes |
+| Write configs | Yes | No |
+| Write audit reports | No | Yes |
+| Use nftban CLI | Yes | Yes (read-only) |
 
 ### Adding Users
 
@@ -191,9 +178,6 @@ sudo usermod -aG nftban username
 
 # Auditors (read-only)
 sudo usermod -aG nftban-auditor username
-
-# Panel integration (operator actions only)
-sudo usermod -aG nftban-panel panel_account
 
 # Verify
 id username
@@ -218,22 +202,6 @@ sudo usermod -aG nftban-auditor auditor
 # auditor: read logs, view status, generate compliance reports
 ```
 
-**DirectAdmin panel integration:**
-
-```bash
-sudo useradd -r -s /sbin/nologin nftban-da
-sudo usermod -aG nftban-panel nftban-da
-# nftban-da: ban/unban, status, reload - NO config changes, NO restart
-```
-
-**cPanel panel integration:**
-
-```bash
-sudo useradd -r -s /sbin/nologin nftban-cp
-sudo usermod -aG nftban-panel nftban-cp
-# nftban-cp: operator actions via nftban-panelctl wrapper
-```
-
 ---
 
 ## Polkit Integration
@@ -244,38 +212,75 @@ NFTBan uses Polkit instead of sudo for privilege separation. No root escalation,
 
 **File:** `/etc/polkit-1/rules.d/10-nftban-systemd.rules`
 
-```javascript
-polkit.addRule(function(action, subject) {
-    if (!(action.id == "org.freedesktop.systemd1.manage-units" ||
-          action.id == "org.freedesktop.systemd1.manage-unit-files")) {
-        return polkit.Result.NOT_HANDLED;
-    }
+Members of the `nftban` group may run a fixed verb set (`start`, `stop`, `restart`, `reload`,
+`enable`, `disable`, `try-restart`, `reload-or-restart`, `try-reload-or-restart`) against an
+**explicit allowlist of unit names only** — no wildcard or prefix matching. The allowlist is the
+canonical NFTBan and wrapper units plus native `suricata.service` / `suricata-update.*`; any
+other unit (for example `nftban-backdoor.service`) is rejected. `daemon-reload` is permitted for
+the group. There is no polkit authorization for `nft` and no `pkexec`.
 
+The rule's own header explicitly calls the prefix pattern **unsafe**: a check like
+`unit.indexOf("nftban") === 0` would let an attacker create `nftban-backdoor.service` and start
+it, so the shipped rule matches unit names exactly.
+
+```javascript
+polkit.addRule(function (action, subject) {
+    // Only trust local users in the nftban operator group
     if (!subject.isInGroup("nftban")) {
         return polkit.Result.NOT_HANDLED;
     }
 
-    var unit = action.lookup("unit");
-    var verb = action.lookup("verb");
+    if (action.id == "org.freedesktop.systemd1.manage-units" ||
+        action.id == "org.freedesktop.systemd1.manage-unit-files") {
 
-    // Only allow managing NFTBan units by prefix
-    if (!unit || unit.indexOf("nftban") !== 0) {
-        return polkit.Result.NOT_HANDLED;
+        var verb = action.lookup("verb");
+        var unit = action.lookup("unit");
+
+        var allowedVerbs = [
+            "start", "stop", "restart", "reload",
+            "enable", "disable", "try-restart",
+            "reload-or-restart", "try-reload-or-restart"
+        ];
+
+        // WHITELIST: ONLY these units can be managed — explicit names, NO prefix/wildcard
+        var allowedUnits = [
+            "nftband.service",
+            "nftban-core-feeds.service", "nftban-core-feeds.timer",
+            "nftban-core-geoip.service", "nftban-core-geoip.timer",
+            "nftban-health.service", "nftban-health.timer", "nftban-health-fix.service",
+            "nftban-maintenance.service", "nftban-maintenance.timer",
+            "nftban-watchdog.service", "nftban-watchdog.timer",
+            "nftban-queue.service", "nftban-queue.timer",
+            "nftban-unified-exporter.service", "nftban-unified-exporter.timer",
+            "nftban-snapshot.service", "nftban-snapshot.timer",
+            "nftban-rollback.service", "nftban-rollback.timer",
+            "nftban-rebuild-recovery.service", "nftban-rebuild-recovery.timer",
+            "nftban-firewall-validate.service",
+            "nftban-suricata.service",
+            "nftban-suricata-update.service", "nftban-suricata-update.timer",
+            "nftban-login-monitor.service",
+            "suricata.service",
+            "suricata-update.service", "suricata-update.timer"
+        ];
+
+        // Both verb AND unit must be in their allowlists (strict AND)
+        if (allowedVerbs.indexOf(verb) >= 0 &&
+            allowedUnits.indexOf(unit) >= 0) {
+            return polkit.Result.YES;
+        }
     }
 
-    var allowedVerbs = [
-        "start", "stop", "restart", "reload",
-        "enable", "disable", "try-restart",
-        "reload-or-restart", "try-reload-or-restart"
-    ];
-
-    if (allowedVerbs.indexOf(verb) >= 0) {
+    // daemon-reload is permitted for the nftban group (needed after unit-file changes)
+    if (action.id == "org.freedesktop.systemd1.reload-daemon") {
         return polkit.Result.YES;
     }
 
     return polkit.Result.NOT_HANDLED;
 });
 ```
+
+See the shipped [`packaging/polkit-1/rules.d/10-nftban-systemd.rules`](https://github.com/itcmsgr/nftban/blob/main/packaging/polkit-1/rules.d/10-nftban-systemd.rules)
+for the canonical allowlist.
 
 ### Auditor Rules
 
@@ -289,13 +294,10 @@ Read-only systemd queries for `nftban-auditor` group members.
 
 **Denied actions:** `daemon-reload`, `pkexec` (no command execution)
 
-### Panel Rules
-
-**File:** `/etc/polkit-1/rules.d/30-nftban-panel.rules`
-
-Reload-only for `nftban-panel` group members. Start/stop/restart/enable/disable are denied.
-
-**Rule processing:** Polkit evaluates rules in priority order (10 → 20 → 30).
+Only two polkit rule files ship: `10-nftban-systemd.rules` (operators) and
+`20-nftban-auditor.rules` (auditors). Polkit evaluates them in priority order (10 → 20). The
+former `30-nftban-panel.rules` tier for the `nftban-panel` group was **retired in v1.137** and
+is no longer installed.
 
 ### Attack Surface Analysis
 
@@ -816,13 +818,11 @@ ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules
 
 - Only add users who actually manage the firewall to `nftban`
 - Use `nftban-auditor` for read-only access — do not add auditors to `nftban`
-- Keep panel accounts in `nftban-panel` only — never in `nftban`
 - Review group membership quarterly:
 
 ```bash
 getent group nftban
 getent group nftban-auditor
-getent group nftban-panel
 ```
 
 ---

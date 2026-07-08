@@ -159,10 +159,10 @@ NFTBan exports metrics through the unified exporter service.
 ```
 Kernel counters → nft list counters → exporter script → textfile/JSON
                                                             │
-                                          ┌─────────────────┼──────────────┐
-                                          ▼                 ▼              ▼
-                                    Prometheus         JSON cache      GUI dashboard
-                                    (textfile)         (/run/nftban/)
+                                          ┌─────────────────┴──────────────┐
+                                          ▼                                 ▼
+                                    Prometheus                         JSON cache
+                                    (textfile)                         (/run/nftban/)
 ```
 
 ### Exporter service

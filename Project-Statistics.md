@@ -2,7 +2,7 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Current as of: v1.203.0 (2026-06-25)
+> Statistics snapshot: v1.203.0 (2026-06-25). Page last verified: v1.218.7 (the figures below are from the v1.203.0 snapshot).
 
 ---
 

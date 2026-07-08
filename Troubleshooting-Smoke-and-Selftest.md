@@ -2,7 +2,7 @@
 
 > Type: Operator Reference (Troubleshooting)
 > Scope: `nftban smoke` and `nftban selftest` behavior, SKIP/PASS/FAIL semantics
-> Since: v1.95.0 (smoke/selftest split)
+> Since: v1.95.0 (smoke/selftest split) · Last verified: v1.218.7
 > Verified: RHEL-family and Debian-family hosts
 
 ---
