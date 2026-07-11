@@ -12,7 +12,7 @@
 This page defines the authoritative vocabulary used across all NFTBan surfaces:
 
 - CLI output (`nftban status`, `nftban health truth`)
-- Validator JSON (`nftban-validate --json`)
+- Validator JSON (`nftban validate --json`)
 - Wiki documentation
 
 Every term on this page has one defined meaning. If any surface conflicts
@@ -303,7 +303,7 @@ To verify that kernel vocabulary matches runtime state:
 
 ```bash
 # Check overall health state
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 # Expected (lowercase in JSON): "protected", "idle", "degraded", or "down"
 
 # Check module states

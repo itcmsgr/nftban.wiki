@@ -202,7 +202,7 @@ After install, verify the system:
 nftban health
 
 # Check validator directly
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 
 # Enable modules as needed
 nftban ddos enable
@@ -269,7 +269,7 @@ nft list tables
 # Expected: "table ip nftban" and "table ip6 nftban"
 
 # Verify health
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 # Expected: "protected" or "idle"
 
 # Verify SSH port is in firewall

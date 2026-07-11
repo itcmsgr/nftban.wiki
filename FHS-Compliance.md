@@ -137,7 +137,7 @@ NFTBan is at the same starting point as modern Linux distros adopting this model
 |------|------|-------|---------|
 | `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-readable so the `nftban` group can run it without sudo) |
 | `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
-| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftban-core`, `nftband`, `nftban-validate`, `nftban-installer`, bundled `yq`) |
+| `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftban-core`, `nftband`, `nftban validate`, `nftban-installer`, bundled `yq`) |
 | `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
 | `/usr/lib/nftban/cli/` | 0755 | root:root | CLI command modules |
 | `/usr/lib/nftban/lib/` | 0755 | root:root | Library modules |
@@ -523,3 +523,5 @@ Auto-heal (`nftban-health.service`) handles non-root operations automatically. R
 - [Security Architecture](./Security-Architecture#access-control-model)
 - [Polkit](./Polkit)
 - [Health Checks](./Health-Checks)
+
+> See also: [Logging, Rotation & Retention](Logging-Rotation-and-Retention) and [Audit Reports & Compliance](Audit-Reports-and-Compliance) for path-specific operational detail.

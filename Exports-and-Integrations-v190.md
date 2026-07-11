@@ -9,7 +9,7 @@
 
 ## Purpose
 
-> See also: [Metrics Architecture](Metrics-Architecture) | [Watchdog & Profiles](Watchdog-and-Profiles)
+> See also: [Metrics Architecture](Metrics-Architecture) | [Watchdog & Profiles](Watchdog-and-Resource-Profiles)
 
 This page describes how NFTBan metrics reach external monitoring systems.
 All export paths are adapters — they relay metrics produced by the daemon.

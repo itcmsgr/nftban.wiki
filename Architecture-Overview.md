@@ -30,7 +30,7 @@ NFTBan is a hybrid Go + Shell system with four distinct layers:
 └────────────────────────────┬───────────────────────────┘
                              │ reads (nft -j list ruleset)
 ┌────────────────────────────┴───────────────────────────┐
-│  GO LAYER (nftband daemon + nftban-validate binary)    │
+│  GO LAYER (nftband daemon + nftban validate binary)    │
 │  daemon: ban/unban execution, loginmon, IPC, scoring   │
 │  validator: kernel state verification, health output   │
 └────────────────────────────┬───────────────────────────┘
@@ -54,7 +54,7 @@ NFTBan is a hybrid Go + Shell system with four distinct layers:
 |---|---|---|
 | **Kernel** | Enforces packet decisions. Holds sets, counters, chains. | Does not interpret or report. |
 | **Go daemon** (`nftband`) | Writes to kernel (ban/unban, set population). Runs loginmon pipeline, BotGuard scoring. | Does not own kernel truth — it writes, kernel holds. |
-| **Go validator** (`nftban-validate`) | Reads kernel state. Derives health. Emits JSON. Zero side effects. | Does not modify kernel, config, or runtime. |
+| **Go validator** (`nftban validate`) | Reads kernel state. Derives health. Emits JSON. Zero side effects. | Does not modify kernel, config, or runtime. |
 | **Shell CLI** (`nftban`) | Operator interface. Schema generation. Config management. | Does not compute health truth independently (INV-CONS-001). For truth-critical commands (status, health), it renders validator output only. |
 | **Config** (`/etc/nftban/`) | Stores operator intent. `.local` overrides base. | Does not represent runtime state. |
 
@@ -67,7 +67,7 @@ NFTBan uses a strict truth hierarchy. When sources disagree, higher priority win
 | Priority | Source | Role |
 |---|---|---|
 | 1 (highest) | **Kernel** (`nft list ruleset`) | What is actually enforcing right now |
-| 2 | **Validator** (`nftban-validate --json`) | Derives health state from kernel data. Authoritative for health interpretation, not for underlying truth. |
+| 2 | **Validator** (`nftban validate --json`) | Derives health state from kernel data. Authoritative for health interpretation, not for underlying truth. |
 | 3 | **CLI output** (`nftban status`, `nftban health truth`) | Renders validator output. Never computes independently. |
 | 4 (lowest) | **Config files** (`/etc/nftban/conf.d/`) | Operator intent. May disagree with kernel (see residual state). |
 
@@ -108,10 +108,10 @@ NFTBan guarantees the following invariants when the system is healthy:
    HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL
 
 3. **Validator agrees with kernel:**
-   `nftban-validate` reports PROTECTED or IDLE when structure is correct
+   `nftban validate` reports PROTECTED or IDLE when structure is correct
 
 4. **CLI reflects validator truth:**
-   `nftban health` output matches `nftban-validate` output (INV-CONS-001)
+   `nftban health` output matches `nftban validate` output (INV-CONS-001)
 
 5. **Config expresses intent, kernel expresses reality:**
    ENABLED in config + MISSING in kernel = DEGRADED (VAL-CONS-001)
@@ -169,29 +169,29 @@ traverses these phases in order. Anchor counters mark phase boundaries.
 Packet arrives
     │
     ▼
-ANCHOR_HYGIENE ─── Phase 1: Sanity
+ANCHOR_HYGIENE ─── Phase 0: HYGIENE
     │  Loopback → ACCEPT (input_loopback_accept)   ← first, v1.217.0
     │  Invalid state → DROP (input_invalid_drop)
     │  ddos_sanity chain → malformed packet filtering
     │
     ▼
-ANCHOR_TRUSTED ─── Phase 2: Trust
+ANCHOR_TRUSTED ─── Phase 1: TRUSTED
     │  Whitelist → ACCEPT (input_whitelist_accept)
     │
     ▼
-ANCHOR_BAN ──────── Phase 3: Ban Enforcement
+ANCHOR_BAN ──────── Phase 2: BAN
     │  Manual blacklist → DROP (input_blacklist_manual_drop)
     │  Feed/geoban blacklist → DROP (input_blacklist_drop)
     │  Per-IP port access → ACCEPT
     │  ddos_penalty chain → repeat offender ladder
     │
     ▼
-ANCHOR_ESTABLISHED  Phase 4: Connection Tracking
+ANCHOR_ESTABLISHED  Phase 3: ESTABLISHED
     │  Established/related → ACCEPT (input_established_accept)
     │  ICMP essential → ACCEPT
     │
     ▼
-ANCHOR_DETECT ───── Phase 5: Detection
+ANCHOR_DETECT ───── Phase 4: DETECT
     │  Portscan detection chain → LOG
     │  SSH connection limit → DROP (input_ct_ssh_drop)
     │  HTTP connection limit → DROP (input_ct_http_drop)
@@ -201,12 +201,12 @@ ANCHOR_DETECT ───── Phase 5: Detection
     │  ddos_protection chain → classic DDoS protection
     │
     ▼
-ANCHOR_SERVICE ──── Phase 6: Service Admission
+ANCHOR_SERVICE ──── Phase 5: SERVICE
     │  TCP service ports → ACCEPT (input_service_tcp_accept)
     │  UDP service ports → ACCEPT (input_service_udp_accept)
     │
     ▼
-ANCHOR_FINAL ────── Phase 7: Default Drop
+ANCHOR_FINAL ────── Phase 6: FINAL
     │  Everything else → DROP (policy drop)
     │
     ▼
@@ -237,7 +237,7 @@ detect phase for TCP ports 80/443. It is present only when BotGuard is ENABLED.
 
 LoginMon does not have a kernel-side phase. It operates entirely in the Go
 daemon, writing bans to the `blacklist_manual_ipv4/ipv6` sets which are
-enforced at phase 3 (Ban Enforcement).
+enforced at Phase 2 (BAN).
 
 Portscan detection chain logs traffic for analysis but has no dedicated kernel
 counter. Its effective state is reported as IDLE due to lack of observable
@@ -312,7 +312,7 @@ evidence used by the validator.
 | Pipeline anchors | `anchor_hygiene` through `anchor_final` | STRUCTURAL (existence) + OBSERVATIONAL (value) |
 | Aggregates | `total_input_accept`, `total_input_drop` | DERIVED (not for module claims) |
 
-For the full counter catalog, see the [Metrics & Evidence Model](Metrics-and-Evidence-Model).
+For the full counter catalog, see the [Metrics & Evidence Model](Metrics-Architecture).
 
 ---
 
@@ -339,7 +339,7 @@ crashes, existing kernel bans persist (timeout sets are kernel-managed).
 
 ---
 
-## Go Validator (`nftban-validate`)
+## Go Validator (`nftban validate`)
 
 The validator is a read-only binary that derives health from kernel state.
 
@@ -431,11 +431,11 @@ nft list chain ip nftban input | grep ANCHOR
 # Expected: HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL
 
 # Verify helper chains exist
-nft list chains ip nftban | grep chain
+nft list table ip nftban | grep 'chain '
 # Shows all base + helper chains
 
 # Verify validator reads kernel correctly
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 # Expected: "protected", "idle", "degraded", or "down"
 
 # Verify CLI agrees with validator (INV-CONS-001)

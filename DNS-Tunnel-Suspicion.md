@@ -61,7 +61,7 @@ DNS Logs (BIND/Unbound/dnsmasq/resolved)
          ▼
 ┌─────────────────────┐
 │  State Management   │  Per-IP state files in /var/lib/nftban/tunnel/
-│  + Alerting         │  Email alerts on HIGH (configurable cooldown)
+│  + Alerting         │  Alerts on HIGH via the central communication path (cooldown)
 └─────────────────────┘
 ```
 
@@ -271,7 +271,7 @@ Log format:
 1. **No timestamp filtering** in BIND/Unbound/dnsmasq parsers — entire log file is parsed each scan. With logrotate this is acceptable. Full filtering planned for v1.31+.
 2. **IP exclusions are exact match only** — CIDR notation not yet supported.
 3. **systemd-resolved parser is best-effort** — resolved logging format is not standardized.
-4. **Advisory-only** — no enforcement mode. Planned for future release.
+4. **Advisory-only** — advisory and non-blocking; no enforcement mode.
 
 ---
 

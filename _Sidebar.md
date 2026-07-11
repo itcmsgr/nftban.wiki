@@ -10,34 +10,43 @@
 * [Architecture Overview](Architecture-Overview)
 * [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
 * [NFT Schema & Validator Model](NFT-Schema-Validation)
-* [Health Model](Health-Model)
+* [Health & Validation](Health-Model)
+* [Metrics & Evidence Model](Metrics-Architecture)
+* [Watchdog & Resource Profiles](Watchdog-and-Resource-Profiles)
+* [Security Architecture](Security-Architecture)
 
-**Modules**
-* [BotGuard (HTTP L7)](BotGuard)
-* [BotScan (Web Access-Log)](BotScan)
-* [DDoS Protection (L3/L4)](DDoS-Protection)
+**Protection & Monitoring**
+* [Protection & Monitoring Modules](Protection-and-Monitoring-Modules)
+* [BotGuard — HTTP Guard](BotGuard)
+* [BotScan — HTTP Exploit Scanner](BotScan)
+* [DDoS Protection](DDoS-Protection)
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
-* [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)
+* [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence)
 * [Suricata IDS Integration](Suricata-IDS-Integration)
-* [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
+* [RBL Monitoring](RBL-Monitoring)
+* [DNS Tunnel Detection](DNS-Tunnel-Suspicion)
 
 **Operator Reference**
 * [CLI Commands Reference](CLI-Commands-Reference)
 * [Configuration Reference](Configuration-Reference)
 * [Systemd Units & Timers](Systemd-Units-Overview)
-* [Optimization & Tuning](Optimization-Tools-and-Tweaks)
+* [Optimization & Tuning](Optimization-and-Tuning)
 * [Security Operations Guide](Security-Operations-Guide)
 * [GeoIP Database Guide](GeoIP-Database-Guide)
 * [FHS Compliance](FHS-Compliance)
-* [Troubleshooting: Smoke & Selftest](Troubleshooting-Smoke-and-Selftest)
+* [Troubleshooting & Selftest](Troubleshooting-and-Selftest)
+
+**Operations, Communications & Reporting**
+* [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations)
+* [Logging, Rotation & Retention](Logging-Rotation-and-Retention)
+* [Communications & Notifications](Communications-and-Notifications)
+* [Notification & Report Templates](Notification-and-Report-Templates)
+* [Audit Reports & Compliance](Audit-Reports-and-Compliance)
 
 **Verification & Trust**
 * [Glossary & Vocabulary](Glossary-and-Vocabulary)
-* [Known Limitations](Known-Limitations-and-Validation-Scope)
-* [Metrics & Evidence Model](Metrics-Architecture)
 * [Binary Verification (SLSA)](Binary-Verification-SLSA)
-* [Security Architecture](Security-Architecture)
 
 **Reference**
 * [Project Statistics](Project-Statistics)

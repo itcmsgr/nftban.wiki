@@ -2,7 +2,7 @@
 
 > Last verified: v1.218.7
 
-NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group access control model. No sudo required for service management.
+NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group access-control model (`nftban` operator, `nftban-auditor` read-only). Approved service actions are mediated by Polkit, so routine service management does not require blanket sudo — but root retains full privilege, and repair, ownership, and trusted-manifest operations remain root-only. sudo is not cryptographically prevented from reaching root-owned commands; the boundary is authorization policy, not an absolute block.
 
 ---
 
@@ -41,10 +41,10 @@ NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group ac
 Report privately, in order of preference:
 
 1. **GitHub private Security Advisory (preferred):** [Report a vulnerability](https://github.com/itcmsgr/nftban/security/advisories/new) — private, encrypted in transit.
-2. **Email (fallback):** security@itcms.gr with a `[SECURITY]` subject prefix.
+2. **Email (fallback):** security@nftban.com with a `[SECURITY]` subject prefix.
 
 - **Encrypted contact:** a PGP key is **pending publication**; until then prefer the private Security Advisory.
-- **Confidentiality:** reports are handled **TLP:RED** by default until a disclosure classification is agreed.
+- **Confidentiality:** reports are treated as confidential and shared only with the people needed for triage and remediation. A TLP classification may be agreed with the reporter where useful. See [SECURITY.md](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) for the full, canonical reporting and disclosure policy — this page does not restate it.
 - **Coordination:** please do **not** publish exploit code or reproduction details before a fix is released and the coordinated-disclosure window has elapsed.
 
 NFTBan follows a coordinated vulnerability disclosure model and is designed to be compatible with CVE, CVSS, CWE, TLP, and VEX workflows. It does **not** claim membership, certification, or protection by any external security body.
@@ -848,3 +848,5 @@ getent group nftban-auditor
 - [Configuration Reference](./Configuration-Reference) — Full configuration options
 - [Timer Schedule](./Timer-Schedule) — Timer architecture
 - [SECURITY.md](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) — Vulnerability reporting policy
+
+> See also: [Audit Reports & Compliance](Audit-Reports-and-Compliance) (auditor access + report integrity), [Communications & Notifications](Communications-and-Notifications) (secret handling), [Logging, Rotation & Retention](Logging-Rotation-and-Retention) (log confidentiality).

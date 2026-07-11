@@ -2,7 +2,7 @@
 
 > Last verified: v1.218.7.
 
-As of v1.218.7, NFTBan's Suricata integration is an **opt-in EVE-alert ingestion path** handled by the `nftban-core` (Go) daemon. Suricata is **not** installed or running in a base NFTBan install — it is set up separately via `setup/install_suricata.sh`. When enabled, the daemon tails `/var/log/nftban/suricata/eve-alerts.json` and routes each alert to a single scoring filter (login / portscan / ddos). Supported `nftban suricata` subcommands: `status`, `filters`, `daemon`, `enable <FILTER>`, `disable <FILTER>`, `set-threshold <FILTER> <N>`, `set-action <FILTER> <ACTION>`. The `profile-*`, `scan*`, `rules-*`, `sid-*`, `custom-*`, `recommend*`, and `stats-daemon` commands from earlier revisions were **removed in v1.92** and no longer exist.
+NFTBan's Suricata integration is an **opt-in EVE-alert ingestion path** handled by the `nftban-core` (Go) daemon. **Suricata is the external IDS/DPI engine — NFTBan is not the DPI engine; it consumes Suricata's EVE JSON output.** Suricata is **not** installed or running in a base NFTBan install — it is set up separately via `setup/install_suricata.sh`. When enabled, the daemon tails `/var/log/nftban/suricata/eve-alerts.json` and routes **eligible** alerts to a single scoring filter (login / portscan / ddos). Not every alert results in a ban — an alert must pass its filter's classification, scoring, and threshold before enforcement, and the filter's action (`observe` / `log` / `ban`) governs what happens. Supported `nftban suricata` subcommands: `status`, `filters`, `daemon`, `enable <FILTER>`, `disable <FILTER>`, `set-threshold <FILTER> <N>`, `set-action <FILTER> <ACTION>`. The `profile-*`, `scan*`, `rules-*`, `sid-*`, `custom-*`, `recommend*`, and `stats-daemon` commands from earlier revisions were **removed in v1.92** and no longer exist.
 
 ---
 
@@ -21,7 +21,7 @@ SUBCOMMANDS:
   enable <FILTER>                 Enable a scoring filter
   disable <FILTER>                Disable a scoring filter
   set-threshold <FILTER> <N>      Set the scoring threshold for a filter
-  set-action <FILTER> <ACTION>    Set the action (alert/drop) for a filter
+  set-action <FILTER> <ACTION>    Set the action (observe / log / ban) for a filter
 ```
 
 Any other subcommand returns `unknown suricata action`. The `profile-*`, `scan`/`scan-deep`,
@@ -115,7 +115,7 @@ nftban suricata disable rdp
 # Set scoring threshold (act after N points)
 nftban suricata set-threshold ssh 80
 
-# Set action (alert or ban)
+# Set action (observe / log / ban)
 nftban suricata set-action http ban
 nftban suricata set-action dns observe
 ```

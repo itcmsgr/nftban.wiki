@@ -91,7 +91,7 @@ Each module inserts its `jump` rule **before** a specific anchor. The jump sends
 
 | Module | Subchain | Inserts Before | Phase |
 |--------|----------|---------------|-------|
-| DDoS sanity | `ddos_sanity` | `ANCHOR_TRUSTED` | 1 |
+| DDoS sanity | `ddos_sanity` | `ANCHOR_HYGIENE` | 0 |
 | DDoS ban enforce | `ddos_ban_enforce` | `ANCHOR_BAN` | 2 |
 | DDoS penalty | `ddos_penalty` | `ANCHOR_ESTABLISHED` | 3 |
 | SYNPROXY | `ddos_synproxy` | `ANCHOR_ESTABLISHED` | 3 |

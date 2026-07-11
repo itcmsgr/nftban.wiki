@@ -1,7 +1,7 @@
 # Blacklist & Threat Intelligence
 
 > Type: Module (composite)
-> Layer: L1/L2 — IP enforcement (manual, feeds, geographic policy)
+> Domain: IP reputation and policy enforcement (manual, feeds, geographic policy)
 > Since: v1.80.x
 > Config: multiple (see per-source configuration below)
 > Daemon dependency: Source-dependent — manual blacklist enforcement is
@@ -111,7 +111,7 @@ Attribution Rules).
 
 Operator issues `nftban ban <ip>` or an auto-detect module (LoginMon,
 portscan) adds an IP. The daemon writes the IP to `blacklist_manual_ipv4/ipv6`
-with a timeout. The kernel drops matching traffic at pipeline phase 3.
+with a timeout. The kernel drops matching traffic at pipeline Phase 2 (BAN).
 
 ### Configuration
 
@@ -303,7 +303,7 @@ ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb
 # Missing or empty = STALE (VAL-GEOBAN-001)
 
 # Check module states via validator
-nftban-validate --json | jq '.modules.blacklist'
+nftban validate --json | jq '.modules.blacklist'
 # Shows blacklist-related state as exposed by the current validator schema
 # Confirm manual/feeds/geoban sub-state fields against live output
 ```

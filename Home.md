@@ -33,7 +33,7 @@ When sources disagree, higher priority wins. Always.
 | Priority | Source | Role |
 |---|---|---|
 | 1 (highest) | **Kernel** (`nft list ruleset`) | What is actually enforcing right now |
-| 2 | **Validator** (`nftban-validate --json`) | Derives health state from kernel. Authoritative for interpretation. |
+| 2 | **Validator** (`nftban validate --json`) | Derives health state from kernel. Authoritative for interpretation. |
 | 3 | **CLI** (`nftban status`, `nftban health`) | Renders validator output. Never computes truth independently. |
 | 4 (lowest) | **Config** (`/etc/nftban/conf.d/`) | Operator intent. May disagree with kernel. |
 
@@ -94,29 +94,27 @@ Every claim about system state must trace to one of these evidence types:
 
 ---
 
-## Protection Modules
+## Protection and Security-Monitoring Modules
 
-| Module | Layer | Evidence | Strength | Daemon |
-|---|---|---|---|---|
-| [DDoS Protection](DDoS-Protection) | L3/L4 | 5 dedicated kernel counters | **Strong** | NO |
-| [BotGuard](BotGuard) | L7 HTTP | 6 dedicated kernel sets | **Strong** | YES |
-| [Portscan Detection](Portscan-Detection) | L3/L4 | Structure only (no counter) | **None** (validator cannot prove enforcement) | NO |
-| [Login Monitoring](Login-Monitoring) | L2 Auth | Journal events + shared sets | **Outside validator** (journal not read) | YES |
-| [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence) | L1 IP | Shared sets + shared counters | **Mixed** | Partial |
-| GeoBan | L1 IP | Shared set (`geoban`) + GeoIP DB + shared counter | **Mixed** | YES (sync) |
+See [Protection & Monitoring Modules](Protection-and-Monitoring-Modules) for the canonical inventory and reading notes.
 
-Additional modules (**not part of the validator truth model** — external integrations):
-
-| Module | Type | Notes |
-|---|---|---|
-| [Suricata IDS](Suricata-IDS-Integration) | L7 DPI | External integration, EVE JSON events |
-| [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion) | Advisory | Non-blocking, detection only |
+| Module | Protects or Monitors | Signal Source | Operation |
+|---|---|---|---|
+| [DDoS Protection](DDoS-Protection) | Network and transport-layer floods | nftables meters and counters | Kernel-enforced; daemon provides runtime management/telemetry where applicable |
+| [BotGuard](BotGuard) | HTTP abuse and connection attacks | nftables HTTP signals | Go daemon with centralized enforcement |
+| [BotScan](BotScan) | Malicious HTTP requests and exploit probes | Web access logs | Scheduled scanner + daemon consumer (centralized enforcement) |
+| [Portscan Detection](Portscan-Detection) | Reconnaissance and connection scanning | Connection-pattern analysis | Go daemon module + centralized enforcement |
+| [Login Monitoring](Login-Monitoring) | Brute-force and authentication abuse | Journald, service logs, panel logs, web-auth logs, Suricata | Go daemon detection + centralized enforcement (legacy shell path in-tree, not deployed) |
+| [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence) | Known hostile addresses (incl. GeoBan) | Manual entries and external intelligence feeds | Multiple producers with centrally synchronized enforcement |
+| [Suricata IDS Integration](Suricata-IDS-Integration) | IDS-detected network threats | Suricata EVE JSON (external IDS) | External IDS producer + NFTBan processing |
+| [RBL Monitoring](RBL-Monitoring) | Server-IP reputation and mail-delivery blocklisting risk | Public IPv4/IPv6 DNSBL checks | Scheduled and on-demand; observe-only; alerts and reports (no bans, no nftables writes) |
+| [DNS Tunnel Detection](DNS-Tunnel-Suspicion) | Suspicious DNS behavior | DNS-query analysis | Advisory and non-blocking |
 
 ---
 
 ## Validator Scope and Limitations
 
-The Go validator (`nftban-validate`) is a point-in-time kernel snapshot tool.
+The Go validator (`nftban validate`) is a point-in-time kernel snapshot tool.
 It reads `nft -j list ruleset`, evaluates the 4-axis model, and emits findings.
 
 **What the validator can prove:**
@@ -134,9 +132,14 @@ It reads `nft -j list ruleset`, evaluates the 4-axis model, and emits findings.
 - BotGuard module registration in daemon (journal check not performed)
 - GeoIP database freshness beyond file existence
 
-**The validator does not observe journal, logs, or daemon internals.** It is a
-kernel snapshot tool only. Absence of validator evidence is not evidence of
-absence — a module may be actively enforcing while the validator reports IDLE.
+**The core `nftban validate` binary does not observe journal, logs, or daemon
+internals** — it is a kernel snapshot tool. This is a boundary of the validator,
+not of NFTBan health overall: the broader health model incorporates bounded
+runtime and source-visibility evidence (module health checks, BotScan
+consumer-status, LoginMon source/heartbeat) where implemented — see
+[Known Limitations](Known-Limitations-and-Validation-Scope). Absence of
+*validator* evidence is not evidence of absence — a module may be actively
+enforcing while the validator axis reports IDLE.
 
 **Key consequence:** Some modules report IDLE due to validator scope, not lack
 of activity. IDLE means "no validator-observable evidence," not "module inactive."
@@ -203,7 +206,7 @@ For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 | **Architecture** | Go + Shell hybrid (~55K Go, ~110K Shell) |
 | **Enforcement** | nftables kernel (~30 named counters and 16 sets per family, 7 anchors per family) |
 | **Daemon** | `nftband` (Go) — writes to kernel sets, runs loginmon + BotGuard |
-| **Validator** | `nftban-validate` (Go) — read-only, ~1ms, frozen JSON schema |
+| **Validator** | `nftban validate` (Go) — read-only, ~1ms, frozen JSON schema |
 | **CLI** | `nftban` (Shell) — 117 command handlers across 73 top-level commands, presentation layer |
 
 ---
@@ -215,7 +218,7 @@ For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 nftban health
 
 # Check full validator output
-nftban-validate --json
+nftban validate --json
 
 # Enable modules
 nftban ddos enable
@@ -255,6 +258,14 @@ nftban geoban enable
 - [Known Limitations](Known-Limitations-and-Validation-Scope)
 - [Security Operations Guide](Security-Operations-Guide)
 
+### Operations, Communications & Reporting
+
+- [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations)
+- [Logging, Rotation & Retention](Logging-Rotation-and-Retention)
+- [Communications & Notifications](Communications-and-Notifications)
+- [Notification & Report Templates](Notification-and-Report-Templates)
+- [Audit Reports & Compliance](Audit-Reports-and-Compliance)
+
 ### Verification
 
 - [Binary Verification (SLSA)](Binary-Verification-SLSA)
@@ -272,7 +283,7 @@ nftban geoban enable
 
 ```bash
 # 1. System health (kernel-derived truth)
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 # "protected" / "idle" / "degraded" / "down"
 
 # 2. Kernel structure exists

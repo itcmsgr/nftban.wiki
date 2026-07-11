@@ -55,7 +55,7 @@ grep DDOS_ENABLED /etc/nftban/conf.d/ddos/main.conf.local
 nft list chain ip nftban ddos_protection
 
 # Validator derives the health interpretation:
-nftban-validate --json | jq '.modules.ddos'
+nftban validate --json | jq '.modules.ddos'
 ```
 
 ---
@@ -319,16 +319,16 @@ grep DDOS_ENABLED /etc/nftban/conf.d/ddos/main.conf.local
 nft list chain ip nftban ddos_protection
 
 # Check validator interpretation
-nftban-validate --json | jq '.modules.ddos'
+nftban validate --json | jq '.modules.ddos'
 
 # Check consistency (config vs kernel agreement)
-nftban-validate --json | jq '.findings[] | select(.code == "VAL-CONS-001")'
+nftban validate --json | jq '.findings[] | select(.code == "VAL-CONS-001")'
 # Findings = config says enabled but kernel objects missing
 
 # Verify .local override precedence
 cat /etc/nftban/conf.d/ddos/main.conf        # base: DDOS_ENABLED="false"
 cat /etc/nftban/conf.d/ddos/main.conf.local   # override: DDOS_ENABLED="true"
-nftban-validate --json | jq '.modules.ddos.config'
+nftban validate --json | jq '.modules.ddos.config'
 # Expected: "enabled" (.local wins)
 ```
 
@@ -350,3 +350,5 @@ nftban-validate --json | jq '.modules.ddos.config'
 - **BotGuard thresholds are in kernel rules and config.** The suspect rate/burst
   values in `main.conf` are applied to kernel meter rules at rebuild time.
   Changing them in config without rebuilding has no kernel effect.
+
+> See also: [Communications & Notifications](Communications-and-Notifications) (mail keys), [Logging, Rotation & Retention](Logging-Rotation-and-Retention), [Audit Reports & Compliance](Audit-Reports-and-Compliance), [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations).

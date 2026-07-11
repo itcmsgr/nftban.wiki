@@ -50,31 +50,31 @@ overall result.
 nftban smoke
 
   truth:
-    skip validator JSON (prerequisite not met: binary:nftban-validate)
-    skip health JSON (prerequisite not met: validator_present:nftban-validate)
+    skip validator JSON (prerequisite not met: binary:nftban validate)
+    skip health JSON (prerequisite not met: validator_present:nftban validate)
     ok status
 ```
 
 **Cause:**
 
-The `nftban-validate` binary is not installed. Smoke tests T1 and T2
+The `nftban validate` binary is not installed. Smoke tests T1 and T2
 require it for validator JSON and health JSON validation.
 
 **Verify:**
 
 ```bash
-command -v nftban-validate
+test -x /usr/lib/nftban/bin/nftban-validate
 # If empty or "not found" → binary is missing
 ```
 
 **Fix:**
 
-Reinstall or upgrade the NFTBan package. The `nftban-validate` binary
+Reinstall or upgrade the NFTBan package. The `nftban validate` binary
 should be included at `/usr/lib/nftban/bin/nftban-validate`.
 
 **Important:** This is correct SKIP behavior, not a smoke bug. Smoke
 detects the missing prerequisite and skips instead of failing. All
-production systems should have `nftban-validate` installed for full
+production systems should have `nftban validate` installed for full
 truth validation coverage.
 
 ---
@@ -325,7 +325,7 @@ enough context to diagnose most issues without further questions.
 
 These are expected behaviors, not bugs:
 
-- **T1/T2 SKIP when `nftban-validate` is missing.** Install the binary
+- **T1/T2 SKIP when `nftban validate` is missing.** Install the binary
   for full truth validation. Smoke correctly skips rather than failing.
 
 - **Module SKIP on some hosts despite being enabled.** Known edge case in

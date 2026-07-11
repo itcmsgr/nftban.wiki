@@ -9,7 +9,7 @@
 
 ## Purpose
 
-This page documents what the Go validator (`nftban-validate`) can observe
+This page documents what the Go validator (`nftban validate`) can observe
 and what it cannot. Every limitation listed here is a known boundary of the
 current validation model — not a bug, not a planned fix, not a promise.
 
@@ -36,8 +36,17 @@ The Go validator operates as a **point-in-time kernel snapshot tool**:
 | Named counter values | Meter contents (dynamic sets) |
 
 **Consequence:** Any evidence that requires journal queries, log parsing,
-or daemon IPC is outside the validator's scope. Modules that depend on
-these evidence sources have limited effective-axis reporting.
+or daemon IPC is outside the **core validator binary's** scope, so modules that
+depend on those sources have limited *validator-axis* reporting.
+
+> **This is a boundary of `nftban validate`, not of NFTBan health overall.**
+> The broader health model incorporates **bounded runtime and source-visibility
+> evidence** through separate surfaces where implemented — for example module
+> health checks, BotScan consumer-status and durable ban-evidence, and
+> LoginMon source-visibility / heartbeat signals. "Outside the validator's
+> scope" therefore does **not** mean "invisible to NFTBan." Keep three things
+> distinct: kernel enforcement truth (validator), bounded detector/runtime
+> evidence (module surfaces), and configuration intent.
 
 ---
 
@@ -138,7 +147,7 @@ daemon-running-but-module-failed scenario is not detected by the validator.
 | — | Source binding status (distroconf resolution) |
 
 **Known limitations:**
-- **Validator effective state is always IDLE.** The validator is a point-in-time
+- **Validator effective state defaults to IDLE.** The validator is a point-in-time
   kernel snapshot tool. Journal event queries for ENFORCING (`[EVENT] banned`)
   and OBSERVING (`[EVENT] login_failed`) evidence are outside its current
   scope. This is a limitation of the validator, not a statement about actual
@@ -247,7 +256,7 @@ an error — it is neutral.
 
 ```bash
 # Check what validator sees vs what kernel proves
-nftban-validate --json | jq '.modules'
+nftban validate --json | jq '.modules'
 # Compare with direct kernel queries:
 nft list counter ip nftban input_blacklist_manual_drop
 nft list counter ip nftban input_syn_rate_exceeded

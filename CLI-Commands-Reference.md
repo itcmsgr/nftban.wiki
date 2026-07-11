@@ -38,7 +38,7 @@ Every command is classified by trust level based on its data source:
 
 | Trust Level | Data Source | Meaning |
 |---|---|---|
-| **KERNEL-BACKED** | Kernel-derived via Go validator (`nftban-validate --json`) | Derived from nftables kernel state. Authoritative for health interpretation. |
+| **KERNEL-BACKED** | Kernel-derived via Go validator (`nftban validate --json`) | Derived from nftables kernel state. Authoritative for health interpretation. |
 | **DERIVED** | Computed from kernel + config + daemon state | Accurate but one step removed from kernel. |
 | **CONFIG-ONLY** | Config files (`/etc/nftban/conf.d/`) | Operator intent. Does NOT reflect runtime state. |
 | **PRESENTATION** | Formatting, UX display, orchestration | No truth claim. Informational only. |
@@ -55,7 +55,7 @@ DEGRADED, no other command may display PROTECTED.
 
 ## CLI ↔ Validator Alignment Rule
 
-CLI output must match `nftban-validate --json` for all truth fields.
+CLI output must match `nftban validate --json` for all truth fields.
 Any mismatch between CLI text and validator JSON is a bug (INV-CONS-001).
 
 | CLI shows | Must match validator field |
@@ -186,7 +186,7 @@ identical output to the canonical forms.
 
 ---
 
-### `nftban-validate`
+### `nftban validate`
 
 > Trust Level: KERNEL-BACKED (this IS the validator)
 
@@ -204,8 +204,8 @@ identical output to the canonical forms.
 
 | Invocation | Output |
 |---|---|
-| `nftban-validate` | Human-readable summary |
-| `nftban-validate --json` | Frozen JSON schema (M81-6) |
+| `nftban validate` | Human-readable summary |
+| `nftban validate --json` | Frozen JSON schema (M81-6) |
 
 **This is the single source of truth for derived health state.** All other
 commands that report health must read from this binary's output. Since v1.83.0
@@ -430,7 +430,7 @@ v1.80.x when describing behavior stable across the series.
 | `nftban health` | Default changed from 51-check scan to Go-backed truth table | #390 | Semantic |
 | `nftban health diagnostics` | New subcommand — old 51-check scan relocated here | #390 | Semantic |
 | `nftban health --auto-heal` / `--quiet` | Argument leak fixed (F1-F3) | #392 | Safety |
-| `nftban-validate` | Timer liveness findings (VAL-TIMER-001/002) | #388 | Semantic |
+| `nftban validate` | Timer liveness findings (VAL-TIMER-001/002) | #388 | Semantic |
 | All truth commands | Fallback warning when Go binary missing | #391 | Safety |
 | All truth commands | Schema version guard warns on binary/CLI version mismatch | #391 | Safety |
 
@@ -467,7 +467,7 @@ These patterns MUST NOT appear in any command output:
 
 ```bash
 # Verify CLI agrees with validator (INV-CONS-001)
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 nftban health truth
 # Both must show the same protection state
 
@@ -480,7 +480,7 @@ nftban config show
 # Must say "configured values" — never claim runtime truth
 
 # Verify module states match validator
-nftban-validate --json | jq '.modules.ddos'
+nftban validate --json | jq '.modules.ddos'
 nftban ddos status
 # Both must agree on ENABLED/DISABLED + PRESENT/MISSING
 ```

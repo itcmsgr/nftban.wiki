@@ -1,10 +1,10 @@
 # DDoS Protection
 
 > Type: Module
-> Layer: L1 — Traffic pressure (L3/L4)
+> Domain: Network and transport-layer attack mitigation
 > Since: v1.80.x
 > Config: `conf.d/ddos/main.conf` (`.local` override)
-> Daemon dependency: NO — kernel-only enforcement
+> Runtime: kernel-enforced (nftables meters/limits/penalty rules); the daemon proxies penalty set-writes and provides management/telemetry — packet-level enforcement does not require the daemon
 > Last verified: v1.218.7
 
 ---
@@ -13,7 +13,7 @@
 
 > See also: [Glossary](Glossary-and-Vocabulary) | [Health Model](Health-Model) | [Architecture](Architecture-Overview) | [Known Limitations](Known-Limitations-and-Validation-Scope)
 
-DDoS protection is a L3/L4 module that filters malformed packets, enforces
+DDoS protection is a network/transport-layer module that filters malformed packets, enforces
 per-IP connection limits, applies SYN rate limiting, and implements a
 graduated penalty ladder for repeat offenders. All enforcement is kernel-only
 via nftables rules — the daemon is not required for packet-level protection.
@@ -27,10 +27,10 @@ pipeline. Each chain handles a distinct class of traffic pressure:
 
 | Chain | Pipeline Phase | Purpose |
 |---|---|---|
-| `ddos_sanity` | Phase 1 (Hygiene) | Drops malformed packets (Xmas, NULL, non-SYN new, fragmented) |
-| `ddos_penalty` | Phase 3 (Ban) | Graduated penalty ladder for IPs in penalty sets |
-| `ddos_prefix` | Phase 5 (Detect) | Per /24 prefix SYN and connection rate limiting (IPv4). Per /64 prefix in IPv6. |
-| `ddos_protection` | Phase 5 (Detect) | Per-IP connection limits for SMTP, DNS, ICMP, UDP. Rate limiting. |
+| `ddos_sanity` | Phase 0 (HYGIENE) | Drops malformed packets (Xmas, NULL, non-SYN new, fragmented) |
+| `ddos_penalty` | Phase 3 (ESTABLISHED) | Graduated penalty ladder for IPs in penalty sets |
+| `ddos_prefix` | Phase 5 (SERVICE) | Per /24 prefix SYN and connection rate limiting (IPv4). Per /64 prefix in IPv6. |
+| `ddos_protection` | Phase 5 (SERVICE) | Per-IP connection limits for SMTP, DNS, ICMP, UDP. Rate limiting. |
 
 ### Enforcement pipeline
 
@@ -41,12 +41,12 @@ per-host configurable). As of v1.197.0:
 
 ```mermaid
 flowchart TD
-    P([Inbound packet]) --> S{ddos_sanity<br/>Phase 1 hygiene}
+    P([Inbound packet]) --> S{ddos_sanity<br/>Phase 0 hygiene}
     S -- "Xmas / NULL / non-SYN-new / fragmented" --> D1[DROP]
-    S -- clean --> PEN{ddos_penalty<br/>Phase 3 ban ladder}
+    S -- clean --> PEN{ddos_penalty<br/>Phase 3 ESTABLISHED ladder}
     PEN -- "source in ban set" --> D2[DROP]
     PEN -- "in rate-limit set, over limit" --> D3[DROP]
-    PEN -- "within limit / not penalised" --> CT{Per-IP connection limits<br/>ct count · Phase 5}
+    PEN -- "within limit / not penalised" --> CT{Per-IP connection limits<br/>ct count · Phase 4}
     CT -- "SSH &gt; 15 concurrent" --> D4[DROP]
     CT -- "HTTP/HTTPS &gt; 200 concurrent" --> D5[DROP]
     CT -- "Mail/SMTP &gt; 30 concurrent" --> D6[DROP]
@@ -56,7 +56,7 @@ flowchart TD
     PFX -- "prefix SYN/conn flood" --> D8[DROP]
     PFX -- "ok" --> PROT{ddos_protection<br/>SMTP/DNS/ICMP/UDP flood}
     PROT -- "service flood" --> D9[DROP]
-    PROT -- "ok" --> ADM([Service admission · Phase 6])
+    PROT -- "ok" --> ADM([Service admission · Phase 5])
 ```
 
 The textual `Traffic flow` below is the precise per-rule reference; the diagram
@@ -68,7 +68,7 @@ is a navigational overview of the same path. Enforcement is kernel-only — see
 ```
 Packet arrives at input chain
     │
-    ├── Phase 1: jump ddos_sanity
+    ├── Phase 0: jump ddos_sanity
     │   Xmas/NULL/non-SYN-new/frag → DROP
     │   Clean → return to input chain
     │
@@ -78,7 +78,7 @@ Packet arrives at input chain
     │   IP in rate-limit set + within limit → return
     │   IP not in penalty sets → return
     │
-    ├── Phase 5: (after established/ICMP accept)
+    ├── Phase 4: (after established/ICMP accept)
     │   SSH: > 15 concurrent per IP → DROP (input_ct_ssh_drop)
     │   HTTP: > 200 concurrent per IP → DROP (input_ct_http_drop)
     │   Mail: > 30 concurrent per IP → DROP (input_ct_mail_drop)
@@ -87,7 +87,7 @@ Packet arrives at input chain
     │   jump ddos_protection → SMTP/DNS/ICMP/UDP flood protection
     │
     ▼
-  Continue to service admission (Phase 6)
+  Continue to service admission (Phase 5)
 ```
 
 ### Kernel-only enforcement
@@ -254,7 +254,7 @@ nft list counter ip nftban input_syn_rate_exceeded
 # Counter > 0 = ENFORCING. Counter = 0 = NEUTRAL (not failure).
 
 # Check module state via validator
-nftban-validate --json | jq '.modules.ddos'
+nftban validate --json | jq '.modules.ddos'
 # Expected: {"config":"enabled","structural":"present","effective":"enforcing"}
 # or effective:"idle" if all counters are zero
 
@@ -263,7 +263,7 @@ nft list chain ip nftban ddos_protection | grep -c "comment"
 # Expected: > 0. Zero = DEGRADED (B80-3).
 
 # Check residual state (when disabled)
-nft list chains ip nftban | grep ddos
+nft list table ip nftban | grep ddos
 # If chains exist while DDOS_ENABLED="false" → valid residual
 ```
 

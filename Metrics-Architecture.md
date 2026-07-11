@@ -110,13 +110,13 @@ operator bans — cannot attribute.
 
 | Counter | Phase | Meaning |
 |---|---|---|
-| `anchor_hygiene` | 1 | Packets entered pipeline |
-| `anchor_trusted` | 2 | Reached trust phase |
-| `anchor_ban` | 3 | Reached ban enforcement |
-| `anchor_established` | 4 | Reached connection tracking |
-| `anchor_detect` | 5 | Reached detection phase |
-| `anchor_service` | 6 | Reached service admission |
-| `anchor_final` | 7 | Reached final drop |
+| `anchor_hygiene` | 0 | Packets entered pipeline |
+| `anchor_trusted` | 1 | Reached trust phase |
+| `anchor_ban` | 2 | Reached ban enforcement |
+| `anchor_established` | 3 | Reached connection tracking |
+| `anchor_detect` | 4 | Reached detection phase |
+| `anchor_service` | 5 | Reached service admission |
+| `anchor_final` | 6 | Reached final drop |
 
 **Flow validation:** If `anchor_hygiene > 0` but a later anchor = 0, the
 pipeline is structurally broken between those phases.
@@ -147,6 +147,31 @@ How each module's effective state is derived from kernel evidence:
 | LoginMon | Journal (outside validator) | Never from validator | Always (validator limitation) |
 | Blacklist (manual) | Dedicated set + counter | Elements > 0 AND drops > 0 | Elements = 0 |
 | Blacklist (feeds/geoban) | Shared set + shared counter | `input_blacklist_drop` > 0 (family level) | Counter = 0 |
+
+---
+
+## Daemon `/metrics` endpoint
+
+The Go daemon (`nftband`) exposes a Prometheus-compatible endpoint at
+`http://127.0.0.1:9580/metrics`, registered via `promauto` on the default
+registry. It is **loopback-restricted** (`127.0.0.1`/`::1`), so Prometheus,
+VictoriaMetrics, or vmagent must run on the same host or reach it over an SSH
+tunnel. (Note: the `:9580` listener also serves `/health` and `/api/v1/*`, which
+are **not** loopback-restricted — firewall `:9580` to trusted sources.)
+
+The exact set of emitted metric names is defined by the daemon registrants
+(`internal/metrics/`, `internal/watchdog/metrics.go`) — treat any published
+count as a dated snapshot generated from code, not a fixed contract.
+
+**Two metric surfaces, not one relay.** The daemon `/metrics` endpoint and the
+shell unified exporter are **distinct** surfaces. The unified exporter is **not**
+a pure relay of daemon metrics: it independently reads kernel counters
+(`nft list counters`), collects some local/file-backed signals, and writes a
+Prometheus textfile. Validator-backed health surfaces use the validator as their
+canonical kernel-evidence source, which reduces — but does not eliminate —
+independent kernel inspection across shell paths. Do not assume a single metric
+value is computed identically on both surfaces; reconcile by source when they
+disagree.
 
 ---
 
@@ -213,7 +238,7 @@ done
 cat /var/lib/nftban/metrics/nftban.prom 2>/dev/null | head -10
 
 # Check via validator
-nftban-validate --json | jq '.modules.ddos.effective'
+nftban validate --json | jq '.modules.ddos.effective'
 # "enforcing" if any DDoS counter > 0, "idle" if all zero
 ```
 

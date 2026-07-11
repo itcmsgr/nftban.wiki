@@ -25,7 +25,7 @@ Before any investigation, establish the current system state:
 nftban health
 
 # Step 2: If DEGRADED or DOWN — check findings
-nftban-validate --json | jq '.status, .findings'
+nftban validate --json | jq '.status, .findings'
 
 # Step 3: Check daemon
 systemctl status nftband
@@ -46,7 +46,7 @@ what is structurally wrong. Findings tell you what to fix.
 
 ```bash
 # What is wrong?
-nftban-validate --json | jq '.findings[] | {code, severity, message, remediation}'
+nftban validate --json | jq '.findings[] | {code, severity, message, remediation}'
 ```
 
 ### Common findings and fixes
@@ -226,7 +226,7 @@ nftban firewall rebuild
 ### Decision tree
 
 ```
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
     │
     ├── "protected" → system is fine
     ├── "idle" → system is fine (no traffic)
@@ -261,7 +261,7 @@ All counters reset to zero after rebuild. This is expected.
 
 ```bash
 # Verify structure is intact
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 # Expected: "protected" or "idle"
 
 # Check anchors
@@ -350,7 +350,7 @@ Every operational action should end with verification:
 
 ```bash
 # After any change — verify system state
-nftban-validate --json | jq '.status'
+nftban validate --json | jq '.status'
 
 # After ban/unban — verify set state
 nft list set ip nftban blacklist_manual_ipv4

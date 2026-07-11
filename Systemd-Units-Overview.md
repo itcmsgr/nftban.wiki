@@ -11,7 +11,10 @@
 > See also: [Architecture](Architecture-Overview) | [Configuration](Configuration-Reference)
 
 This page lists all NFTBan systemd units, their purpose, scheduling, and
-dependencies. NFTBan uses 28 services and 19 timers.
+dependencies. NFTBan ships 30 service units, 23 timer units, and 1 socket unit
+(snapshot verified at v1.220.1 / commit `a8298cba`; the authoritative inventory
+is the shipped `install/systemd/*` unit set — regenerate these totals rather than
+hand-editing them).
 
 ---
 
@@ -33,7 +36,7 @@ validator status define system state.
 - Timers stopped → system degrades over time (stale feeds, no health cache)
 - Kernel broken → system DOWN regardless of service status
 
-Operators must rely on validator output (`nftban-validate`), not service status.
+Operators must rely on validator output (`nftban validate`), not service status.
 
 **Failure propagation:** Timer stops → feeds become stale → blacklist data
 outdated → enforcement degrades over time. This is why the validator checks
@@ -57,7 +60,7 @@ timer liveness (VAL-TIMER-001).
 
 This is the primary Go daemon. It writes to kernel sets. If it stops,
 daemon-dependent modules (BotGuard, LoginMon) cannot issue new protection
-actions. Kernel-only modules (DDoS, Portscan) continue enforcing.
+actions. Existing kernel-enforced drops (e.g. DDoS meters, already-issued bans) continue during a daemon outage. Note Portscan is NOT kernel-only: its kernel chain only LOGS — new portscan detection and bans require a userspace consumer, so new portscan bans pause while that consumer is down.
 
 ### `nftban-firewall-init.service` — Boot-time schema load
 
@@ -204,7 +207,7 @@ systemctl is-active nftband
 # Expected: "active"
 
 # Check validator timer finding
-nftban-validate --json | jq '.findings[] | select(.code | startswith("VAL-TIMER"))'
+nftban validate --json | jq '.findings[] | select(.code | startswith("VAL-TIMER"))'
 # Empty = no timer issues
 
 # Check maintenance ran recently
@@ -225,3 +228,5 @@ journalctl -u nftban-maintenance --since "30 min ago" --no-pager | tail -3
 - **Timer liveness is checked by validator** but individual timer health is not.
   A specific timer can be stopped without triggering a finding — only zero
   total timers triggers VAL-TIMER-001.
+
+> See also: [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations) for operational workflows (this page is the unit inventory).

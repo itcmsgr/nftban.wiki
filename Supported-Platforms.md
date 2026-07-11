@@ -22,15 +22,17 @@ If a platform or behavior is not described here, it is not a design input.
 
 | Generation | Red Hat Family (RPM) | Kernel | Debian/Ubuntu Family (DEB) | Kernel | Networking (NFT) |
 |------------|----------------------|--------|---------------------------|--------|------------------|
-| **Tier 1 -- Future** | RHEL 10.1 / Rocky 10.1 / AlmaLinux 10.1 | 6.12 LTS | Ubuntu 26.04 / Debian 13 | 6.12 / 6.15+ | nftables 1.1 (legacy removed) |
-| **Tier 0 -- Focus** | RHEL 9.7 / Rocky 9.7 / AlmaLinux 9.7 | 5.14* | Ubuntu 24.04 / Debian 12 | 6.8 / 6.1 | nftables 1.0 (native) |
-| **Tier 2 -- Legacy** | RHEL 8.10 / Rocky 8.10 / AlmaLinux 8.10 | 4.18 | Ubuntu 22.04 / Debian 11 | 5.15 / 5.10 | nftables 0.9 (hybrid) |
+| **Tier 0 -- Primary** | RHEL 9 / Rocky 9 / AlmaLinux 9 | 5.14* | Ubuntu 24.04 / Debian 12 | 6.8 / 6.1 | nftables 1.0 (native) |
+| **Tier 1 -- Newer Supported** | RHEL 10 / Rocky 10 / AlmaLinux 10 | 6.12 LTS | Ubuntu 26.04 / Debian 13 | 6.12 / 6.15+ | nftables 1.1 (legacy removed) |
+| **Tier 2 -- Older Supported / Best-Effort** | — | — | Ubuntu 22.04 | 5.15 | nftables 1.0 |
+
+> **Package release targets:** Tier 0 + Tier 1 + Ubuntu 22.04 (Tier 2). RHEL/Rocky/AlmaLinux 8 and Debian 11 are **historical compatibility references only** — they are **not** current release-package targets and receive no design decisions. See the [Installation Guide](Installation-Guide) for the exact released `.deb`/`.rpm` set.
 
 ### Legend
 
-- **Tier 0 (Focus):** must build, test, and pass receipt-based audit
-- **Tier 1 (Future):** planned targets; architecture must accommodate, CI is limited/scheduled
-- **Tier 2 (Legacy):** best-effort compatibility only; no new design decisions
+- **Tier 0 (Primary):** primary/recommended; must build, test, and pass receipt-based audit
+- **Tier 1 (Newer Supported):** released and packaged; architecture must accommodate; periodic CI validation
+- **Tier 2 (Older Supported / Best-Effort):** best-effort compatibility for an older packaged LTS; no new design decisions
 
 ---
 
@@ -46,24 +48,25 @@ NFTBan must build, package, and validate correctly on:
 
 Passing receipt-based validation on these platforms defines correctness.
 
-### Tier 1 -- Future Targets
+### Tier 1 -- Newer Supported Targets
 
-These platforms define forward compatibility requirements:
+These platforms are released, packaged, and installable:
 
-- **Rocky Linux 10.x** (released June 11, 2025)
-- **Debian 13** (released Aug 9, 2025)
-- **Ubuntu 26.04 LTS** (scheduled April 23, 2026)
+- **Rocky Linux / AlmaLinux / RHEL 10** (EL10, released 2025)
+- **Debian 13** (released 2025)
+- **Ubuntu 26.04 LTS** (Resolute Raccoon, released 2026)
 
 Rules:
+- Released `.deb`/`.rpm` assets via CI build for each target
 - Supported via architecture and central distro configs
 - Periodic CI validation (nightly/weekly)
 - No hardcoded kernel, nftables, or systemd assumptions
 
-### Tier 2 -- Legacy Compatibility
+### Tier 2 -- Older Supported / Best-Effort
 
-- **Rocky/RHEL 8.x**
-- **Ubuntu 22.04 LTS**
-- **Debian 11**
+- **Ubuntu 22.04 LTS** (released `.deb` package target)
+
+Historical compatibility references only (not current release-package targets, no design decisions): **Rocky / AlmaLinux / RHEL 8.x**, **Debian 11**.
 
 Rules:
 - Must not break catastrophically
@@ -89,9 +92,14 @@ Legacy iptables kernel modules are removed in Tier 1 platforms. Only nftables is
 
 Requirements:
 - Use `nft` CLI or libnftables (>= 1.1)
-- Always use the `inet` family (IPv4 + IPv6 unified)
 
-Standard rule syntax:
+> **NFTBan schema note:** NFTBan does **not** use a combined `inet` table. It uses
+> **separate `ip nftban` and `ip6 nftban` tables** with per-family typed sets and
+> independent IPv4/IPv6 validation (parity required across both). The generic
+> `inet` example below is illustrative nftables syntax only — it is **not** NFTBan's
+> schema. See [NFT Schema & Validator Model](NFT-Schema-Validation).
+
+Generic nftables rule syntax (illustrative, not NFTBan's schema):
 ```bash
 nft add rule inet filter input tcp dport 22 accept
 ```

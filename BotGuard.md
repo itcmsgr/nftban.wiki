@@ -229,7 +229,7 @@ nft -j list set ip nftban http_bot_ban | jq '.nftables[].set.elem | length'
 # > 0 = ENFORCING. 0 or missing = check other enforcement sets
 
 # Check module state via validator
-nftban-validate --json | jq '.modules.botguard'
+nftban validate --json | jq '.modules.botguard'
 # Expected when idle: {"config":"enabled","structural":"present","runtime":"running","effective":"idle"}
 # Expected when enforcing: effective:"enforcing"
 

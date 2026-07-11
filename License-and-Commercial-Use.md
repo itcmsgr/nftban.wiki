@@ -66,7 +66,7 @@ The Mozilla Public License 2.0 is a **file-level copyleft** license. This means:
 - Distributing a modified version under the NFTBan name
 - Using the NFTBan name or logo in advertising
 
-Contact **legal@itcms.gr** for commercial licensing or trademark inquiries.
+Contact **legal@nftban.com** for commercial licensing or trademark inquiries.
 
 ---
 

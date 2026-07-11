@@ -1,10 +1,10 @@
 # Login Monitoring (LoginMon)
 
 > Type: Module
-> Layer: L2 — Authentication brute-force detection
+> Domain: Authentication and access-event monitoring
 > Since: v1.36.0 (Go pipeline since v1.80.x)
 > Config: `conf.d/login_alert.conf` (`.local` override)
-> Daemon dependency: YES — daemon required for all module operation
+> Runtime: the deployed runtime is the Go daemon (`loginmon`) module with centralized enforcement. A legacy shell/classic path exists in-tree but is not wired to a systemd unit. Evidence sources are **mixed** — journald, service logs, control-panel logs, web-auth logs, and Suricata authentication signals — with per-source visibility and starvation handling.
 
 ---
 
@@ -41,7 +41,7 @@ Log files → daemon file watchers → parser pipeline → scorer → ban → ke
 4. **Ban decision**: when score threshold is exceeded, the daemon adds the IP
    to `blacklist_manual_ipv4/ipv6` with a timeout
 5. **Kernel enforcement**: the manual blacklist set is checked at pipeline
-   phase 3 (Ban Enforcement) by the `input_blacklist_manual_drop` rule
+   Phase 2 (BAN) by the `input_blacklist_manual_drop` rule
 
 ### Log path resolution
 
@@ -211,7 +211,7 @@ nft list counter ip nftban input_blacklist_manual_drop
 # Counter = 0 = NEUTRAL
 
 # Check module state via validator
-nftban-validate --json | jq '.modules.loginmon'
+nftban validate --json | jq '.modules.loginmon'
 # Expected: {"config":"enabled","structural":"present","runtime":"running","effective":"idle"}
 # Note: effective is "idle" by default — validator does not query journal
 ```

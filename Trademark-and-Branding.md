@@ -31,7 +31,7 @@ Include attribution where practical:
 
 ## Prohibited Use
 
-Without prior written permission from **legal@itcms.gr**, you may not:
+Without prior written permission from **legal@nftban.com**, you may not:
 
 | Category | Prohibition |
 |----------|-------------|
@@ -71,7 +71,7 @@ Forks may state "a fork of NFTBan" or "based on NFTBan" for factual attribution.
 | Offering a SaaS called "NFTBan" | No — requires permission |
 | Using NFTBan logo in commercial materials | No — requires permission |
 
-Contact **legal@itcms.gr** for commercial licensing or co-branding.
+Contact **legal@nftban.com** for commercial licensing or co-branding.
 
 ---
 

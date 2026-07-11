@@ -3,7 +3,7 @@
 > Type: Architecture
 > Scope: How NFTBan derives system health from kernel evidence
 > Since: v1.80.x (4-axis model formalized in v1.81.0)
-> Authority: Go validator (`nftban-validate`)
+> Authority: Go validator (`nftban validate`)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
@@ -80,6 +80,34 @@ later checks.
 This order matters: structural problems are detected before runtime checks,
 and runtime checks before effective checks. A module with MISSING structure
 never reaches the effective axis.
+
+---
+
+## Validator vs Watchdog (Boundary Clarification)
+
+NFTBan has two independent monitoring systems. They answer different questions
+and must not be confused.
+
+| System | Question it answers | Inputs | Outputs |
+|---|---|---|---|
+| **Validator** | Is the firewall protecting correctly? | Kernel state (`nft -j list ruleset`), systemd, config | PROTECTED / DEGRADED / DOWN / IDLE |
+| **Watchdog** | Is the daemon running within resource bounds? | `/proc`, Go runtime, nftables (netlink) | Pressure scores, operating modes |
+
+**Key distinction:** The validator can report PROTECTED while the watchdog is
+in DEGRADED mode. This is not a contradiction — it means the firewall is
+enforcing correctly but the daemon is under resource pressure.
+
+**The validator does not:** monitor CPU/memory/disk pressure; track daemon RSS
+or goroutine count; adjust daemon behavior (workers, collection intervals); read
+from the watchdog.
+
+**The watchdog does not:** evaluate kernel health or module states; compute
+PROTECTED/DEGRADED/DOWN/IDLE; interpret kernel counters or set populations;
+override validator health conclusions.
+
+Both systems produce Prometheus metrics on the daemon `/metrics` endpoint.
+Validator health is at `nftban_schema_validation_status` and
+`nftban_health_status`. Watchdog pressure is at `nftban_pressure_score{dim}`.
 
 ---
 
@@ -413,14 +441,14 @@ nftban health truth
 nftban health truth --json
 
 # View raw validator output
-nftban-validate --json | jq '.status, .modules, .consistency, .findings'
+nftban validate --json | jq '.status, .modules, .consistency, .findings'
 
 # Verify a specific module state
-nftban-validate --json | jq '.modules.botguard'
+nftban validate --json | jq '.modules.botguard'
 # Expected: {"config":"enabled","structural":"present","runtime":"running","effective":"idle"}
 
 # Check findings
-nftban-validate --json | jq '.findings[]'
+nftban validate --json | jq '.findings[]'
 # Empty array = no issues. Each finding has code + severity + message.
 ```
 
@@ -437,3 +465,16 @@ nftban-validate --json | jq '.findings[]'
   during restart may show transient DEGRADED.
 - **Set element counting:** Requires per-set `nft -j list set` queries (one exec
   per set). Currently covers enforcement-critical sets only.
+
+### Health vs Pressure
+
+The health model described on this page covers **protection correctness**.
+It does not cover runtime resource management. For pressure monitoring,
+operating modes (NORMAL/DEGRADED/SURVIVAL), server profiles, and adaptive
+behavior under load, see [Watchdog & Profiles](Watchdog-and-Resource-Profiles).
+
+A system can be simultaneously:
+- PROTECTED (validator) + NORMAL (watchdog) — healthy and running well
+- PROTECTED (validator) + DEGRADED (watchdog) — protecting but under pressure
+- DEGRADED (validator) + NORMAL (watchdog) — structure broken but resources OK
+- DOWN (validator) + SURVIVAL (watchdog) — both systems report problems

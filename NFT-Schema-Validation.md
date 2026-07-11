@@ -64,7 +64,7 @@ specifies what must exist in the kernel for NFTBan to function.
 
 The schema contract remains identical regardless of how it is generated or
 loaded. Operators should rely on kernel state (`nft list ruleset`) and
-validator output (`nftban-validate`), not on implementation details.
+validator output (`nftban validate`), not on implementation details.
 
 ### Current implementation
 
@@ -85,11 +85,11 @@ nftables ruleset (text)
 nft -f (atomic load into kernel)
     │ verified by
     ▼
-nftban-validate (Go validator)
+nftban validate (Go validator)
 ```
 
 Future versions will migrate schema generation to Go as part of the unified
-control plane (1.90.x direction). The schema contract, kernel objects, and
+control plane. The schema contract, kernel objects, and
 validator checks remain unchanged.
 
 ### Atomic rebuild
@@ -100,6 +100,13 @@ Schema is regenerated and loaded atomically via `nftban firewall rebuild`:
 2. Validate generated schema (Go validator)
 3. If valid → atomic flush + load
 4. If invalid → abort, keep existing ruleset
+
+> **Scope of atomicity.** This transactional guarantee applies to the **full
+> ruleset rebuild** (`nft -f`, all rules or none). It does **not** mean every
+> nftables mutation is a single transaction: incremental set-element updates
+> (ban/unban, add/delete) and set synchronization/reconciliation follow their
+> own separate atomicity and reconciliation contracts. Do not read "atomic
+> rebuild" as "all mutations are atomic."
 
 **Invariant:** If rebuild validation fails, the existing ruleset is preserved.
 No partial state. Since v1.70.0, rebuild failure is FATAL — no fallback reload.
@@ -174,13 +181,13 @@ finding VAL-CHAIN-004).
 
 | Anchor | Phase | Purpose |
 |---|---|---|
-| `ANCHOR_HYGIENE` | 1 | Packets entered pipeline |
-| `ANCHOR_TRUSTED` | 2 | Passed sanity, entering trust phase |
-| `ANCHOR_BAN` | 3 | Entering ban enforcement |
-| `ANCHOR_ESTABLISHED` | 4 | Entering connection tracking |
-| `ANCHOR_DETECT` | 5 | Entering detection phase |
-| `ANCHOR_SERVICE` | 6 | Entering service admission |
-| `ANCHOR_FINAL` | 7 | End of pipeline (default drop) |
+| `ANCHOR_HYGIENE` | 0 | Packets entered pipeline |
+| `ANCHOR_TRUSTED` | 1 | Passed sanity, entering trust phase |
+| `ANCHOR_BAN` | 2 | Entering ban enforcement |
+| `ANCHOR_ESTABLISHED` | 3 | Entering connection tracking |
+| `ANCHOR_DETECT` | 4 | Entering detection phase |
+| `ANCHOR_SERVICE` | 5 | Entering service admission |
+| `ANCHOR_FINAL` | 6 | End of pipeline (default drop) |
 
 Anchors are named counters with comment markers in the input chain.
 They must be present in strict order. ANCHOR_FINAL must be last.
@@ -194,7 +201,7 @@ full 7-phase packet flow.
 
 ### What it does
 
-The Go validator (`nftban-validate`) reads the live kernel state via
+The Go validator (`nftban validate`) reads the live kernel state via
 `nft -j list ruleset` and verifies structural integrity.
 
 | Check | What it verifies | Finding on failure |
@@ -222,8 +229,8 @@ The Go validator (`nftban-validate`) reads the live kernel state via
 ### Execution
 
 ```bash
-nftban-validate           # human-readable summary
-nftban-validate --json    # frozen JSON schema (M81-6)
+nftban validate           # human-readable summary
+nftban validate --json    # frozen JSON schema (M81-6)
 ```
 
 Execution time: ~1ms. Exit codes: 0 = PROTECTED/IDLE, 1 = DEGRADED, 2 = DOWN.
@@ -332,7 +339,7 @@ nft list tables
 # Expected: "table ip nftban" and "table ip6 nftban"
 
 # Check base chains
-nft list chains ip nftban | grep "chain "
+nft list table ip nftban | grep '^[[:space:]]*chain '
 # Expected: input, forward, output + helper chains
 
 # Check anchors
@@ -344,7 +351,7 @@ nft list sets ip nftban | grep "set "
 # Expected: whitelist, blacklist (both), port sets
 
 # Run validator
-nftban-validate --json | jq '.status, .findings'
+nftban validate --json | jq '.status, .findings'
 # status = "protected" or "idle" if healthy
 # findings = [] if no issues
 
@@ -366,7 +373,7 @@ git diff --exit-code internal/validator/schema_generated.go
   before a module jump could shadow the module without detection.
 - **Schema generation is currently shell-based.** The schema contract is
   language-agnostic. Current implementation uses `nft_schema.sh`. Future
-  versions will use Go (1.90.x direction). The contract, kernel objects,
+  versions will use Go. The contract, kernel objects,
   and validator checks are unchanged by this migration.
 - **Codegen drift is possible.** If the schema definition changes without
   re-running codegen, `schema_generated.go` becomes stale. CI gate G3-4

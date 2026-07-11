@@ -1,10 +1,10 @@
 # Portscan Detection
 
 > Type: Module
-> Layer: L1 — Traffic pressure (L3/L4)
+> Domain: Network reconnaissance and connection scanning
 > Since: v1.80.x
 > Config: `conf.d/portscan/main.conf` (`.local` override)
-> Daemon dependency: NO (kernel logging is self-contained; userspace analysis is optional)
+> Runtime: multiple modes — a Go daemon (`portscan`) module plus a classic kernel-logging + userspace-analysis path (and a Suricata-fed path where configured). Enforcement is centralized. Kernel logging emits **detection evidence** (LOG), not bans; a ban is issued through the daemon-owned path.
 
 ---
 
@@ -50,7 +50,7 @@ The classic detector runs periodically (via maintenance timer) and:
 4. If thresholds are exceeded → issues a ban via `blacklist_manual_ipv4/ipv6`
 
 Bans from portscan detection land in the **shared manual blacklist set**
-and are enforced at pipeline phase 3 (Ban Enforcement) by the
+and are enforced at pipeline Phase 2 (BAN) by the
 `input_blacklist_manual_drop` counter.
 
 ### Detection modes
@@ -190,7 +190,7 @@ journalctl -k --since "1 hour ago" | grep "NFTBAN_PORTSCAN" | head -5
 # Zero entries = no suspicious traffic logged (NEUTRAL, not failure)
 
 # Check module state via validator
-nftban-validate --json | jq '.modules.portscan'
+nftban validate --json | jq '.modules.portscan'
 # Expected: {"config":"enabled","structural":"present","effective":"idle"}
 # effective is always "idle" — no counter evidence available
 
