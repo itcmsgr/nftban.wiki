@@ -2,7 +2,7 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Statistics snapshot: v1.203.0 (2026-06-25). Page last verified: v1.218.7 (the figures below are from the v1.203.0 snapshot).
+> Statistics snapshot: v1.220.3 (2026-07-11). Page last verified: v1.220.3.
 
 ---
 
@@ -12,37 +12,37 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~175,300 (non-blank, non-comment)** |
+| **Large** | 50,000 - 250,000 | **~183,000 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (snapshot as of v1.203.0)
+## Code Summary (snapshot as of v1.220.3)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~118,000 |
-| **Go** (non-test) | ~57,400 |
-| **Total code** | **~175,300** |
+| **Shell (Bash)** | ~124,100 |
+| **Go** (non-test) | ~58,900 |
+| **Total code** | **~183,000** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 474 |
-| Go files (.go, non-test) | 356 |
-| Go test files (*_test.go) | 229 |
-| Go packages (internal/) | 94 |
+| Shell files (.sh) | 534 |
+| Go files (.go, non-test) | 363 |
+| Go test files (*_test.go) | 248 |
+| Go packages (internal/) | 95 |
 | CI/CD workflows | 33 |
-| Systemd services | 29 |
-| Systemd timers | 22 |
-| Total tracked files | 1,572 |
+| Systemd services | 30 |
+| Systemd timers | 23 |
+| Total tracked files | 1,672 |
 
 ---
 
 ## Language Ratio
 
 ```
-Shell (Bash)  ██████████████████████████░░░░░░░░░░░░  67%
-Go            █████████████████████████████████░░░░░  33%
+Shell (Bash)  ███████████████████████████░░░░░░░░░░░  68%
+Go            █████████████████████████████████░░░░░  32%
 ```
 
 The project is a **Go + Shell hybrid**:
@@ -94,9 +94,10 @@ for install/repair operations is `nftban-installer`.
 
 | Type | Count |
 |---|---|
-| Systemd services | 28 |
-| Systemd timers | 19 |
-| Total systemd units | 47 |
+| Systemd services | 30 |
+| Systemd timers | 23 |
+| Systemd sockets | 1 |
+| Total systemd units | 54 |
 
 ---
 
@@ -117,8 +118,8 @@ for install/repair operations is `nftban-installer`.
 |---|---|
 | First commit | 2025-09-01 |
 | Current version | see [GitHub Releases](https://github.com/itcmsgr/nftban/releases) |
-| Total commits | 3,730 |
-| Contributors | 4 |
+| Total commits | 3,858 |
+| Contributors | 5 git author identities (1 human maintainer + 2 CI bots + 1 legacy root commit) |
 | License | MPL-2.0 |
 
 ### Version milestones
@@ -166,6 +167,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.140.0 | 2026-05 | 101,538 | 53,608 | 155,146 | 336 | 166 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 | v1.166.0 | 2026-06 | 110,204 | 54,610 | 164,814 | 340 | 182 | RPM packaging correctness + templates %files dedup |
 | v1.203.0 | 2026-06 | 117,961 | 57,370 | 175,331 | 356 | 229 | Whitelist durable reconcile + blacklist file-entry fail-open fix (topology cleanup) |
+| v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 
 ### Trends
 
