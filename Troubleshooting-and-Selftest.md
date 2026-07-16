@@ -340,3 +340,9 @@ These are expected behaviors, not bugs:
 - **Selftest uses RFC 5737 test IPs.** Ban/unban lifecycle tests use
   `198.51.100.99` (IPv4) and `2001:db8::dead:beef` (IPv6). These are
   documentation-range addresses that do not route on the internet.
+
+---
+
+## See also
+
+- [Startup Lifecycle & Readiness](Startup-Lifecycle-and-Readiness) — diagnosing a daemon that is `activating`, not ready, or blocked in a startup phase (v1.221.0+)

@@ -11,6 +11,7 @@
 * [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
 * [NFT Schema & Validator Model](NFT-Schema-Validation)
 * [Health & Validation](Health-Model)
+* [Startup Lifecycle & Readiness](Startup-Lifecycle-and-Readiness)
 * [Metrics & Evidence Model](Metrics-Architecture)
 * [Watchdog & Resource Profiles](Watchdog-and-Resource-Profiles)
 * [Security Architecture](Security-Architecture)

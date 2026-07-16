@@ -8,7 +8,7 @@
 
 ## Purpose
 
-> See also: [Architecture](Architecture-Overview) | [Configuration](Configuration-Reference)
+> See also: [Architecture](Architecture-Overview) | [Configuration](Configuration-Reference) | [Startup Lifecycle & Readiness](Startup-Lifecycle-and-Readiness)
 
 This page lists all NFTBan systemd units, their purpose, scheduling, and
 dependencies. NFTBan ships 30 service units, 23 timer units, and 1 socket unit
