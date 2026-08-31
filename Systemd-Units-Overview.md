@@ -11,7 +11,7 @@
 > See also: [Architecture](Architecture-Overview) | [Configuration](Configuration-Reference) | [Startup Lifecycle & Readiness](Startup-Lifecycle-and-Readiness)
 
 This page lists all NFTBan systemd units, their purpose, scheduling, and
-dependencies. NFTBan ships 30 service units, 23 timer units, and 1 socket unit
+dependencies. NFTBan ships 27 service units, 22 timer units, and 1 socket unit
 (snapshot verified at v1.220.1 / commit `a8298cba`; the authoritative inventory
 is the shipped `install/systemd/*` unit set — regenerate these totals rather than
 hand-editing them).
@@ -72,6 +72,24 @@ actions. Existing kernel-enforced drops (e.g. DDoS meters, already-issued bans) 
 
 ---
 
+### `nftband.socket`
+
+| Property | Value |
+|---|---|
+| **Description** | NFTBan Daemon Socket |
+| **ListenStream** | `/run/nftban/nftband.sock` |
+| **Role** | IPC endpoint the CLI uses to reach the daemon. The daemon's runtime state is owned here — see [Security Architecture](Security-Architecture). |
+
+### `nftban-firewall-validate.service`
+
+| Property | Value |
+|---|---|
+| **Description** | NFTBan Firewall Validation (read-only, on-demand) |
+| **ExecStart** | `/usr/lib/nftban/helpers/firewall_validate_run.sh` |
+| **Role** | On-demand, read-only ruleset validation. Not timer-driven; invoked when validation is requested. |
+
+---
+
 ## Timer-Driven Services
 
 ### Maintenance cycle
@@ -94,6 +112,7 @@ cleanup, and state verification.
 | `nftban-core-feeds.timer` | `nftban-core-feeds.service` | Daily ~03:34 | Threat feed sync |
 | `nftban-core-geoip.timer` | `nftban-core-geoip.service` | Weekly | GeoIP database update |
 | `nftban-unified-exporter.timer` | `nftban-unified-exporter.service` | ~60s intervals | Metrics export (Prometheus textfile + JSON) |
+| `nftban-geoban-refresh.timer` | `nftban-geoban-refresh.service` | Weekly, Mon 03:30 | GeoBan country CIDR refresh (`nftban geoip refresh`) |
 
 ### Module timers
 
@@ -123,6 +142,18 @@ cleanup, and state verification.
 | `nftban-community-stats.timer` | `nftban-community-stats.service` | Community statistics |
 
 ---
+
+### Resilience and validation
+
+| Timer | Service | Schedule | Purpose |
+|---|---|---|---|
+| `nftban-rebuild-recovery.timer` | `nftban-rebuild-recovery.service` | 60s after boot | Deferred retry of a firewall rebuild that did not complete |
+| `nftban-soak.timer` | `nftban-soak.service` | Every 2h at :17 | Soak validation — read-only checks plus one bounded rebuild. The offset avoids the top-of-hour cron storm. |
+| `nftban-botscan-collector.timer` | `nftban-botscan-collector.service` | 2 min after boot | BotScan read-authority collector |
+
+`nftban-rebuild-recovery` is the one to know during an incident: if a rebuild did not
+finish, this is what retries it after the next boot rather than leaving the host on a
+partially applied ruleset.
 
 ## Non-Timer Services
 
