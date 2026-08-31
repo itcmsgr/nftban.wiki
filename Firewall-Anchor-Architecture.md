@@ -139,7 +139,8 @@ chain input {
     ct state established,related → accept
     ICMP essentials → accept
     # ICMPv6 error+echo (any source), then IPv6 Neighbor Discovery.
-    # As of v1.229.12 ND is admitted by hop-limit 255 (RFC 4861 §6.1.1/
+    # UNRELEASED (main, upcoming v1.229.12; NOT in v1.229.11):
+    # ND is admitted by hop-limit 255 (RFC 4861 §6.1.1/
     # §6.1.2/§7.1.1/§7.1.2), NOT by source scope. NS/NA/RS accept any
     # source; only RA is additionally restricted to fe80::/10 (§4.2).
     # Contract: docs/NFT-Schema-Validation.md

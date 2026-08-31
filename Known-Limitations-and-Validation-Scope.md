@@ -4,6 +4,11 @@
 > Scope: What the validator can and cannot observe, per module
 > Since: v1.82.x (4-axis model), updated for v1.83.0
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> **Current development status:** This page includes behavior merged to main for the
+> upcoming **v1.229.12** release. **v1.229.12 has not yet been published** — the latest
+> published release is **v1.229.11**. Where behavior differs from v1.229.11, it is
+> explicitly identified below.
+
 
 ---
 
@@ -255,8 +260,8 @@ an error — it is neutral.
 ## Lifecycle and Installer Boundaries
 
 These are boundaries of the install/update/rebuild lifecycle rather than of the
-validator. They are current as of v1.229.12 and are listed because an operator needs
-them to interpret a failed run correctly.
+validator. Each is labelled with whether it describes the current published release
+(**v1.229.11**) or behavior merged to main for the **unpublished** v1.229.12.
 
 ### A rebuild that never returns is not bounded
 
@@ -272,10 +277,14 @@ wall-clock timeout — that would only convert a long incident into a longer one
 
 ### Deadline attribution names the phase that ran, not the phase that failed
 
-The installer tests deadline expiry when **entering** a phase. As of v1.229.12 the error
-names the phase that actually ran (`deadline expired after phase Switch; phase Configure
-was not entered`), but the underlying property remains: a phase named in a timeout
-context may be one that never started. `NOT_STARTED` is not `FAILED`.
+The installer tests deadline expiry when **entering** a phase, so a phase named in a
+timeout context may be one that never started. `NOT_STARTED` is not `FAILED`.
+
+- **v1.229.11 (published):** the error names the phase being entered, which can attribute
+  a timeout to a phase that never executed.
+- **main / upcoming v1.229.12 (unpublished):** the error names the phase that actually ran
+  — `deadline expired after phase Switch; phase Configure was not entered`. The underlying
+  entering-phase property is unchanged; only the attribution improved.
 
 ### A terminal verdict is not a statement about protection
 
@@ -286,10 +295,12 @@ Check protection directly (`nft list tables`, `systemctl is-active nftables nftb
 
 ### Chain count is weak evidence
 
-Six chains across `ip` and `ip6` is the **base** topology (`input`, `forward`, `output`
-per family). Protection-module chains are contributed separately during module re-apply.
-A count alone cannot say which protections are absent — use the chain **identities** in
-`incident/chain_inventory.txt` from a support bundle.
+The base topology is `input`, `forward`, `output` **per family**. Rely on that structural
+statement rather than on the resulting count of six, which is a consequence of it and is
+not pinned by a regression test. Protection-module chains are contributed separately
+during module re-apply, by invocations that run **outside** the atomic ruleset
+transaction. A count alone cannot say which protections are absent — use the chain
+**identities** in `incident/chain_inventory.txt` from a support bundle.
 
 ### Rollback contains, it does not diagnose
 

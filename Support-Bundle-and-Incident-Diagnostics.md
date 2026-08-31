@@ -2,8 +2,13 @@
 
 > Type: Operator Reference (Troubleshooting)
 > Scope: `nftban support`, incident evidence collection, reading a bundle
-> Since: v1.229.12 (incident evidence) · Last verified: v1.229.12
+> Since: v1.229.12 (incident evidence) — **not yet published** · Verified against main @ 4cf715a0
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> **Current development status:** This page includes behavior merged to main for the
+> upcoming **v1.229.12** release. **v1.229.12 has not yet been published** — the latest
+> published release is **v1.229.11**. Where behavior differs from v1.229.11, it is
+> explicitly identified below.
+
 
 ---
 
@@ -22,9 +27,26 @@ For the exact file-by-file contract, see the versioned operator document:
 
 ## Collecting a bundle
 
+**Which form to use depends on your installed version.** `--output` does not work on
+the current published release:
+
+| Installed version | Use |
+|---|---|
+| **v1.229.11** (current published release) | `nftban support` — then move the tarball from `/tmp` yourself. **`--output` exits 1 and produces NO bundle.** |
+| **current main / upcoming v1.229.12** | `nftban support --output DIR` works as documented |
+
 ```bash
-nftban support                              # bundle to /tmp
-nftban support --output /root               # bundle to a chosen directory
+# v1.229.11 — the only installable release today
+nftban support
+mv /tmp/nftban-support-*.tar.gz /root/
+
+# current main / upcoming v1.229.12
+nftban support --output /root
+```
+
+Common to both:
+
+```bash
 nftban support --email admin@example.com    # create the bundle AND email it
 nftban support --quick                      # terminal diagnostics only, no file
 ```
@@ -43,12 +65,12 @@ directory.
 
 ### Handling
 
-Secrets are redacted by the canonical redaction authority, and redaction is
-fail-closed — if the redactor is unavailable the affected stream is discarded rather
-than passed through raw. **Still treat the bundle as sensitive:** redaction removes
-known secret shapes, not everything identifying. Review before sharing publicly and
-prefer a private channel. Never paste credentials anywhere; nothing in NFTBan asks
-for them.
+Redaction removes **known secret patterns**, and is fail-closed — if the redactor is
+unavailable the affected stream is discarded rather than passed through raw. **Review the
+bundle before sharing it outside your organization**, because diagnostic data may still
+contain identifying or environment-specific information. No pattern-based redactor can
+guarantee that arbitrary sensitive material is absent. Never paste credentials anywhere;
+nothing in NFTBan asks for them.
 
 ---
 
@@ -80,8 +102,10 @@ you have.
 **Step 2–3 — collect and preserve.**
 
 ```bash
-nftban support --output /root
-scp /root/nftban-support-*.tar.gz you@elsewhere:/path/
+# v1.229.11:                 nftban support   (then move it out of /tmp)
+# main / upcoming v1.229.12: nftban support --output /root
+nftban support
+scp /tmp/nftban-support-*.tar.gz you@elsewhere:/path/
 ```
 
 > ⛔ **Do not run `nftban-installer --repair` first.** Repair resumes from the phase
@@ -145,9 +169,11 @@ is the diagnosis*.
 
 ### Chain inventory: identity, not count
 
-The base firewall contributes `input`, `forward`, and `output` per family — **six chains
-total** across `ip` and `ip6`. Everything beyond that is contributed by protection
-modules during module re-apply.
+The base firewall contributes `input`, `forward`, and `output` **per family**. That
+structural fact — three base chains in each of `ip` and `ip6` — is the claim to rely on.
+The resulting total of six is a consequence of it, not an invariant in its own right, and
+no regression test currently pins the number. Everything beyond the base chains is
+contributed by protection modules during module re-apply.
 
 So a count alone (`16 → 6`) cannot say *which* protections went away; the identities
 can. Six survivors that are exactly the base chains means every module chain is absent.
@@ -163,9 +189,11 @@ can therefore mean *"the deadline had already expired before X started"* — X m
 have run. Cross-check the phase that was actually running against the rebuild start/end
 pairs before attributing blame. The bundle prints this warning unconditionally.
 
-The global wall-clock budget is **300 seconds** and is now logged as
-`installer global budget=300s deadline=...`. A firewall rebuild is exempt from it by
-policy; if the budget is exhausted and a policy-exempt operation has *already returned
+The global wall-clock budget is **300 seconds** (`cmd/nftban-installer/main.go`). That
+constant is present in v1.229.11 too — but **v1.229.11 does not log it**, so on a current
+released host the budget is real yet invisible, and a bundle from that host reports it as
+`UNKNOWN`. Emitting `installer global budget=300s deadline=...` is unreleased v1.229.12
+behavior. A firewall rebuild is exempt from the budget by policy; if the budget is exhausted and a policy-exempt operation has *already returned
 successfully*, the run continues under one **fresh bounded** budget, granted at most
 once per run. It is never "no deadline".
 

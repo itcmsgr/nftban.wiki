@@ -420,12 +420,16 @@ mutates the host being diagnosed.
 
 ```bash
 nftban support                              # bundle to /tmp
-nftban support --output DIR                 # bundle to DIR
+nftban support --output DIR                 # bundle to DIR  (see version note)
 nftban support --email admin@example.com    # create the bundle AND email it
 nftban support --email                      # email the default recipient
 nftban support --quick                      # terminal diagnostics only, no file
 nftban support --network                    # also include ip addr / routes / ports
 ```
+
+> ⛔ **`--output` on v1.229.11.** On the current published release this flag exits 1 and
+> produces **no bundle at all**. Use plain `nftban support` and move the tarball from
+> `/tmp`. The fix is merged to main for the unpublished v1.229.12.
 
 `nftban support-bundle` is an accepted alias.
 
@@ -440,9 +444,10 @@ and `DANGLING` from zero. A failed query is recorded as `UNKNOWN` with the error
 never as a count — so a tool failure can never read as evidence that protections were
 destroyed.
 
-**Sensitivity.** Secrets are redacted by the canonical redaction authority, and
-redaction is fail-closed. Still review the bundle before sharing it publicly; redaction
-removes known secret shapes, not everything identifying.
+**Sensitivity.** Redaction removes **known secret patterns** and is fail-closed. Review
+the bundle before sharing it outside your organization, because diagnostic data may still
+contain identifying or environment-specific information. No pattern-based redactor can
+guarantee that arbitrary sensitive material is absent.
 
 For how to read each file, see
 [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics) and the

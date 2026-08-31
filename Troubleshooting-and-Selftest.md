@@ -324,8 +324,12 @@ install, a rebuild that did not complete, missing module chains, or a rollback â
 a full diagnostic bundle instead:
 
 ```bash
-nftban support --output /root
+nftban support
 ```
+
+On **v1.229.11**, the current published release, use that plain form â€” `--output` exits 1
+and produces no bundle at all. `nftban support --output DIR` works on main / the
+unpublished v1.229.12.
 
 See [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics) for
 the incident workflow and how to read the bundle. Collect it **before** running
