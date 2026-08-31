@@ -1,7 +1,8 @@
 # CLI Commands Reference
 
 > Type: CLI Command (comprehensive reference)
-> Scope: All operator-facing commands with trust levels and truth boundaries
+> Scope: Complete command index (generated from `commands.registry.yml`), plus
+> in-depth sections on the truth-critical commands with trust levels and truth boundaries
 > Since: v1.80.x
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
@@ -225,7 +226,7 @@ commands that report health must read from this binary's output. Since v1.83.0
 
 ---
 
-### `nftban validate`
+### `nftban validate` — output contract
 
 > Trust Level: KERNEL-BACKED (delegates to Go validator via shell shim)
 
@@ -453,6 +454,131 @@ For how to read each file, see
 [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics) and the
 operator contract
 [Support bundle and incident evidence](https://github.com/itcmsgr/nftban/blob/main/docs/operator/SUPPORT_BUNDLE_AND_INCIDENT_EVIDENCE.md).
+
+---
+
+## Complete command index
+
+Every command registered in `commands.registry.yml` — the CLI's declared single source
+of truth, which also drives CLI help, bash completion and RBAC. **72 commands.**
+
+The sections above cover the truth-critical commands in depth. This index covers the
+whole surface, so a command can be found here even when it has no detailed section above.
+
+`root` = requires root · `mutates` = changes state (`cond.` = depends on subcommand) ·
+`json` = has a `--json` output mode
+
+### Setup & discovery
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban health` | System health check and auto-repair diagnostics | no | cond. | yes |
+| `nftban menu` | Interactive TUI menu for system management | no | no | — |
+| `nftban modes` | Show detection modes overview across all protection modules | no | no | yes |
+| `nftban preflight` | Pre-installation system checks and compatibility validation | no | no | yes |
+| `nftban setup` | Initial system setup and configuration | yes | yes | yes |
+| `nftban status` | Global system status overview | no | no | yes |
+| `nftban sync` | Synchronize and apply firewall rules | yes | yes | — |
+| `nftban validate` | Validate firewall structure and configuration | no | no | yes |
+| `nftban version` | Display NFTBan version information | no | no | yes |
+| `nftban wizard` | Interactive setup wizard for first-time configuration | yes | yes | — |
+
+### Immediate action
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban ban` | Ban an IP address immediately | yes | yes | yes |
+| `nftban blacklist` | Manage IP blacklist (add, remove, list, flush) | yes | cond. | yes |
+| `nftban check` | Check if IP or port is blocked | no | no | yes |
+| `nftban cleanup` | Manage and evict old permanent bans to free memory | yes | cond. | yes |
+| `nftban flush` | Emergency flush/reset of nftables sets | yes | yes | yes |
+| `nftban list` | List banned/whitelisted IPs | no | no | yes |
+| `nftban protect` | Mark a permanent ban as protected from auto-eviction | yes | yes | yes |
+| `nftban search` | Search for an IP across nftables sets, threat feeds, ports and GeoIP (does not search logs) | no | no | yes |
+| `nftban unban` | Remove IP ban | yes | yes | yes |
+| `nftban unprotect` | Remove protection from a permanent ban to allow auto-eviction | yes | yes | yes |
+| `nftban whitelist` | Manage IP whitelist (never block) | yes | yes | yes |
+| `nftban whitelist-system` | Auto-whitelist system infrastructure IPs | yes | yes | yes |
+
+### Active protection
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban botguard` | HTTP Bot Guard — automated crawler detection & protection | yes | cond. | yes |
+| `nftban botscan` | Bot scanner detection (webshell probes, bad bots) | yes | cond. | yes |
+| `nftban country` | Geographic blocking by country code (alias for geoban) | yes | cond. | — |
+| `nftban ddos` | DDoS protection and rate limiting | yes | cond. | yes |
+| `nftban feeds` | Threat intelligence feeds management | yes | cond. | yes |
+| `nftban geoban` | Geographic IP blocking and whitelisting | yes | cond. | yes |
+| `nftban login` | Login abuse monitoring (SSH/su/sudo brute-force protection) | yes | cond. | yes |
+| `nftban portscan` | Port scan detection and blocking | yes | cond. | yes |
+| `nftban rbl` | RBL monitoring for server IP reputation | no | cond. | yes |
+| `nftban trust` | Trusted provider IP ranges (CDN, cloud). NOTE: 'cloudflare' is a legacy top-level alias of 'trust' (sbin/nftban dispatch); kept for discovery/back-compat. | yes | cond. | yes |
+
+### Infrastructure
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban config` | Configuration file management | no | cond. | yes |
+| `nftban firewall` | Firewall structure validation, statistics, and log analysis | no | cond. | yes |
+| `nftban firewall-logs` | On-demand firewall log viewer (alias for firewall logs) | no | cond. | yes |
+| `nftban logs` | Log-retention visibility: effective policy, budget, and per-family retention | no | no | yes |
+| `nftban nftables` | nftables service management | yes | cond. | yes |
+| `nftban panel` | Hosting panel firewall integration (port management) | yes | cond. | — |
+| `nftban permissions` | File and directory permissions audit and fix | yes | cond. | yes |
+| `nftban polkit` | Polkit authorization validation and group management | no | cond. | — |
+| `nftban port` | Port allow/block management with protocol and direction control (IPv4+IPv6 applied automatically) | yes | cond. | yes |
+| `nftban profile` | Security profile management (basic/standard/advanced) | yes | cond. | — |
+
+### Intelligence & reporting
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban connector` | Generic connector export (Elasticsearch, Kafka, etc.) | no | cond. | yes |
+| `nftban export` | Export a stats snapshot — convenience top-level alias of 'nftban stats export' (sbin dispatch). | no | no | yes |
+| `nftban geoip` | GeoIP database and lookup utilities | no | cond. | yes |
+| `nftban mail` | Email notification configuration and testing | no | cond. | yes |
+| `nftban metrics` | Metrics collection with Prometheus/VictoriaMetrics | yes | cond. | yes |
+| `nftban pro` | NFTBan Pro subscription management and remote metrics | yes | cond. | yes |
+| `nftban report` | Generate security reports | no | cond. | yes |
+| `nftban scale` | Display nftables set scale levels and daemon counter status | no | no | yes |
+| `nftban services` | Systemd services status overview. NOTE: 'service' (singular) is a legacy top-level alias of 'services' (sbin/nftban dispatch); kept for discovery/back-compat. | no | no | yes |
+| `nftban stats` | Traffic and ban statistics | no | no | yes |
+| `nftban suricata` | Report the state of the Suricata integration (DORMANT — reserved for a future release, not an active protection module; NFTBan ships no Suricata service, rule management or update timer) | no | no | yes |
+| `nftban tunnel` | DNS tunnel suspicion monitoring (advisory-only) | no | cond. | yes |
+| `nftban watchdog` | System resource monitoring, daemon stats, and profiling | no | cond. | yes |
+| `nftban zabbix` | Zabbix trapper export with multi-target support and LLD | no | cond. | yes |
+
+### Diagnostics
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban smoke` | Registry-driven non-destructive smoke tests for system integrity | yes | no | yes |
+
+### Developer / sysadmin
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban benchmark` | Performance benchmarking of NFTBan components | yes | no | yes |
+| `nftban debug` | Debug mode and verbose logging control | no | cond. | — |
+| `nftban emulate` | Simulate firewall rule evaluation (test inbound and outbound packets) | no | no | yes |
+| `nftban fhs` | Filesystem Hierarchy Standard compliance check | no | no | yes |
+| `nftban module` | Module inspection and diagnostics | no | no | yes |
+| `nftban queue` | Task queue and dead-letter queue (DLQ) management | no | cond. | yes |
+| `nftban rollback` | Restore previous NFTBan version from backup | yes | yes | yes |
+| `nftban selftest` | Extended system validation — includes controlled state changes — may perform controlled mutation tests | yes | yes | — |
+| `nftban snapshot` | Create configuration and statistics snapshots | no | no | — |
+| `nftban support` | Collect diagnostic information (support bundle) | yes | no | — |
+| `nftban system` | System-level operations and diagnostics | yes | cond. | — |
+| `nftban test` | Test harness for components | no | no | yes |
+| `nftban timers` | Systemd timer management | yes | cond. | — |
+| `nftban update` | Multi-source updates with backup and rollback | yes | cond. | — |
+
+### Other
+
+| Command | What it does | root | mutates | json |
+|---|---|---|---|---|
+| `nftban _metadata` | CLI registry for Zabbix and help generation | no | None | — |
 
 ---
 
