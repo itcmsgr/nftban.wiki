@@ -360,11 +360,37 @@ assuming a timeout will resolve it. See
 
 ### Generated configuration
 
-`/etc/nftban/nftables.conf` is **rendered by NFTBan** from the packaged template at
-`/usr/lib/nftban/templates/nftables.conf.tpl` and is republished on firewall reload or
-rebuild. Persistent operator settings belong in `/etc/nftban/nftban.conf.local` and the
-files under `/etc/nftban/conf.d/`, which upgrades preserve — see
+`/etc/nftban/nftables.conf` is a **generated runtime artifact**, not an operator
+configuration file. NFTBan renders it from the packaged template at
+`/usr/lib/nftban/templates/nftables.conf.tpl` to a temporary file, then publishes it
+over that path — including SELinux labeling — on every firewall reload or rebuild. It
+does **not** merge or preserve arbitrary operator content.
+
+> **Direct edits to `/etc/nftban/nftables.conf` are not retained.** The next reload or
+> rebuild replaces the file. This has always been true of the runtime; earlier package
+> metadata implied otherwise by declaring the file protected configuration.
+
+The file is still installed by both DEB and RPM. What changed is that it is no longer
+declared operator-owned: it is not a dpkg conffile and not RPM `%config(noreplace)`.
+
+**Persistent operator settings** belong in `/etc/nftban/nftban.conf.local` and the files
+under `/etc/nftban/conf.d/`, which upgrades preserve — see
 [Configuration Reference](Configuration-Reference).
+
+#### If you edited that file before upgrading
+
+Upgrades from v1.229.11 and earlier detect unrecognised content and preserve it before
+replacing:
+
+- **DEB** — copies it to `/var/lib/nftban/update-backups/` as
+  `nftables.conf.pre-1.229.12-ownership-transition.<timestamp>` (mode `0600`), verifies
+  the copy by SHA-256, and **aborts the upgrade** if preservation cannot be proven. The
+  transition is also recorded in `/var/log/nftban/installer.log`, which the support
+  bundle collects.
+- **RPM** — preserves it natively as `.rpmsave`.
+
+Your edits are kept, but they are no longer applied. Move anything you still need into
+`nftban.conf.local` or the appropriate `conf.d/` file.
 
 ---
 
