@@ -11,6 +11,16 @@
 
 > See also: [Architecture](Architecture-Overview) | [Health Model](Health-Model) | [Firewall Anchor Architecture](Firewall-Anchor-Architecture) | [Security Operations](Security-Operations-Guide) | [Installation](Installation-Guide)
 
+> **Which document owns what.** This page explains the **validator model** — what the Go
+> validator observes, which kernel objects it requires, and how structural validation is
+> derived. The **ruleset schema contract itself** (table/set architecture, security-critical
+> rule order, CT limits, ICMPv6/ND rules, chain priorities) is owned by the repository
+> document
+> [`docs/NFT-Schema-Validation.md`](https://github.com/itcmsgr/nftban/blob/main/docs/NFT-Schema-Validation.md),
+> which is versioned with the code it describes. Where the two overlap, **the repository
+> document is authoritative for exact rules and ordering**; this page explains what they mean
+> and how validation reads them. Do not treat them as interchangeable.
+
 This page describes the nftables schema structure (what kernel objects exist
 and how they are organized) and the Go validator that verifies structural
 integrity. The schema defines what the kernel should contain. The validator

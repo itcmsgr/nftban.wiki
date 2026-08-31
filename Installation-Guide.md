@@ -262,7 +262,21 @@ See [Configuration Reference](Configuration-Reference) for all config keys.
 
 ---
 
-## Upgrade
+## Updating / Upgrading NFTBan
+
+There are two supported paths. Use the package path when you manage NFTBan with your
+distribution's package manager; use `nftban update` when you want NFTBan to fetch,
+back up, apply and verify the update itself.
+
+### Package upgrade
+
+```bash
+# DEB
+sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
+
+# RPM
+sudo dnf install -y ./nftban-el9-x86_64.rpm
+```
 
 Package upgrades preserve:
 - All `.conf.local` override files
@@ -270,13 +284,87 @@ Package upgrades preserve:
 - State files and ban history
 - Kernel rules (atomic rebuild on upgrade)
 
-```bash
-# DEB upgrade
-sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
+### `nftban update`
 
-# RPM upgrade
-sudo dnf install -y ./nftban-el9-x86_64.rpm
+```bash
+nftban update check          # is a newer version available?
+nftban update status         # current version and update configuration
+nftban update                # fetch, back up, apply, verify
+nftban update list           # available backups
+nftban update history        # past update runs   (--json supported)
+nftban update rollback       # restore the newest backup
 ```
+
+Source-selecting forms — `nftban update github [VERSION]`, `nftban update git [BRANCH]`,
+`nftban update local /path/to/nftban` — target a specific origin instead of the default
+channel. `nftban update auto enable --email admin@example.com` schedules unattended
+updates; `nftban update auto status` / `auto disable` manage it.
+
+Requires root. See [CLI Commands Reference](CLI-Commands-Reference) for the full
+subcommand list.
+
+### What a normal update does
+
+1. **Backs up first.** A single archive of the installed tree is written to
+   `/var/lib/nftban/update-backups/` *before* anything is installed. If the backup step
+   fails the update aborts, unless you pass `--force`.
+2. **Applies the new version.**
+3. **Rebuilds the firewall** — rendered, dry-run validated with `nft -c -f`, then loaded
+   in one `nft -f` transaction. Protection-module chains are re-applied afterwards.
+4. **Verifies before declaring success** (any of these failing means roll back):
+   - the `nftban` table is present in the kernel,
+   - every detected SSH port is present both in the live kernel set **and** in durable
+     config — the lockout guard,
+   - `nftband` is active, the installed VERSION matches, and the Go validator passes.
+
+### Verify an update succeeded
+
+```bash
+nftban version
+nft list tables                      # expect: table ip nftban, table ip6 nftban
+systemctl is-active nftables nftband
+nftban health
+```
+
+`nftban health` is the authoritative check — CLI output alone is a report, not proof of
+enforcement.
+
+### If an update fails
+
+**Collect evidence before you repair.** A repair overwrites the state that explains what
+happened.
+
+```bash
+nftban support                       # writes /tmp/nftban-support-<timestamp>.tar.gz
+cp /tmp/nftban-support-*.tar.gz /root/
+```
+
+> On **v1.229.11**, the current published release, use the plain form above.
+> `nftban support --output DIR` works on current main / the unpublished v1.229.12.
+
+Then read the result before acting — see
+[Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics). In
+particular, a terminal installer verdict does **not** by itself mean the host is
+unprotected; check protection state directly with the commands above.
+
+To undo an update, `nftban update rollback` restores the newest backup. Rollback is
+destructive and cannot be undone — run `nftban update list` first.
+
+### A note on rebuild duration
+
+A firewall rebuild on a host with large feed sets can run for several minutes. That is
+not, by itself, a fault. NFTBan cannot currently distinguish a long rebuild from a hung
+one, so if a rebuild appears stuck, diagnose it from outside the installer rather than
+assuming a timeout will resolve it. See
+[Known Limitations](Known-Limitations-and-Validation-Scope).
+
+### Generated configuration
+
+`/etc/nftban/nftables.conf` is **rendered by NFTBan** from the packaged template at
+`/usr/lib/nftban/templates/nftables.conf.tpl` and is republished on firewall reload or
+rebuild. Persistent operator settings belong in `/etc/nftban/nftban.conf.local` and the
+files under `/etc/nftban/conf.d/`, which upgrades preserve — see
+[Configuration Reference](Configuration-Reference).
 
 ---
 
