@@ -297,6 +297,75 @@ Changing these requires editing the schema generator and running
 
 ---
 
+## Configuration file map
+
+Every shipped configuration area, where it lives, and the key that turns it on. The
+files themselves carry a commented description above each key — this map exists so an
+area can be **found**, not to restate every key.
+
+Paths are relative to `/etc/nftban/`. "Keys" is the number of settable keys shipped in
+that file.
+
+| Area | File | Master key | Default | Keys |
+|---|---|---|---|---|
+| Threat feeds | `conf.d/feeds.conf` | `NFTBAN_FEEDS_ENABLED` | `false` | — |
+| Metrics / export | `conf.d/metrics.conf` | `NFTBAN_METRICS_ENABLED` | `false` | 49 |
+| Watchdog / pressure | `conf.d/watchdog.conf` | `NFTBAN_WATCHDOG_ENABLED` | `true` | 75 |
+| Mail notifications | `conf.d/mail.conf` | `NFTBAN_MAIL_ENABLED` | `NO` | 24 |
+| Log retention | `conf.d/logs.conf` | `LOG_RETENTION_MODE` | `auto` | 6 |
+| Reports / statistics | `conf.d/stats.conf` | `STATS_ENABLED` | `true` | 24 |
+| Trust providers (CDN/cloud allowlists) | `conf.d/trust.conf` | `TRUST_ENABLED` | `true` | 28 |
+| Automatic updates | `conf.d/update.conf` | `NFTBAN_UPDATE_AUTO_ENABLED` | `false` | 12 |
+| Zabbix export | `conf.d/zabbix.conf` | `NFTBAN_ZABBIX_ENABLED` | `false` | 32 |
+| RBL monitoring | `conf.d/rbl/main.conf` | `NFTBAN_RBL_ENABLED` | `NO` | 18 |
+| GeoIP database | `conf.d/geoip/main.conf` | `GEOIP_PROVIDER` | `dbip` | 13 |
+| BotScan | `conf.d/botscan/main.conf` | `BOTSCAN_ENABLED` | `true` | 29 |
+| Suricata interfaces | `conf.d/suricata/interfaces.conf` | `SURICATA_IFACE_MODE` | `auto` | 7 |
+| DNS tunnel detection | `conf.d/tunnel/main.conf` | `NFTBAN_TUNNEL_ENABLED` | `NO` | 28 |
+
+Also shipped: `conf.d/ddos/`, `conf.d/portscan/`, `conf.d/login/`, `conf.d/botguard/`,
+`conf.d/geoban/`, `conf.d/panels/` (per-panel), plus loose files for banner, connectors,
+persistent state, login alerts, recovery, services and community stats.
+
+**Boolean spelling is not uniform.** Some areas use `true`/`false`, others `YES`/`NO`.
+Use the spelling already present in the file you are editing rather than assuming.
+
+### Overrides
+
+Operator changes belong in `.local` files, which survive package upgrades:
+
+```
+conf.d/<area>/main.conf         shipped defaults — may be replaced on upgrade
+conf.d/<area>/main.conf.local   your overrides — takes precedence
+/etc/nftban/nftban.conf.local   global operator overrides
+```
+
+`conf.d/rbl/main.conf.local` ships intentionally empty as an example of this pattern.
+
+### Keys that are shipped but not read
+
+These appear in shipped configuration and in the config schema, but **no code reads
+them** — setting one has no effect. Verified against `origin/main`: their only
+occurrence in the tree is a declaration in `config-schema.json`.
+
+| Key | File |
+|---|---|
+| `BOTSCAN_PROMETHEUS_ENABLED` | `conf.d/botscan/main.conf` |
+| `BOTSCAN_GEOIP_ENABLED` | `conf.d/botscan/main.conf` |
+| `BOTSCAN_ALERT_ENABLED` | `conf.d/botscan/main.conf` |
+| `BOTSCAN_PATTERN_FILES` | `conf.d/botscan/main.conf` — the loader globs every `*.patterns` file instead |
+| `NFTBAN_MAIL_DAILY_REPORT_TIME` | `conf.d/mail.conf` |
+| `NFTBAN_MAIL_ALERT_SEVERITY` | `conf.d/mail.conf` |
+
+For BotScan, alert-versus-ban behaviour is controlled by `BOTSCAN_ACTION_MODE`
+(`alert` | `ban` | `both`), not by `BOTSCAN_ALERT_ENABLED`.
+
+Two keys under `conf.d/suricata/interfaces.conf` — `SURICATA_LAST_DETECTION` and
+`SURICATA_LAST_CANDIDATES` — are **auto-populated** by `nftban suricata iface` and are
+informational; do not set them by hand.
+
+---
+
 ## Effect on Health Axes
 
 Configuration affects the **config axis** of the health model. It does NOT
