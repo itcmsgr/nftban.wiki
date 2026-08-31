@@ -2,7 +2,8 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Statistics snapshot: v1.220.3 (2026-07-11). Page last verified: v1.220.3.
+> Statistics snapshot: recalculated 2026-08-31 from `origin/main` @ `8108cb03`
+> (current released version v1.229.11). Figures are measured, not estimated.
 
 ---
 
@@ -12,37 +13,37 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~183,000 (non-blank, non-comment)** |
+| **Large** | 50,000 - 250,000 | **~222,700 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (snapshot as of v1.220.3)
+## Code Summary (measured at `origin/main` @ `8108cb03`)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~124,100 |
-| **Go** (non-test) | ~58,900 |
-| **Total code** | **~183,000** |
+| **Shell (Bash)** | ~157,600 |
+| **Go** (non-test) | ~65,100 |
+| **Total code** | **~222,700** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 534 |
-| Go files (.go, non-test) | 363 |
-| Go test files (*_test.go) | 248 |
-| Go packages (internal/) | 95 |
-| CI/CD workflows | 33 |
-| Systemd services | 30 |
-| Systemd timers | 23 |
-| Total tracked files | 1,672 |
+| Shell files (.sh) | 710 |
+| Go files (.go, non-test) | 395 |
+| Go test files (*_test.go) | 310 |
+| Go packages (internal/) | 100 |
+| CI/CD workflows | 36 |
+| Systemd services | 27 |
+| Systemd timers | 22 |
+| Total tracked files | 2,011 |
 
 ---
 
 ## Language Ratio
 
 ```
-Shell (Bash)  ███████████████████████████░░░░░░░░░░░  68%
-Go            █████████████████████████████████░░░░░  32%
+Shell (Bash)  ████████████████████████████░░░░░░░░░░  71%
+Go            ███████████████████████████░░░░░░░░░░░  29%
 ```
 
 The project is a **Go + Shell hybrid**:
@@ -94,10 +95,10 @@ for install/repair operations is `nftban-installer`.
 
 | Type | Count |
 |---|---|
-| Systemd services | 30 |
-| Systemd timers | 23 |
+| Systemd services | 27 |
+| Systemd timers | 22 |
 | Systemd sockets | 1 |
-| Total systemd units | 54 |
+| Total systemd units | 50 |
 
 ---
 
@@ -105,10 +106,10 @@ for install/repair operations is `nftban-installer`.
 
 | Category | Count | Tools |
 |---|---|---|
-| CI workflows | 33 | GitHub Actions |
+| CI workflows | 36 | GitHub Actions |
 | Security scanning | 9 | CodeQL, Gitleaks, OSV-Scanner, Scorecard, OSSRA, dependency-review, fuzz, secure-go |
 | Build pipelines | 2 | DEB + RPM package build |
-| Test suites | 229 Go test files + shell test suite | |
+| Test suites | 310 Go test files + 367 shell tests | |
 
 ---
 
@@ -168,6 +169,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.166.0 | 2026-06 | 110,204 | 54,610 | 164,814 | 340 | 182 | RPM packaging correctness + templates %files dedup |
 | v1.203.0 | 2026-06 | 117,961 | 57,370 | 175,331 | 356 | 229 | Whitelist durable reconcile + blacklist file-entry fail-open fix (topology cleanup) |
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
+| v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
 
 ### Trends
 
