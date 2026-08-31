@@ -157,9 +157,34 @@ way to reach a wrong conclusion from a technically correct bundle.
 |---|---|
 | `phase_timeline.txt` | Real failure, or a false verdict from a deadline? Budget, phase markers, rebuild start/end/exit pairs. |
 | `chain_inventory.txt` | Which chains are present, by **identity** — not just a count. |
-| `parser_rejections.txt` | What the feed parser rejected, classified and counted by input class. |
+| `module_reapply.txt` | Why module re-apply failed — per-module command, start/end, exit, and captured stdout/stderr. |
+| `parser_rejections.txt` | How many feed/list elements the parser rejected and roughly what shape they were. Counted from `installer.log` only, split by a two-way heuristic (`dash_range` vs `other`), at most five sample values. An unreadable log yields `total_rejections=UNKNOWN`, never `0`. |
 | `timeline_ruleset_lifecycle.txt` | render → apply → validation → rollback → final live state. |
 | `timeline_installer_run.txt` | phase → duration → exit → deadline/cancellation → terminal verdict. |
+| `nft_ruleset.json` | The full live ruleset as `nft -j list ruleset` — parseable without scraping human text. |
+| `nft_sets.json` | The live sets as `nft -j list sets`, same structured form. |
+
+### Module re-apply evidence
+
+Before this existed, a rebuild could record `PRE protected (chains: 16)` →
+`POST degraded (chains: 6)` with **no recoverable cause**: the module re-apply calls
+suppressed stderr, and their warnings never reached `installer.log`. The mechanism was
+reproducible; the trigger was not.
+
+`module_reapply.txt` carries the newest three records from
+`/var/log/nftban/rebuild-modules/`, each with `step`, `command`, `start`, `end`, `exit`
+and `result`, plus bounded stdout/stderr excerpts. Content is redacted **when written**,
+and that redaction is fail-closed — if the redactor is unavailable the capture is
+withheld rather than emitted raw.
+
+Read the absence carefully:
+
+- **directory missing** → `UNAVAILABLE`. Rebuilds before this feature recorded nothing;
+  that is not evidence the modules succeeded.
+- **directory present, `records_present=0`** → stated explicitly as *not* the same as
+  "all modules succeeded".
+- **`stdout=<empty>` vs `stdout=UNAVAILABLE`** → an empty stderr and a stderr that could
+  not be captured are different facts, and are reported differently.
 
 The two timelines are separate **on purpose**. They can disagree, and *the disagreement
 is the diagnosis*.
