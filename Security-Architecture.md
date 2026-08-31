@@ -640,7 +640,7 @@ Validation functions are tested against RFC 5321 (IPv4) and RFC 4291 (IPv6) form
 
 ## Ban-First Architecture (v1.19.27+)
 
-NFTBan uses a **ban-first architecture** where enforcement is immediate and enrichment is asynchronous. This ensures minimal latency in the hot path.
+NFTBan uses a **ban-first architecture**: the kernel set write that makes a ban effective happens on the request path, and enrichment (geo lookup, reputation, reporting) runs afterwards on a separate path. Enrichment failures therefore cannot delay or block enforcement. No latency figure is published for this path — none has been measured under a declared benchmark.
 
 ### Architecture Overview
 
