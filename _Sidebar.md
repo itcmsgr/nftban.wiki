@@ -37,6 +37,7 @@
 * [GeoIP Database Guide](GeoIP-Database-Guide)
 * [FHS Compliance](FHS-Compliance)
 * [Troubleshooting & Selftest](Troubleshooting-and-Selftest)
+* [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics)
 
 **Operations, Communications & Reporting**
 * [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations)

@@ -170,7 +170,37 @@ sudo nftban-installer --repair
 ```
 
 Repair resumes from the last failed phase using the install state file
-(`/var/lib/nftban/state/install_state`).
+(`/var/lib/nftban/state/install_state`) and re-runs that phase **in full**. For a
+`FAILED_REBUILD` state that is the entire Switch phase — emergency SSH injection,
+ghost-table cleanup, and another complete firewall rebuild.
+
+> ⛔ **Collect evidence before you repair.** Repair overwrites the state that explains
+> the incident. Run `nftban support --output /root` first and preserve the bundle. See
+> [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics).
+
+### A terminal verdict is not the same as a broken firewall
+
+An installer run can report a terminal failure while the firewall is healthy and
+enforcing. Check protection state directly before assuming the host is exposed:
+
+```bash
+nft list tables
+systemctl is-active nftables nftband
+nftban health
+```
+
+The installer's global wall-clock budget is **300 seconds**. A firewall rebuild is
+exempt from it by policy and can legitimately run longer on hosts with large feed sets.
+As of v1.229.12 a **successful** long rebuild is no longer converted into a
+`FAILED_REBUILD` verdict, and `nftban update` no longer imposes a separate 30-second
+timeout on the rebuild subprocess.
+
+Note also that the installer checks its deadline when **entering** a phase, so a timeout
+error naming a phase may mean that phase never started. Cross-check against the rebuild
+start/end pairs in the support bundle before attributing the failure to a phase.
+
+**A rebuild that never returns is not bounded.** NFTBan has no progress-aware
+supervision and cannot currently distinguish a long rebuild from a hung one.
 
 ---
 

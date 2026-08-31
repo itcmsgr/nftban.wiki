@@ -24,6 +24,7 @@ not compute health independently.
 | **Action commands** | `ban`, `unban`, `firewall rebuild` | Write to kernel sets or reload schema |
 | **Data pipeline** | `feeds update`, `geoban update`, `geoip update` | External data management |
 | **Infrastructure** | `config show`, `watchdog status`, `services` | System and service information |
+| **Diagnostics** | `support`, `smoke`, `selftest` | Read-only evidence collection and verification |
 
 For the health derivation model, see [Health Model](Health-Model).
 For term definitions, see [Glossary](Glossary-and-Vocabulary).
@@ -408,6 +409,45 @@ and the `nft list set` kernel-truth checks) see the operator contract:
 **What it does:** Shows current configuration values.
 
 **Must explicitly state:** "Shows configured values, not runtime state."
+
+### `nftban support`
+
+> Trust Level: MIXED — the bundle contains both kernel-backed live observations and
+> log-derived historical evidence, each labelled with what it is bound to.
+
+**What it does:** Collects a read-only diagnostic bundle from the host. It never
+mutates the host being diagnosed.
+
+```bash
+nftban support                              # bundle to /tmp
+nftban support --output DIR                 # bundle to DIR
+nftban support --email admin@example.com    # create the bundle AND email it
+nftban support --email                      # email the default recipient
+nftban support --quick                      # terminal diagnostics only, no file
+nftban support --network                    # also include ip addr / routes / ports
+```
+
+`nftban support-bundle` is an accepted alias.
+
+**Output:** `nftban-support-YYYYMMDD-HHMMSS.tar.gz` in the output directory
+(default `/tmp`).
+
+**`--email` is transport, not authority.** The bundle is written to disk before any
+mail is attempted; a delivery failure does not mean no bundle was produced.
+
+**Evidence semantics.** The bundle distinguishes `UNKNOWN`, `UNAVAILABLE`, `EMPTY`,
+and `DANGLING` from zero. A failed query is recorded as `UNKNOWN` with the error —
+never as a count — so a tool failure can never read as evidence that protections were
+destroyed.
+
+**Sensitivity.** Secrets are redacted by the canonical redaction authority, and
+redaction is fail-closed. Still review the bundle before sharing it publicly; redaction
+removes known secret shapes, not everything identifying.
+
+For how to read each file, see
+[Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics) and the
+operator contract
+[Support bundle and incident evidence](https://github.com/itcmsgr/nftban/blob/main/docs/operator/SUPPORT_BUNDLE_AND_INCIDENT_EVIDENCE.md).
 
 ---
 

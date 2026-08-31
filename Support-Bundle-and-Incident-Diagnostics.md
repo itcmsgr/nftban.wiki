@@ -1,0 +1,213 @@
+# Support Bundle & Incident Diagnostics
+
+> Type: Operator Reference (Troubleshooting)
+> Scope: `nftban support`, incident evidence collection, reading a bundle
+> Since: v1.229.12 (incident evidence) · Last verified: v1.229.12
+> Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+
+---
+
+## Purpose
+
+`nftban support` collects a diagnostic bundle from the host. This page explains how to
+use it during an incident and how to read what comes back.
+
+The bundle is **read-only**. It never mutates the host being diagnosed — a host in a
+failed state is evidence, and collection must not destroy it.
+
+For the exact file-by-file contract, see the versioned operator document:
+[Support bundle and incident evidence](https://github.com/itcmsgr/nftban/blob/main/docs/operator/SUPPORT_BUNDLE_AND_INCIDENT_EVIDENCE.md).
+
+---
+
+## Collecting a bundle
+
+```bash
+nftban support                              # bundle to /tmp
+nftban support --output /root               # bundle to a chosen directory
+nftban support --email admin@example.com    # create the bundle AND email it
+nftban support --quick                      # terminal diagnostics only, no file
+```
+
+Output is `nftban-support-YYYYMMDD-HHMMSS.tar.gz` in the output directory
+(default `/tmp`). `nftban support-bundle` is an accepted alias.
+
+**`--email` is transport, not authority.** The bundle is written to disk *before* any
+mail is attempted. If mail fails, you still have the bundle — look in the output
+directory.
+
+> **`--output` on builds before v1.229.12.** The flag failed outright
+> (`SUPPORT_OUTPUT_DIR: readonly variable`, exit 1) and produced **no bundle at all**.
+> The default path was unaffected. On an older build, run plain `nftban support` and
+> move the tarball afterwards.
+
+### Handling
+
+Secrets are redacted by the canonical redaction authority, and redaction is
+fail-closed — if the redactor is unavailable the affected stream is discarded rather
+than passed through raw. **Still treat the bundle as sensitive:** redaction removes
+known secret shapes, not everything identifying. Review before sharing publicly and
+prefer a private channel. Never paste credentials anywhere; nothing in NFTBan asks
+for them.
+
+---
+
+## Incident workflow
+
+When an update, rebuild, or installer run goes wrong, work in this order.
+
+```
+1. establish whether firewall protection is currently active
+2. collect `nftban support`
+3. preserve the bundle off-host
+4. inspect the installer / rebuild state
+5. inspect the validation and rollback result
+6. identify WHICH stage failed: render / apply / module re-apply / validation / rollback
+7. only then consider repair or any other mutation
+```
+
+**Step 1 — is protection active right now?**
+
+```bash
+nft list tables                      # expect: table ip nftban, table ip6 nftban
+systemctl is-active nftables nftband
+nftban health
+```
+
+This is a different question from "did the run succeed", and it decides how much time
+you have.
+
+**Step 2–3 — collect and preserve.**
+
+```bash
+nftban support --output /root
+scp /root/nftban-support-*.tar.gz you@elsewhere:/path/
+```
+
+> ⛔ **Do not run `nftban-installer --repair` first.** Repair resumes from the phase
+> recorded in the install state and re-runs it in full — for a `FAILED_REBUILD` state
+> that is the entire Switch phase, including emergency SSH injection, ghost-table
+> cleanup, and another complete firewall rebuild. If the original run's work actually
+> succeeded, repair does substantial work to recover from nothing, and overwrites the
+> evidence that would have shown that.
+
+---
+
+## Reading the bundle
+
+### The four truth rules
+
+The bundle is built so that *absence of evidence* is never rendered as *evidence of
+absence*:
+
+```
+UNKNOWN      != 0
+UNAVAILABLE  != ABSENT
+NOT_STARTED  != FAILED
+DANGLING     != COMPLETE
+```
+
+A failed query is recorded as `UNKNOWN` **with the error**, never as a count.
+`nft list table ip nftban 2>/dev/null | grep -c chain` returns `0` for both an empty
+table and a failed `nft`, so rendering a tool failure as `chains=0` would read as proof
+the firewall had been destroyed. The collectors refuse to do that.
+
+A rebuild start with no matching end is reported as `DANGLING`, never paired with a
+later run's end line — pairing across runs would fabricate a duration.
+
+### Collection time is not incident time
+
+Every evidence file carries a correlation header stating what it is bound to:
+
+| Kind of evidence | Example | Bound to |
+|---|---|---|
+| **Live state** | current chains, sets, service status | `collected_at` |
+| **Historical events** | installer phases, rebuild durations, parser rejections | the log's own timestamps |
+
+Reading a rotated log next to a freshly observed live state as one story is the easiest
+way to reach a wrong conclusion from a technically correct bundle.
+
+### The `incident/` directory
+
+| File | Answers |
+|---|---|
+| `phase_timeline.txt` | Real failure, or a false verdict from a deadline? Budget, phase markers, rebuild start/end/exit pairs. |
+| `chain_inventory.txt` | Which chains are present, by **identity** — not just a count. |
+| `parser_rejections.txt` | What the feed parser rejected, classified and counted by input class. |
+| `timeline_ruleset_lifecycle.txt` | render → apply → validation → rollback → final live state. |
+| `timeline_installer_run.txt` | phase → duration → exit → deadline/cancellation → terminal verdict. |
+
+The two timelines are separate **on purpose**. They can disagree, and *the disagreement
+is the diagnosis*.
+
+> A healthy final live state alongside a terminal installer verdict does **not** mean
+> the host is unprotected. Compare the two timelines before concluding anything.
+
+### Chain inventory: identity, not count
+
+The base firewall contributes `input`, `forward`, and `output` per family — **six chains
+total** across `ip` and `ip6`. Everything beyond that is contributed by protection
+modules during module re-apply.
+
+So a count alone (`16 → 6`) cannot say *which* protections went away; the identities
+can. Six survivors that are exactly the base chains means every module chain is absent.
+
+> **Six chains is the base topology, not renderer corruption.** Module chains are added
+> by the module re-apply mechanism, which is a separate step with its own failure modes.
+> Do not read a base-only topology as the base renderer having lost the module chains.
+
+### Installer phase attribution
+
+The installer tests deadline expiry when **entering** a phase. An error naming phase X
+can therefore mean *"the deadline had already expired before X started"* — X may never
+have run. Cross-check the phase that was actually running against the rebuild start/end
+pairs before attributing blame. The bundle prints this warning unconditionally.
+
+The global wall-clock budget is **300 seconds** and is now logged as
+`installer global budget=300s deadline=...`. A firewall rebuild is exempt from it by
+policy; if the budget is exhausted and a policy-exempt operation has *already returned
+successfully*, the run continues under one **fresh bounded** budget, granted at most
+once per run. It is never "no deadline".
+
+### `MANIFEST.txt`
+
+Records what the bundle contains **and what it could not collect**: every file with its
+size, an `EMPTY` list (collected but no content), and an `UNAVAILABLE / FAILED` list
+(sections that explicitly declared they could not collect). Without this, an absent file
+is ambiguous between "not collected", "collected empty", and "collection failed".
+
+---
+
+## Rollback: what a successful rollback does and does not tell you
+
+If rollback succeeds:
+
+- the failed candidate state was **rejected**;
+- rollback **restored the prior protection state**;
+- this does **not** mean the initiating cause has been identified.
+
+Treat a successful rollback as containment, not as diagnosis. The bundle collected
+before any repair is what lets you find the cause afterwards.
+
+---
+
+## Known limitations
+
+- **A hung rebuild is not bounded.** The rebuild subprocess runs on
+  `context.Background()`, so the installer's deadline cannot terminate it, and nothing
+  wraps the installer itself. NFTBan has **no progress-aware supervision** and therefore
+  **cannot distinguish a long rebuild from a hung one**. The bundle can show a rebuild
+  that started and never ended (`DANGLING`); it cannot tell you whether that rebuild is
+  still making progress. Tracked as a GA backlog item.
+- The bundle reports what the host recorded. If `installer.log` was rotated or is
+  unreadable, the phase timeline says `UNAVAILABLE` rather than reconstructing events.
+
+---
+
+## Related
+
+- [Troubleshooting & Selftest](Troubleshooting-and-Selftest) — `smoke` / `selftest` semantics
+- [CLI Commands Reference](CLI-Commands-Reference) — `nftban support` flags
+- [Installation Guide](Installation-Guide) — install outcomes and repair
+- [Known Limitations & Validation Scope](Known-Limitations-and-Validation-Scope)
+- [Emergency recovery and rollback](https://github.com/itcmsgr/nftban/blob/main/docs/operator/EMERGENCY_RECOVERY_AND_ROLLBACK.md)

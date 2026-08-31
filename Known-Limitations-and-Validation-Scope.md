@@ -252,6 +252,55 @@ an error — it is neutral.
 
 ---
 
+## Lifecycle and Installer Boundaries
+
+These are boundaries of the install/update/rebuild lifecycle rather than of the
+validator. They are current as of v1.229.12 and are listed because an operator needs
+them to interpret a failed run correctly.
+
+### A rebuild that never returns is not bounded
+
+The firewall rebuild subprocess runs on `context.Background()`, so the installer's
+global deadline cannot terminate it, and no scriptlet or systemd unit wraps the
+installer itself.
+
+**NFTBan has no progress-aware supervision and cannot currently distinguish a long
+rebuild from a hung one.** A support bundle can show you a rebuild that started and
+never ended (reported as `DANGLING`); it cannot tell you whether that rebuild is still
+making progress. This is a known GA backlog item, deliberately not "solved" by raising a
+wall-clock timeout — that would only convert a long incident into a longer one.
+
+### Deadline attribution names the phase that ran, not the phase that failed
+
+The installer tests deadline expiry when **entering** a phase. As of v1.229.12 the error
+names the phase that actually ran (`deadline expired after phase Switch; phase Configure
+was not entered`), but the underlying property remains: a phase named in a timeout
+context may be one that never started. `NOT_STARTED` is not `FAILED`.
+
+### A terminal verdict is not a statement about protection
+
+An installer run can report a terminal failure while the firewall is healthy and
+enforcing. The run verdict and the live protection state are independent observations.
+Check protection directly (`nft list tables`, `systemctl is-active nftables nftband`,
+`nftban health`) rather than inferring it from the verdict.
+
+### Chain count is weak evidence
+
+Six chains across `ip` and `ip6` is the **base** topology (`input`, `forward`, `output`
+per family). Protection-module chains are contributed separately during module re-apply.
+A count alone cannot say which protections are absent — use the chain **identities** in
+`incident/chain_inventory.txt` from a support bundle.
+
+### Rollback contains, it does not diagnose
+
+A successful rollback means the failed candidate state was rejected and the prior
+protection state was restored. It does **not** mean the initiating cause has been
+identified.
+
+See [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics).
+
+---
+
 ## Verification (MANDATORY)
 
 ```bash

@@ -319,6 +319,18 @@ cat /etc/os-release | head -3
 This provides: test results, health state, version, kernel, and distro —
 enough context to diagnose most issues without further questions.
 
+For anything beyond a smoke/selftest failure — a failed update, a degraded or failed
+install, a rebuild that did not complete, missing module chains, or a rollback — collect
+a full diagnostic bundle instead:
+
+```bash
+nftban support --output /root
+```
+
+See [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics) for
+the incident workflow and how to read the bundle. Collect it **before** running
+`--repair` or any other mutation.
+
 ---
 
 ## Known v1.95 Behaviors
