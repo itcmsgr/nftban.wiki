@@ -334,7 +334,7 @@ alone — it is shared with operator bans and portscan bans.
 
 | Output field | Source | Trust Level |
 |---|---|---|
-| Configured feeds | `conf.d/feeds/*.conf` | CONFIG-ONLY |
+| Configured feeds | `conf.d/feeds.conf` (`FEED_*` variables) | CONFIG-ONLY |
 | Sync status | Daemon journal | DERIVED |
 | Loaded ranges | Sync log output | DERIVED |
 

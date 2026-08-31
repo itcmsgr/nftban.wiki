@@ -260,17 +260,23 @@ detection cycle — they do NOT affect kernel rules directly.
 
 ## Feed Configuration
 
-Feeds are configured by file presence in `conf.d/feeds/`. Each `.conf` file
-defines one feed source.
+Feeds are configured in **one file**, and there **is** a master switch — it ships
+**off**.
 
 | Property | Value |
 |---|---|
-| **Location** | `conf.d/feeds/*.conf` |
-| **Enable/disable** | File presence (no master switch) |
-| **If directory empty** | Feeds = DISABLED |
-| **If files present** | Feeds = configured (LOADED after sync) |
+| **Location** | `/etc/nftban/conf.d/feeds.conf` — a single flat file |
+| **Master switch** | `NFTBAN_FEEDS_ENABLED` — ships `"false"`, opt-in |
+| **Feed sources** | variables in that same file, pattern `FEED_<NAME>_<PROPERTY>`; sources are auto-discovered by scanning for `FEED_*_URL` |
+| **Per-feed enable** | `FEED_<NAME>_ENABLED` |
+| **Managed by** | `nftban feeds enable <name>` · `nftban feeds select` (interactive) |
 | **Shared set** | Feeds load into `blacklist_ipv4/ipv6` (shared with GeoBan) |
 | **Shared counter** | `input_blacklist_drop` (shared with GeoBan — non-attributable) |
+
+> ⛔ **There is no `conf.d/feeds/` directory.** Nothing creates one and no shipped
+> package contains one. Feed configuration is the single file above. All feeds are
+> disabled by default for safety — adding feed configuration is not sufficient to make
+> feeds active; `NFTBAN_FEEDS_ENABLED` must also be true.
 
 ---
 
@@ -343,8 +349,9 @@ nftban validate --json | jq '.modules.ddos.config'
   reload, firewall rebuild, or daemon restart.
 - **DDoS connection limits are not in config.** They are in the nftables schema
   generator. Changing them requires schema modification + rebuild.
-- **Feed config is file-presence based.** No master switch — files in
-  `conf.d/feeds/` = configured.
+- **Feeds have a master switch and it is off by default.** `NFTBAN_FEEDS_ENABLED` in
+  `/etc/nftban/conf.d/feeds.conf` ships `"false"`. Feed sources are variables in that
+  file, not files in a directory.
 - **Config file permissions matter.** If the validator or CLI cannot read a
   config file, the module defaults to DISABLED silently. No error is reported.
 - **BotGuard thresholds are in kernel rules and config.** The suspect rate/burst

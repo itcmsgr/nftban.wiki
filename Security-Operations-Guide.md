@@ -175,7 +175,7 @@ provide provenance.
 
 ```bash
 # Check feed config files exist
-ls /etc/nftban/conf.d/feeds/*.conf
+grep -E '^FEED_.*_ENABLED=' /etc/nftban/conf.d/feeds.conf
 
 # Check feed data files
 ls -la /var/lib/nftban/feeds/

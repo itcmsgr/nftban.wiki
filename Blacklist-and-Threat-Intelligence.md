@@ -139,8 +139,8 @@ source (operator ban vs LoginMon vs portscan).
 
 ### How it works
 
-Feed configuration files in `conf.d/feeds/` define external IP lists (e.g.,
-TOR exit nodes, known botnets). The daemon periodically syncs feed data,
+Feed sources are defined in `/etc/nftban/conf.d/feeds.conf` as `FEED_<NAME>_*`
+variables (e.g. TOR exit nodes, known botnets). The daemon periodically syncs feed data,
 converts IP lists to CIDR ranges, and loads them into `blacklist_ipv4/ipv6`.
 
 Sync is logged (as of v1.203.0, feed CIDRs are queued into the unified interval
@@ -152,11 +152,16 @@ replace — see "File-backed bans and unified replace"):
 
 | Key | File | Meaning |
 |---|---|---|
-| Feed config files | `conf.d/feeds/*.conf` | Each `.conf` file defines one feed source |
+| `NFTBAN_FEEDS_ENABLED` | `conf.d/feeds.conf` | **Master switch. Ships `"false"` — feeds are opt-in.** |
+| `FEED_<NAME>_URL` | `conf.d/feeds.conf` | Defines a feed source; sources are auto-discovered by scanning for `FEED_*_URL` |
+| `FEED_<NAME>_ENABLED` | `conf.d/feeds.conf` | Enables that individual feed |
 
-Feeds are configured by file presence. No master enable/disable switch exists —
-if feed config files exist, feeds are configured. If the `conf.d/feeds/`
-directory is empty or absent, feeds are DISABLED.
+All feed configuration lives in the **single file** `/etc/nftban/conf.d/feeds.conf`.
+There is no `conf.d/feeds/` directory — nothing creates one and no package ships one.
+
+**All feeds are disabled by default for safety.** Defining a feed source is not enough
+to make it active: `NFTBAN_FEEDS_ENABLED` must be true and the individual feed enabled.
+Use `nftban feeds enable <name>`, or `nftban feeds select` for the interactive picker.
 
 ### State model
 
