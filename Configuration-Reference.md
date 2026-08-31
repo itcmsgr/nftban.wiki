@@ -270,6 +270,7 @@ Feeds are configured in **one file**, and there **is** a master switch — it sh
 | **Feed sources** | variables in that same file, pattern `FEED_<NAME>_<PROPERTY>`; sources are auto-discovered by scanning for `FEED_*_URL` |
 | **Per-feed enable** | `FEED_<NAME>_ENABLED` |
 | **Managed by** | `nftban feeds enable <name>` · `nftban feeds select` (interactive) |
+| **Override** | `/etc/nftban/nftban.conf.local` (global), not a `feeds.conf.local` |
 | **Shared set** | Feeds load into `blacklist_ipv4/ipv6` (shared with GeoBan) |
 | **Shared counter** | `input_blacklist_drop` (shared with GeoBan — non-attributable) |
 
@@ -327,8 +328,21 @@ Also shipped: `conf.d/ddos/`, `conf.d/portscan/`, `conf.d/login/`, `conf.d/botgu
 `conf.d/geoban/`, `conf.d/panels/` (per-panel), plus loose files for banner, connectors,
 persistent state, login alerts, recovery, services and community stats.
 
-**Boolean spelling is not uniform.** Some areas use `true`/`false`, others `YES`/`NO`.
-Use the spelling already present in the file you are editing rather than assuming.
+**Boolean spelling is not uniform across areas.** Some files use `true`/`false`, others
+`YES`/`NO`. Use the spelling already present in the file you are editing rather than
+assuming.
+
+Module enablement is parsed by a single canonical reader (`nftban_bool_is_true`), which
+accepts, case-insensitively:
+
+```
+true · yes · 1 · on · enabled
+```
+
+Anything else — including a malformed or empty value — is **false**. Enablement never
+fails open. Before this parser existed, `NFTBAN_FEEDS_ENABLED` was read three
+incompatible ways and no single value satisfied every reader; `YES` and `true` each left
+one consumer believing feeds were off.
 
 ### Overrides
 

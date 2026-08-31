@@ -163,6 +163,10 @@ There is no `conf.d/feeds/` directory — nothing creates one and no package shi
 to make it active: `NFTBAN_FEEDS_ENABLED` must be true and the individual feed enabled.
 Use `nftban feeds enable <name>`, or `nftban feeds select` for the interactive picker.
 
+Operator overrides go in `/etc/nftban/nftban.conf.local` — feeds uses the **global**
+override file, not a `feeds.conf.local`. Enablement accepts `true`, `yes`, `1`, `on` or
+`enabled` (case-insensitive); anything else, including an empty value, is false.
+
 ### State model
 
 | Feeds configured | Sync status | State |
