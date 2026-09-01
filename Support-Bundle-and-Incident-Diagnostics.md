@@ -2,13 +2,8 @@
 
 > Type: Operator Reference (Troubleshooting)
 > Scope: `nftban support`, incident evidence collection, reading a bundle
-> Since: v1.229.12 (incident evidence) — **not yet published** · Verified against main @ 4cf715a0
+> Since: v1.229.12 (incident evidence) · Verified against tag v1.229.12 @ `da53598e`
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
-> **Current development status:** This page includes behavior merged to main for the
-> upcoming **v1.229.12** release. **v1.229.12 has not yet been published** — the latest
-> published release is **v1.229.11**. Where behavior differs from v1.229.11, it is
-> explicitly identified below.
-
 
 ---
 
@@ -27,29 +22,15 @@ For the exact file-by-file contract, see the versioned operator document:
 
 ## Collecting a bundle
 
-**Which form to use depends on your installed version.** `--output` does not work on
-the current published release:
-
-| Installed version | Use |
-|---|---|
-| **v1.229.11** (current published release) | `nftban support` — then move the tarball from `/tmp` yourself. **`--output` exits 1 and produces NO bundle.** |
-| **current main / upcoming v1.229.12** | `nftban support --output DIR` works as documented |
-
 ```bash
-# v1.229.11 — the only installable release today
-nftban support
-mv /tmp/nftban-support-*.tar.gz /root/
-
-# current main / upcoming v1.229.12
-nftban support --output /root
-```
-
-Common to both:
-
-```bash
+nftban support --output /root               # bundle to a chosen directory
 nftban support --email admin@example.com    # create the bundle AND email it
 nftban support --quick                      # terminal diagnostics only, no file
 ```
+
+> **On v1.229.11 and earlier, `--output` does not work** — it exits 1 and produces no
+> bundle at all. On those releases use plain `nftban support` and move the tarball from
+> `/tmp` yourself. Fixed in v1.229.12.
 
 Output is `nftban-support-YYYYMMDD-HHMMSS.tar.gz` in the output directory
 (default `/tmp`). `nftban support-bundle` is an accepted alias.
@@ -58,10 +39,10 @@ Output is `nftban-support-YYYYMMDD-HHMMSS.tar.gz` in the output directory
 mail is attempted. If mail fails, you still have the bundle — look in the output
 directory.
 
-> **`--output` on builds before v1.229.12.** The flag failed outright
+> **Why this is called out.** Before v1.229.12 the flag failed outright
 > (`SUPPORT_OUTPUT_DIR: readonly variable`, exit 1) and produced **no bundle at all**.
-> The default path was unaffected. On an older build, run plain `nftban support` and
-> move the tarball afterwards.
+> The default path was unaffected, which is why it survived: routine use omits `--output`.
+> An operator running the documented command mid-incident got nothing back.
 
 ### Handling
 
@@ -102,10 +83,8 @@ you have.
 **Step 2–3 — collect and preserve.**
 
 ```bash
-# v1.229.11:                 nftban support   (then move it out of /tmp)
-# main / upcoming v1.229.12: nftban support --output /root
-nftban support
-scp /tmp/nftban-support-*.tar.gz you@elsewhere:/path/
+nftban support --output /root
+scp /root/nftban-support-*.tar.gz you@elsewhere:/path/
 ```
 
 > ⛔ **Do not run `nftban-installer --repair` first.** Repair resumes from the phase

@@ -4,11 +4,6 @@
 > Scope: What the validator can and cannot observe, per module
 > Since: v1.82.x (4-axis model), updated for v1.83.0
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
-> **Current development status:** This page includes behavior merged to main for the
-> upcoming **v1.229.12** release. **v1.229.12 has not yet been published** — the latest
-> published release is **v1.229.11**. Where behavior differs from v1.229.11, it is
-> explicitly identified below.
-
 
 ---
 
@@ -280,11 +275,11 @@ wall-clock timeout — that would only convert a long incident into a longer one
 The installer tests deadline expiry when **entering** a phase, so a phase named in a
 timeout context may be one that never started. `NOT_STARTED` is not `FAILED`.
 
-- **v1.229.11 (published):** the error names the phase being entered, which can attribute
-  a timeout to a phase that never executed.
-- **main / upcoming v1.229.12 (unpublished):** the error names the phase that actually ran
-  — `deadline expired after phase Switch; phase Configure was not entered`. The underlying
+- **As of v1.229.12** the error names the phase that actually ran —
+  `deadline expired after phase Switch; phase Configure was not entered`. The underlying
   entering-phase property is unchanged; only the attribution improved.
+- **On v1.229.11 and earlier** the error names the phase being entered, which can
+  attribute a timeout to a phase that never executed.
 
 ### A terminal verdict is not a statement about protection
 

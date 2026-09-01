@@ -3,11 +3,6 @@
 > Type: Troubleshooting / Getting Started
 > Scope: Install, upgrade, repair, uninstall
 > Since: v1.73.0 (Go installer)
-> **Current development status:** This page includes behavior merged to main for the
-> upcoming **v1.229.12** release. **v1.229.12 has not yet been published** — the latest
-> published release is **v1.229.11**. Where behavior differs from v1.229.11, it is
-> explicitly identified below.
-
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
@@ -199,12 +194,12 @@ The installer's global wall-clock budget is **300 seconds**, in v1.229.11 as wel
 main. A firewall rebuild is exempt from it by policy and can legitimately run longer on
 hosts with large feed sets.
 
-- **v1.229.11 (current published release):** a successful long rebuild **can still** be
-  recorded as `FAILED_REBUILD`, and `nftban update` imposes a separate 30-second timeout
-  on the rebuild subprocess. The budget is not written to the log.
-- **main / upcoming v1.229.12 (not yet published):** a successful long rebuild is no
-  longer converted into a `FAILED_REBUILD` verdict, the separate 30-second `update` door
-  is closed, and the budget is logged as `installer global budget=300s deadline=...`.
+- **As of v1.229.12** a successful long rebuild is no longer converted into a
+  `FAILED_REBUILD` verdict, the separate 30-second `update` door is closed, and the budget
+  is logged as `installer global budget=300s deadline=...`.
+- **On v1.229.11 and earlier** a successful long rebuild can still be recorded as
+  `FAILED_REBUILD`, and `nftban update` imposes a separate 30-second timeout on the
+  rebuild subprocess. The budget is not written to the log.
 
 Note also that the installer checks its deadline when **entering** a phase, so a timeout
 error naming a phase may mean that phase never started. Cross-check against the rebuild

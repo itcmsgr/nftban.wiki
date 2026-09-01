@@ -2,8 +2,9 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Statistics snapshot: recalculated 2026-08-31 from `origin/main` @ `8108cb03`
-> (current released version v1.229.11). Figures are measured, not estimated.
+> Statistics snapshot: measured from tag **v1.229.12** @ `da53598e` (released 2026-08-31).
+> Figures are measured, not estimated. An immutable release tag is the authority here,
+> not a moving branch.
 
 ---
 
@@ -13,29 +14,29 @@
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~222,700 (non-blank, non-comment)** |
+| **Large** | 50,000 - 250,000 | **~224,300 (non-blank, non-comment)** |
 | Very Large | > 250,000 | |
 
 ---
 
-## Code Summary (measured at `origin/main` @ `8108cb03`)
+## Code Summary (measured at tag `v1.229.12` @ `da53598e`)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~157,600 |
+| **Shell (Bash)** | ~159,300 |
 | **Go** (non-test) | ~65,100 |
-| **Total code** | **~222,700** |
+| **Total code** | **~224,300** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 710 |
+| Shell files (.sh) | 722 |
 | Go files (.go, non-test) | 395 |
 | Go test files (*_test.go) | 310 |
-| Go packages (internal/) | 100 |
+| Go packages (internal/) | 55 |
 | CI/CD workflows | 36 |
 | Systemd services | 27 |
 | Systemd timers | 22 |
-| Total tracked files | 2,011 |
+| Total tracked files | 2,023 |
 
 ---
 
@@ -73,9 +74,9 @@ for install/repair operations is `nftban-installer`.
 
 | Metric | Count |
 |---|---|
-| CLI command handlers | 117 |
-| CLI subcommands (total entry points) | 91+ |
-| Top-level commands | 73 |
+| Registered commands (`commands.registry.yml`) | 71 |
+| Dispatch entry points (`cli/sbin/nftban`) | 79 |
+| Command handler files (`cli/lib/nftban/cli/cmd_*.sh`) | 78 |
 
 ### Protection modules
 
@@ -147,6 +148,7 @@ for install/repair operations is `nftban-installer`.
 | v1.140.0 | 2026-05 | **Ubuntu 26.04 LTS Tier-1 introduction** |
 | v1.202.0 | 2026-06 | Whitelist durable-apply reconcile + range-aware verify |
 | v1.203.0 | 2026-06 | Blacklist file-entry fail-open fix (topology cleanup) |
+| v1.229.12 | 2026-08 | Recovery truth, package/runtime ownership, and release-safety hardening |
 
 ---
 
@@ -170,6 +172,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.203.0 | 2026-06 | 117,961 | 57,370 | 175,331 | 356 | 229 | Whitelist durable reconcile + blacklist file-entry fail-open fix (topology cleanup) |
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 | v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
+| v1.229.12 | 2026-08 | 159,260 | 65,071 | 224,331 | 395 | 310 | Recovery truth + package/runtime ownership + release-safety hardening |
 
 ### Trends
 
