@@ -689,3 +689,19 @@ CLI reference/completion under-reports real verbs.
 | CLI-Commands-Reference.md | New `nftban login enable / disable` subsection: v1.237.0 behaviour (restart required, disable false-success case) + the same labelled Unreleased note | as above; `cmd_login.sh:321-511` |
 
 DEB behaviour of #1500 is not claimed (untested on a DEB package host).
+
+---
+
+## Addition: GeoBan exception (#1502) and credential handling (#1501), both pending merge
+
+`gh pr view` 2026-11-23: #1501 OPEN, #1502 OPEN.
+
+| Page | Change | Evidence |
+|---|---|---|
+| GeoIP-Database-Guide.md | v1.237.0 limitation extended: IPv6 traffic from a banned country is not GeoBan-blocked; `geoban list` IPv6 count unreliable (counts lines with `:`, incl. comment header). Current "country whitelisting has no firewall effect" kept. New "### Unreleased (v1.238, pending merge)" note for #1502 (GeoBan-only exception, not a global whitelist; block/except mutually exclusive with named remove command; invalid/empty data fails, file kept; applied at next GeoBan sync) + pointer to the credential note | `cli/lib/nftban/core/nftban_geoban.sh:613` (ipv6_count 0), `:988-991,1014-1016` (`grep -c ":"`); evidence LAB4_GEOBAN_EXCEPTION_CHECK_2026_11_23.md (lab4 RPM) |
+| Blacklist-and-Threat-Intelligence.md | GeoBan section: IPv6 consequence sentence; pointer to the pending exception note | as above |
+| Exports-and-Integrations-v190.md | Portal: Unreleased note (#1501: key not in process args, https only) + link | evidence CREDENTIAL_EXPOSURE_FIX_AND_ROTATION_2026_11_23.md |
+| Known-Limitations-and-Validation-Scope.md | New section "Unreleased (v1.238, pending merge): credential exposure in earlier releases", marked "wording pending owner approval": table (MaxMind v1.0.27–v1.237.0, portal v1.15.0–v1.237.0, Pro token v1.0.28–v1.237.0, conditions), what #1501 changes, rotation guidance (upgrade first, then rotate; MaxMind journal count check; portal; Pro). No real keys, no fleet claims. | evidence file rotation section; registry `pro.subcommands.enroll` |
+
+Not claimed: DEB-package verification (#1502 and the MaxMind path of #1501 were verified on
+RPM lab builds; the evidence notes the Go code is distro-independent).

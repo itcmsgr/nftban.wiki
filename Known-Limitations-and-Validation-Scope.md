@@ -277,6 +277,42 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
+## Unreleased (v1.238, pending merge): credential exposure in earlier releases
+
+> Wording pending owner approval. Pending merge of #1501; not part of any released
+> version. Verified with test credentials only.
+
+In the releases listed below, a credential could become visible to other users of the
+host or to anyone reading its logs, when the related feature is in use:
+
+| Credential | How it could be seen | Affected releases | Condition |
+|---|---|---|---|
+| MaxMind licence key | printed in the error text of a failed GeoIP database download, which the weekly `nftban-core-geoip.service` writes to its journal | v1.0.27 through v1.237.0 | MaxMind configured and a download fails |
+| Portal API key | visible in the process arguments of each export request | v1.15.0 through v1.237.0 | portal export enabled (off by default) |
+| Pro token | visible in the process arguments of enrolment, licence-check and inventory requests | v1.0.28 through v1.237.0 | host enrolled in Pro |
+
+With #1501: the MaxMind key is no longer printed when a download fails; the portal API key
+and the Pro token are no longer visible in process arguments; the portal refuses
+non-`https` URLs.
+
+**Recommended after upgrading.** Rotate a credential if the host ran an affected release
+with that feature in use, and either untrusted local users had access or the journal or
+logs were shared (support bundles, central logging). Upgrade first, then rotate;
+otherwise the new key can be exposed the same way.
+
+1. **MaxMind:** check for exposure with
+   `journalctl -u nftban-core-geoip.service | grep -c license_key=` (prints a count, not
+   the key). If the count is above 0, or you are unsure: create a new licence key in the
+   MaxMind account, set it with `sudo nftban geoip config set-key <new key>`, revoke the
+   old key, then rotate or vacuum the journal if it is retained or shipped.
+2. **Portal API key:** if the portal was enabled on a host with other local users, issue
+   a new key on the receiving portal, update `NFTBAN_PORTAL_API_KEY`, and revoke the old
+   key.
+3. **Pro token:** if the host is enrolled in Pro and has other local users, re-issue the
+   token at pro.nftban.com, run `nftban pro enroll` again, and revoke the old token.
+
+---
+
 ## Lifecycle and Installer Boundaries
 
 These are boundaries of the install/update/rebuild lifecycle rather than of the

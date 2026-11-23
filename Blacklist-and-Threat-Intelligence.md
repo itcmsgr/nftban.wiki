@@ -281,7 +281,8 @@ As of v1.237.0.
 and writes it to `/etc/nftban/geoban.d/50-ban-<CC>.conf`. The daemon's full sync
 loads every `50-ban-*.conf` file into `blacklist_ipv4` as part of the single unified
 interval replace (with feeds and `blacklist.d` CIDRs), so geoban and feed ranges
-coexist. No IPv6 country ranges are loaded in v1.237.0. GeoBan does **not** resolve
+coexist. No IPv6 country ranges are loaded in v1.237.0, so IPv6 traffic from a banned
+country is not blocked by GeoBan. GeoBan does **not** resolve
 countries from the GeoIP `.mmdb` database; that database is used for lookups. See
 [GeoIP Database Guide](GeoIP-Database-Guide).
 
@@ -298,7 +299,9 @@ The country lists are re-downloaded weekly by `nftban-geoban-refresh.timer`
 Countries are selected with `nftban geoban ban|unban <CC>`; the selection is the set of
 files in `/etc/nftban/geoban.d/`. `nftban geoban whitelist <CC>` writes
 `40-whitelist-<CC>.conf`, which the firewall sync does not load in v1.237.0 (see
-[GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)).
+[GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)). A pending
+v1.238 change turns this into a GeoBan-only exception; see
+[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v1238-pending-merge).
 
 ### State model
 

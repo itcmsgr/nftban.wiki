@@ -342,6 +342,11 @@ As of v1.237.0. Opt-in; off unless configured.
 
 Enable it only if sending this host data to that endpoint is acceptable.
 
+**Unreleased (v1.238, pending merge of #1501).** The portal API key is no longer visible
+in process arguments, and the portal refuses non-`https` URLs. For affected releases and
+key rotation, see
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v1238-pending-merge-credential-exposure-in-earlier-releases).
+
 Known issue (v1.237.0): the per-module status list reads `/etc/nftban/modules/<module>.conf`,
 a path that does not exist, so every module is reported as `0`.
 

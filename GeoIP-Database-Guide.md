@@ -175,12 +175,34 @@ location of the VPN or proxy endpoint.
 - **Provider switch does not affect lookups while the DB-IP file exists.** Lookups
   prefer `dbip-country-lite.mmdb`; after switching to MaxMind, the GeoLite2 file is
   downloaded but not used for lookups until the DB-IP file is removed.
-- **GeoBan is IPv4-only** in v1.237.0 (country lists from ipdeny.com).
+- **GeoBan is IPv4-only** in v1.237.0 (country lists from ipdeny.com). IPv6 traffic
+  from a banned country is not blocked by GeoBan. The IPv6 count shown by
+  `nftban geoban list` is not reliable in v1.237.0: it counts lines containing `:`,
+  which includes the comment header of each country file.
 - **Country whitelisting has no firewall effect.** `nftban geoban whitelist <CC>`
   reports success and writes `/etc/nftban/geoban.d/40-whitelist-<CC>.conf`, but in
   v1.237.0 the firewall sync loads only `50-ban-*` files. Use `nftban whitelist add`
   for addresses that must not be blocked.
 - **Shipped config key names differ from the ones the code reads** (see Configuration).
+
+---
+
+### Unreleased (v1.238, pending merge)
+
+Pending merge of #1502 (verified on an RPM-package lab host; not part of any released
+version). This page describes v1.237.0 until v1.238 is published.
+
+- `nftban geoban whitelist <CC>` becomes a **GeoBan exception**: it removes that
+  country's addresses from GeoBan blocking only. It is not a global whitelist; threat
+  feeds, detection modules and manual bans still block those addresses.
+- A country cannot be both blocked and excepted. The command refuses and names the
+  command that removes the other entry.
+- If the downloaded country data is invalid or empty, the command fails without a
+  success message and keeps the existing file.
+- The change is applied by the next GeoBan sync (queued, the same as ban/unban).
+
+**Credential handling (Unreleased, v1.238, pending merge of #1501):** see
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v1238-pending-merge-credential-exposure-in-earlier-releases).
 
 ---
 
