@@ -326,7 +326,7 @@ that file.
 | Reports / statistics | `conf.d/stats.conf` | `STATS_ENABLED` | `true` | 24 |
 | Trust providers (CDN/cloud allowlists) | `conf.d/trust.conf` | `TRUST_ENABLED` | `true` | 28 |
 | Automatic updates | `conf.d/update.conf` | `NFTBAN_UPDATE_AUTO_ENABLED` | `false` | 12 |
-| Zabbix export | `conf.d/zabbix.conf` | `NFTBAN_ZABBIX_ENABLED` | `false` | 32 |
+| Zabbix export | `conf.d/zabbix.conf` | `NFTBAN_ZABBIX_ENABLED` | `false` | 32 (5 applied as of v1.237.0; TLS/PSK not applied — see [Exports & Integrations › Zabbix](Exports-and-Integrations-v190#zabbix)) |
 | RBL monitoring | `conf.d/rbl/main.conf` | `NFTBAN_RBL_ENABLED` | `NO` | 18 |
 | GeoIP database | `conf.d/geoip/main.conf` | `GEOIP_PROVIDER` | `dbip` | 13 |
 | BotScan | `conf.d/botscan/main.conf` | `BOTSCAN_ENABLED` | `true` | 29 |

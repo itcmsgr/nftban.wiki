@@ -553,7 +553,7 @@ whole surface, so a command can be found here even when it has no detailed secti
 | `nftban suricata` | Report the state of the Suricata integration (DORMANT — reserved for a future release, not an active protection module; NFTBan ships no Suricata service, rule management or update timer) | no | no | yes |
 | `nftban tunnel` | DNS tunnel suspicion monitoring (advisory-only) | no | cond. | yes |
 | `nftban watchdog` | System resource monitoring, daemon stats, and profiling | no | cond. | yes |
-| `nftban zabbix` | Zabbix trapper export with multi-target support and LLD | no | cond. | yes |
+| `nftban zabbix` | Zabbix trapper export with multi-target support and LLD (registry text; as of v1.237.0 only the primary server receives data and the push carries no LLD — see [Zabbix limitations](Exports-and-Integrations-v190#limitations)) | no | cond. | yes |
 
 ### Diagnostics
 

@@ -171,3 +171,53 @@ Left as is, and why:
   scorer from it (`module.go:730`), so `scorer.go:301` (`if s.config.RecentBanWindow > 0`)
   is skipped. Needs a test to confirm the impact (duplicate ban events for the same IP).
 - **NEW-5 (candidate): login-alert pipeline has no runner** (see Unverified above). Register only if a lab check confirms no alert is sent.
+
+---
+
+## Module 3: Zabbix / monitoring export
+
+### Exports-and-Integrations-v190.md (Zabbix section rewritten; two shared exporter facts fixed)
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| Z1 | Transport "nc or ncat"; no statement on encryption in the property table | `ncat`, else `nc`; timeout `NFTBAN_ZABBIX_TIMEOUT` (10 s); **Encryption: none** | `cli/lib/nftban/exporters/nftban_unified_exporter_export.sh:234-361` (`:243` timeout, `:253-257` transport check, `:331` `command -v ncat \|\| command -v nc`, `:340-351` plain ZBXD over nc) |
+| Z2 | Template "97 items", path `share/...` | 100 trapper items, 2 triggers, 17 inventory links, no LLD rules; installed path `/usr/share/nftban/templates/zabbix/` | `share/templates/zabbix/nftban_template_7x.yaml` (100 `type: TRAP`, 17 `inventory_link`, 2 trigger expressions, no `discovery_rules`) |
+| Z3 | "Template matches 97 items" in the flow | "Items in the template are updated"; note that template and exporter lists are maintained separately | ZABBIX-TELEMETRY-END-TO-END-RECONCILIATION item (2) (exporter/template drift); exact overlap not re-measured at the tag |
+| Z4 | (missing) success/failed handling | success = reply contains `"response":"success"`; partial rejection not read | `export_zabbix:354-360`; ZBX-D2-PARTIAL-PUSH-REPORTED-AS-TOTAL-SUCCESS (CONFIRMED) |
+| Z5 | Config by hand in `zabbix.conf` | `nftban zabbix setup` or `zabbix.conf.local` (root:nftban 0640); 5 applied keys; table of shipped keys not applied (TLS/PSK ×7, SECONDARY ×4, INTERVAL, LLD ×2, SEND_TIMESTAMPS, BATCH_SIZE, METRICS_* ×8, DEBUG, RETRIES) | `cmd_zabbix.sh:94-120` (`_zabbix_config_set` → zabbix.conf.local); `nftban_unified_exporter.sh:86-87` (sources zabbix.conf, .local); dead-keys audit rows 109-111; at tag no reader outside cmd_zabbix.sh for these keys |
+| Z6 | (missing) CLI | subcommands from the dispatcher (setup/status/test/push/reload/enable/disable/template/discover/targets/config) | `cmd_zabbix.sh:1404-1440` |
+| Z7 | Limitation "No TLS. ZBXD is sent over plain TCP." | expanded: TLS/PSK recorded not applied; status/health may show TLS/PSK; private network/VPN/proxy advice | SEC-ZABBIX-TLS-NOT-IMPLEMENTED; `cmd_zabbix.sh:67-68, 381-382, 509-510`; `nftban_health_checks_integrations.sh:482-487` |
+| Z8 | Limitation "No LLD rules" | kept + `nftban zabbix discover` prints LLD JSON; push carries no LLD | `cmd_zabbix.sh:905-1040`; exporter has no discovery send |
+| Z9 | Limitation "No retry logic. fails silently on network error" | one send per run, failure logged (`Zabbix: send failed - ...`) | `export_zabbix:358-359` |
+| Z10 | (missing) | single-server limitation (targets add stores keys that no sender reads) | `cmd_zabbix.sh:1093-1126` writes `NFTBAN_ZABBIX_TARGET_<n>_*`; `git grep NFTBAN_ZABBIX_TARGET_` finds no reader outside cmd_zabbix.sh |
+| Z11 | (missing) | `template` default 5.0 has no file; `config show` reads nftban.conf | `cmd_zabbix.sh:832-889` (default `version="5.0"`, only 7x ships), `:1182-1185` (`grep ... nftban.conf`; nftban.conf:429-431 has only a comment) |
+| Z12 | (missing) | firewall auto rule `zabbix-export` on output chain | `cmd_zabbix.sh:148-181, 1198-1210` |
+| Z13 | Path 2 entry point `nftban_metrics_wrapper.sh`, "wrapper tries the Go exporter first"; Rule 2 "metrics wrapper enforces Go-preferred" | entry point `nftban_unified_exporter.sh`; wrapper sentence removed; Rule 2 neutral | `install/systemd/nftban-unified-exporter.service` ExecStart; `cli/lib/nftban/exporters/` has no wrapper file at the tag |
+| Z14 | Timer "(60s, jitter +-30s)" | `OnUnitActiveSec=60s`, `RandomizedDelaySec=30s` | `install/systemd/nftban-unified-exporter.timer` |
+| Z15 | Verification: Zabbix server only | `nftban zabbix status`, `nftban zabbix test --verbose` | `cmd_zabbix.sh:490-669` |
+| Z16 | (missing) | "Unreleased (v1.238)" note: TLS truth wording (#1494); transport unchanged | main `b65e9be5` |
+
+Left as is, and why (Metrics module, batch 2): the rest of Path 2 (metric counts "~137", "108 unique names", resources line, "ACL localhost only" for :9580, textfile auto-detect/flock), Grafana, Connectors and Portal sections were not re-verified. Note for batch 2: the Connectors section says connectors are configured in `conf.d/connectors.conf`; the dead-keys audit (row "Entire connectors.conf…") says the exporter reads `/etc/nftban/connectors/*.conf` instead.
+
+Unverified (not stated publicly): whether the `zabbix-export` output rule survives `nftban firewall rebuild`; where the exporter's `log_info`/`log_warn` lines land (journal vs file).
+
+### Configuration-Reference.md / CLI-Commands-Reference.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| Z17 | Zabbix row "32" keys only | "32 (5 applied as of v1.237.0; TLS/PSK not applied)" + link | Z5 |
+| Z18 | `nftban zabbix` registry text only | registry text kept, plus v1.237.0 note (primary server only; no LLD in push) + link | Z8, Z10 |
+
+### New defects found (Zabbix)
+
+- **NEW-6: `nftban zabbix targets add` stores targets that no sender reads.** `cmd_zabbix.sh:1093-1126`
+  writes `NFTBAN_ZABBIX_TARGET_<n>_{NAME,SERVER,PORT,ENABLED,FILTER}`; `export_zabbix` sends only to
+  `NFTBAN_ZABBIX_SERVER`; no other reader in the tree. `targets list` shows them "enabled".
+  Probably inside the ZABBIX-TELEMETRY umbrella item (1)/(2); dedupe there.
+- **NEW-7: registry/CLI mismatch and dead template versions.** Registry `zabbix.subcommands.discovery`
+  and example `nftban zabbix discovery` vs dispatcher `discover` (`cmd_zabbix.sh:1404-1440`: `discovery`
+  → "Unknown command"); `nftban zabbix template` defaults to `--version 5.0` and the registry
+  advertises 5.x/6.x, but only `nftban_template_7x.yaml` ships (the missing-file message mentions
+  "HELPER-1" and a nftban.com download URL). Umbrella item (1).
+- **NEW-8: `nftban zabbix config show` greps `nftban.conf`** (`cmd_zabbix.sh:1182-1185`), which has no
+  `NFTBAN_ZABBIX_` keys, so it always prints "No Zabbix configuration found". Minor.
