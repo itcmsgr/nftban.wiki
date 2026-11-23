@@ -73,7 +73,7 @@ nftban validate --json | jq '.modules.ddos'
 │   │   ├── main.conf.local          # Module operator overrides (survives upgrades)
 │   │   ├── classic.conf             # Mode-specific parameters
 │   │   └── suricata.conf            # Suricata integration parameters
-│   ├── feeds/                       # Feed source configs (one .conf per feed)
+│   ├── feeds.conf                   # Threat feeds: one flat file (no feeds/ directory)
 │   ├── panels/                      # Panel integration
 │   └── {feature}.conf               # Feature-level configs
 ├── whitelist.d/                     # Whitelist IP files
@@ -268,9 +268,11 @@ Feeds are configured in **one file**, and there **is** a master switch — it sh
 | **Location** | `/etc/nftban/conf.d/feeds.conf` — a single flat file |
 | **Master switch** | `NFTBAN_FEEDS_ENABLED` — ships `"false"`, opt-in |
 | **Feed sources** | variables in that same file, pattern `FEED_<NAME>_<PROPERTY>`; sources are auto-discovered by scanning for `FEED_*_URL` |
-| **Per-feed enable** | `FEED_<NAME>_ENABLED` |
-| **Managed by** | `nftban feeds enable <name>` · `nftban feeds select` (interactive) |
-| **Override** | `/etc/nftban/nftban.conf.local` (global), not a `feeds.conf.local` |
+| **Per-feed enable** | `FEED_<NAME>_ENABLED` — only the exact value `"true"` enables a feed |
+| **Managed by** | `nftban feeds enable` (master switch) · `nftban feeds enable <name>` · `nftban feeds select` (interactive) |
+| **Override** | `/etc/nftban/nftban.conf.local` (global). As of v1.237.0, `conf.d/feeds.conf.local` is read by the Go readers but not by the shell CLI, so do not use it |
+| **Master switch readers** | CLI: `conf.d/feeds.conf` → `nftban.conf.local`. Daemon: `nftban.conf` → `nftban.conf.local`. Set it with `nftban feeds enable`/`disable` or in `nftban.conf.local` |
+| **Schedule** | `nftban-core-feeds.timer`, daily 03:20 + up to 15 min. `FEEDS_UPDATE_INTERVAL`, `FEEDS_AUTO_UPDATE` and `FEED_<NAME>_INTERVAL` do not change it (v1.237.0) |
 | **Shared set** | Feeds load into `blacklist_ipv4/ipv6` (shared with GeoBan) |
 | **Shared counter** | `input_blacklist_drop` (shared with GeoBan — non-attributable) |
 
@@ -390,8 +392,8 @@ directly affect structural, runtime, or effective axes.
 | Set `ENABLED="true"` | Config = ENABLED | None until enable command or rebuild |
 | Set `ENABLED="false"` | Config = DISABLED | None (kernel objects may persist as residual) |
 | Change threshold | No axis change | Takes effect after next detection cycle |
-| Add feed config file | Feeds = configured | Loaded after next feed sync |
-| Remove feed config file | Feeds = DISABLED | Existing kernel data persists until rebuild |
+| Enable a feed (`FEED_<NAME>_ENABLED="true"`) | Feeds = enabled | Downloaded on the next `nftban feeds update`; enforced after the next daemon full sync if the master switch is on |
+| Disable a feed (`nftban feeds disable <name>`) | Feed not enabled | Data file removed and a full sync is run |
 
 The config axis is read-only from the health model's perspective. The validator
 compares config intent with kernel reality on the consistency axis.
@@ -432,9 +434,11 @@ nftban validate --json | jq '.modules.ddos.config'
   reload, firewall rebuild, or daemon restart.
 - **DDoS connection limits are not in config.** They are in the nftables schema
   generator. Changing them requires schema modification + rebuild.
-- **Feeds have a master switch and it is off by default.** `NFTBAN_FEEDS_ENABLED` in
-  `/etc/nftban/conf.d/feeds.conf` ships `"false"`. Feed sources are variables in that
-  file, not files in a directory.
+- **Feeds have a master switch and it is off by default.** `NFTBAN_FEEDS_ENABLED`
+  ships `"false"` in both `/etc/nftban/conf.d/feeds.conf` and `/etc/nftban/nftban.conf`.
+  Feed sources are variables in `conf.d/feeds.conf`, not files in a directory. See
+  [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence#configuration)
+  for the keys that are shipped but not applied.
 - **Config file permissions matter.** If the validator or CLI cannot read a
   config file, the module defaults to DISABLED silently. No error is reported.
 - **BotGuard thresholds are in kernel rules and config.** The suspect rate/burst

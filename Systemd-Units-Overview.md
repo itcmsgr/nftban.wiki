@@ -109,7 +109,7 @@ cleanup, and state verification.
 
 | Timer | Service | Schedule | Purpose |
 |---|---|---|---|
-| `nftban-core-feeds.timer` | `nftban-core-feeds.service` | Daily ~03:34 | Threat feed sync |
+| `nftban-core-feeds.timer` | `nftban-core-feeds.service` | Daily 03:20 + up to 15 min (fixed per host); 15 min after boot | Threat feed download (`nftban feeds update`) |
 | `nftban-core-geoip.timer` | `nftban-core-geoip.service` | Weekly | GeoIP database update |
 | `nftban-unified-exporter.timer` | `nftban-unified-exporter.service` | ~60s intervals | Metrics export (Prometheus textfile + JSON) |
 | `nftban-geoban-refresh.timer` | `nftban-geoban-refresh.service` | Weekly, Mon 03:30 | GeoBan country CIDR refresh (`nftban geoip refresh`) |

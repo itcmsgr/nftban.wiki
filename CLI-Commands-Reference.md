@@ -334,9 +334,11 @@ alone — it is shared with operator bans and portscan bans.
 
 | Output field | Source | Trust Level |
 |---|---|---|
-| Configured feeds | `conf.d/feeds.conf` (`FEED_*` variables) | CONFIG-ONLY |
-| Sync status | Daemon journal | DERIVED |
-| Loaded ranges | Sync log output | DERIVED |
+| Configured feeds, enabled state | `conf.d/feeds.conf` + `nftban.conf.local` (`FEED_*` variables) | CONFIG-ONLY |
+| Entry count per feed | line count of `/var/lib/nftban/feeds/<name>.txt` | DERIVED (local file, not the kernel set) |
+| Interval | `FEED_<NAME>_INTERVAL` (display only; one daily timer refreshes all feeds) | CONFIG-ONLY |
+
+As of v1.237.0. Kernel truth: `nft list set ip nftban blacklist_ipv4` (shared with GeoBan).
 
 **Must NOT claim:** "Feeds are blocking threats" — shared counter, no attribution.
 

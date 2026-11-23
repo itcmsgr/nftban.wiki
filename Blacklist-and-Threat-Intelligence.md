@@ -6,7 +6,8 @@
 > Config: multiple (see per-source configuration below)
 > Daemon dependency: Source-dependent — manual blacklist enforcement is
 > kernel-self-contained; feed and geoban updates require the daemon
-> Last verified: v1.218.7
+> Last verified: Threat Feeds sections and CLI list against v1.237.0 (2026-11-23);
+> Manual Blacklist and GeoBan sections v1.218.7
 
 ---
 
@@ -137,60 +138,134 @@ source (operator ban vs LoginMon vs portscan).
 
 ## Source: Threat Feeds
 
+As of v1.237.0.
+
 ### How it works
 
 Feed sources are defined in `/etc/nftban/conf.d/feeds.conf` as `FEED_<NAME>_*`
-variables (e.g. TOR exit nodes, known botnets). The daemon periodically syncs feed data,
-converts IP lists to CIDR ranges, and loads them into `blacklist_ipv4/ipv6`.
+variables. The package defines 14 sources in five categories (`protection`, `ssh`,
+`web`, `anonymity`, `email`), for example `SPAMHAUS_DROP`, `TOR_EXITS` and
+`BLOCKLISTDE_SSH`. Every source ships disabled. `nftban feeds list` shows the full list.
 
-Sync is logged (as of v1.203.0, feed CIDRs are queued into the unified interval
-replace — see "File-backed bans and unified replace"):
-`[SYNC] Feeds IPv4: 1270 input CIDRs queued for unified replace`, followed by
-`[SYNC] Unified blacklist_ipv4 replace: N input CIDRs (feeds+geoban+blacklist.d)`.
+Two steps put feed data into the kernel:
+
+1. **Download.** `nftban feeds update` runs `nftban-core feeds update`. It downloads
+   every feed whose `FEED_<NAME>_ENABLED` is `"true"`, keeps the lines that parse as an
+   IPv4/IPv6 address or CIDR, and writes them to `/var/lib/nftban/feeds/<name>.txt`
+   (lower-case name). It then loads the files into `blacklist_ipv4/ipv6` through the
+   daemon (`nftban-core feeds load`).
+2. **Full sync.** The daemon's full sync decides which feed files are enforced: the
+   master switch `NFTBAN_FEEDS_ENABLED` must be on and the feed must be enabled. It
+   queues those files into the single replace of `blacklist_ipv4/ipv6` (see "File-backed
+   bans and unified replace"). Feed entries are capped at 1,000,000 CIDRs per sync, and
+   feeds are skipped when the daemon's memory check fails.
+
+The scheduled run is `nftban-core-feeds.timer` → `nftban-core-feeds.service`, which
+runs `nftban feeds update` as root:
+
+| Timer setting | Value |
+|---|---|
+| `OnCalendar` | daily 03:20 |
+| `RandomizedDelaySec` | 15 min (fixed per host, `FixedRandomDelay=true`) |
+| `OnBootSec` | 15 min after boot |
+| `Persistent` | yes (a missed run is made up) |
+
+There is one timer for all feeds. `FEED_<NAME>_INTERVAL` does not change it (see
+Configuration).
+
+The full sync logs to the `nftband` journal:
+
+```
+[SYNC] Feeds IPv4: N input CIDRs queued for unified replace
+[SYNC] Unified blacklist_ipv4 replace: N durable elements (feeds+geoban+blacklist.d), M timed kept
+```
+
+"Timed kept" counts timed CIDR elements already in the set (for example detector or
+LoginMon CIDR bans). They are carried over with their remaining timeout.
+
+The download step's own output goes to the journal (`SyslogIdentifier=nftban-feeds`)
+and is appended to `/var/log/nftban/feeds.log`.
 
 ### Configuration
 
-| Key | File | Meaning |
+| Key | Read from | Meaning |
 |---|---|---|
-| `NFTBAN_FEEDS_ENABLED` | `conf.d/feeds.conf` | **Master switch. Ships `"false"` — feeds are opt-in.** |
-| `FEED_<NAME>_URL` | `conf.d/feeds.conf` | Defines a feed source; sources are auto-discovered by scanning for `FEED_*_URL` |
-| `FEED_<NAME>_ENABLED` | `conf.d/feeds.conf` | Enables that individual feed |
+| `NFTBAN_FEEDS_ENABLED` | see "Where the master switch is read" | **Master switch. Ships `"false"` — feeds are opt-in.** |
+| `FEED_<NAME>_URL` | `conf.d/feeds.conf` | Defines a feed source; sources are discovered by scanning for `FEED_*_URL` |
+| `FEED_<NAME>_ENABLED` | `conf.d/feeds.conf`, overrides (see below) | Enables that feed. Only the exact value `"true"` enables it. |
+| `FEED_<NAME>_CATEGORY`, `FEED_<NAME>_DESCRIPTION` | `conf.d/feeds.conf` | Grouping and text for `nftban feeds list` / `enable-category` |
+
+These shipped keys are **not applied** in v1.237.0. Changing them has no effect on
+downloads or enforcement:
+
+| Key | What actually happens |
+|---|---|
+| `FEEDS_AUTO_UPDATE` | Displayed by `nftban feeds config` only. The timer runs regardless; to stop scheduled updates, disable the timer (`systemctl disable --now nftban-core-feeds.timer`). |
+| `FEEDS_UPDATE_INTERVAL` | No reader. The schedule is the daily timer above. |
+| `FEED_<NAME>_INTERVAL`, `FEED_<NAME>_SIZE` | Display only (`nftban feeds list`). Every enabled feed is refreshed by the same daily run. |
+| `FEEDS_DOWNLOAD_TIMEOUT` | Used only by the shell fallback downloader, which runs when `nftban-core` is not executable. The packaged Go downloader uses a fixed 60-second HTTP timeout. |
+| `FEEDS_STORAGE_DIR`, `FEEDS_CACHE_DIR`, `FEEDS_LOG_FILE`, `FEEDS_LOG_LEVEL`, `FEEDS_LOG_DOWNLOADS`, `FEEDS_LOG_PARSING` | No reader. Paths are fixed: `/var/lib/nftban/feeds/`, `/var/log/nftban/feeds.log`. |
 
 All feed configuration lives in the **single file** `/etc/nftban/conf.d/feeds.conf`.
 There is no `conf.d/feeds/` directory — nothing creates one and no package ships one.
 
-**All feeds are disabled by default for safety.** Defining a feed source is not enough
-to make it active: `NFTBAN_FEEDS_ENABLED` must be true and the individual feed enabled.
-Use `nftban feeds enable <name>`, or `nftban feeds select` for the interactive picker.
+**Enabling feeds.** A feed is enforced only when the master switch is on **and** the
+feed is enabled:
 
-Operator overrides go in `/etc/nftban/nftban.conf.local` — feeds uses the **global**
-override file, not a `feeds.conf.local`. Enablement accepts `true`, `yes`, `1`, `on` or
+```bash
+sudo nftban feeds enable                 # master switch on (records the decision, runs a full sync)
+sudo nftban feeds enable SPAMHAUS_DROP   # one feed: sets FEED_SPAMHAUS_DROP_ENABLED="true" and downloads it
+sudo nftban feeds enable-category ssh    # every feed in a category
+sudo nftban feeds select                 # interactive picker
+```
+
+`nftban feeds disable` (no name) turns the master switch off. `nftban feeds disable <name>`
+turns one feed off, removes its data file and runs a full sync.
+
+**Overrides.** `nftban feeds enable/disable` write to `/etc/nftban/nftban.conf.local`.
+Use that file for manual overrides too: it is the one override file every feed reader
+honours. Do not use `conf.d/feeds.conf.local`: in v1.237.0 the Go readers (daemon
+sync, `nftban-core feeds update`, validator) read it, but the shell listing and
+downloader do not, so the two can disagree.
+
+**Where the master switch is read.** The CLI reads `NFTBAN_FEEDS_ENABLED` from
+`conf.d/feeds.conf`, then `nftban.conf.local`. The daemon reads it from
+`/etc/nftban/nftban.conf`, then `nftban.conf.local`. Both ship `"false"`. Set the switch
+with `nftban feeds enable` / `nftban feeds disable`, or in `nftban.conf.local`, so that
+both read the same value. The master switch accepts `true`, `yes`, `1`, `on` or
 `enabled` (case-insensitive); anything else, including an empty value, is false.
 
 ### State model
 
-| Feeds configured | Sync status | State |
-|---|---|---|
-| YES | Sync success, data loaded | LOADED |
-| YES | Sync failed | DEGRADED |
-| YES | Data stale (feed file mtime > TTL) | STALE |
-| NO | — | DISABLED |
+The validator reports the feeds sub-state as `.modules.blacklist.feeds.state`:
 
-These are feed pipeline states, not direct enforcement states. LOADED means
-data is available in the shared blacklist set. Actual enforcement depends on
-matching traffic and is only provable at the shared blacklist-family level.
+| Condition | State |
+|---|---|
+| No feed has `FEED_<NAME>_ENABLED="true"` | `disabled` |
+| At least one enabled feed has a data file modified in the last 7 days | `loaded` |
+| Enabled feeds exist, but none has a data file newer than 7 days | `stale` |
 
-**LOADED is NOT ENFORCING.** Feed sync loading ranges into the kernel set is a
-data pipeline operation. Whether those ranges match any traffic is determined
+These are data-pipeline states, not enforcement states. The validator does not read
+the master switch for this sub-state, does not check whether the last download
+succeeded, and does not check whether the data reached the kernel set.
+
+**LOADED is NOT ENFORCING.** Whether loaded ranges match any traffic is determined
 by the kernel. The shared `input_blacklist_drop` counter proves blacklist-family
 enforcement but cannot attribute it to feeds specifically.
 
 ### Feed data freshness
 
-Feed files are stored in `/var/lib/nftban/feeds/`. File mtime indicates last
-successful sync. Stale feed data (mtime exceeding the feed's configured TTL)
-is flagged as STALE — the data may still be correct but is not verified against
-the current upstream source.
+Feed files are stored in `/var/lib/nftban/feeds/<name>.txt`. The file mtime is the time
+of the last successful download of that feed. The daemon metrics endpoint
+(`127.0.0.1:9580/metrics`) exposes, per feed file:
+
+| Metric | Meaning |
+|---|---|
+| `nftban_feed_last_success_timestamp{feed}` | File mtime (Unix time) |
+| `nftban_feed_stale{feed}` | `1` when the file is older than 48 hours, else `0` |
+
+There is no per-feed expiry in v1.237.0: a stale feed file stays enforced until the
+feed is disabled or replaced by a newer download.
 
 ---
 
@@ -266,11 +341,19 @@ Per-source attribution requires daemon-side provenance: ban log `CLASS` field
 ## CLI Commands
 
 ```bash
-nftban ban <ip> [duration]   # Add manual ban
+nftban ban <ip> [--timeout SECONDS]   # Add manual ban (no --timeout = permanent)
 nftban unban <ip>            # Remove manual ban
 nftban blacklist list        # List manual blacklist entries
-nftban feeds list            # List configured feeds
-nftban feeds update          # Update feeds (all or a specific feed)
+nftban feeds list            # All configured feeds, enabled state, entries in the local file
+nftban feeds status          # Enabled feeds, entries and file time (--json available)
+nftban feeds enable [<feed>] # No name: master switch on; with a name: one feed
+nftban feeds disable [<feed>]   # No name: master switch off; with a name: one feed
+nftban feeds enable-category <category>
+nftban feeds select          # Interactive picker
+nftban feeds update          # Download every enabled feed, then load (see Limitations)
+nftban feeds config          # Show config file paths and display settings
+nftban feeds stats           # Feed counts and total entries
+nftban feeds test            # Test connectivity and parsing
 nftban geoban status         # Show GeoBan state
 nftban geoban update         # Resolve countries and load geoban ranges
 nftban geoip status          # Show GeoIP database state
@@ -301,10 +384,15 @@ nft list counter ip nftban input_blacklist_drop
 # Counter > 0 = blacklist-family ENFORCING (not attributable)
 # Counter = 0 = NEUTRAL
 
-# Check feed sync status (as of v1.203.0)
-journalctl -u nftband | grep -E "SYNC.*(Feeds|Geoban|Unified)" | tail -5
+# Check feed sync status (log text as of v1.237.0)
+journalctl -u nftband | grep -E "SYNC.*(Feeds|Geoban|Unified|feed authority)" | tail -5
 # Expected: "[SYNC] Feeds IPv4: N input CIDRs queued for unified replace"
-#           "[SYNC] Unified blacklist_ipv4 replace: N input CIDRs (feeds+geoban+blacklist.d)"
+#           "[SYNC] Unified blacklist_ipv4 replace: N durable elements (feeds+geoban+blacklist.d), M timed kept"
+
+# Check the last scheduled feed download
+systemctl list-timers nftban-core-feeds.timer
+journalctl -t nftban-feeds --since "2 days ago" | tail -20
+ls -la /var/lib/nftban/feeds/
 
 # Check GeoIP database
 ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb
@@ -327,11 +415,26 @@ nftban validate --json | jq '.modules.blacklist'
 **Cause:** Base schema violation — the manual blacklist set should always exist.
 **Fix:** `nftban firewall rebuild`
 
-### DEGRADED: Feed sync failure
+### Feed download failure
 
-**Symptom:** Feeds state reported as degraded. Journal shows sync errors.
-**Cause:** Network issue, upstream feed unavailable, or daemon not running.
-**Fix:** `nftban feeds update` (manual retry). Check network connectivity.
+**Symptom:** `journalctl -t nftban-feeds` or `/var/log/nftban/feeds.log` shows
+`❌ Error:` for a feed. After 7 days with no successful download of any enabled feed,
+the validator reports the feeds sub-state as `stale`; `nftban_feed_stale{feed}` turns
+`1` after 48 hours.
+**Cause:** Network issue, upstream feed unavailable, or an upstream format the parser
+does not accept (`no valid IPs found in feed`).
+**Fix:** check connectivity to the feed URL, then `sudo nftban feeds update`. In
+v1.237.0 the command exits 0 even when a download failed, so read its output.
+The last good data file stays in place and stays enforced.
+
+### Feeds enabled but nothing in the kernel set
+
+**Symptom:** `nftban feeds list` shows enabled feeds with entries, but
+`nft list set ip nftban blacklist_ipv4` has no feed ranges.
+**Cause:** the master switch is off for the daemon (see "Where the master switch is
+read"), or the daemon has not yet run a full sync with the new value.
+**Fix:** `sudo nftban feeds enable` (no name), then check the set again. See
+Limitations for the daemon's handling of the master switch.
 
 ### STALE: GeoIP database missing or outdated
 
@@ -341,7 +444,7 @@ nftban validate --json | jq '.modules.blacklist'
 
 ### Zero counter after feed load
 
-**Symptom:** `input_blacklist_drop` = 0 despite feeds loaded with 847 ranges.
+**Symptom:** `input_blacklist_drop` = 0 although feed ranges are loaded in `blacklist_ipv4`.
 **Meaning:** NEUTRAL — no inbound traffic matched any feed range. This is
 valid on hosts that don't receive traffic from blacklisted sources. It does
 NOT mean feeds are broken.
@@ -375,3 +478,37 @@ the set as part of the rebuild process.
   If the update timer fails or the upstream is unavailable, the database
   becomes stale. The database may still be usable (country-to-IP mapping
   changes slowly) but is not guaranteed accurate.
+- **CLI feed counts are file counts.** `nftban feeds list`, `status` and `stats` count
+  lines in `/var/lib/nftban/feeds/*.txt`. They do not read the kernel set. Use
+  `nft list set ip nftban blacklist_ipv4` to see what is loaded.
+
+### Known issues in v1.237.0 (feeds)
+
+- **`nftban feeds update <feed>` refreshes every enabled feed.** The feed name is not
+  passed to the downloader.
+- **The download step does not check the master switch.** With
+  `NFTBAN_FEEDS_ENABLED` off, enabled feeds are still downloaded, and the load step
+  after the download adds every data file in `/var/lib/nftban/feeds/` to
+  `blacklist_ipv4/ipv6`. The next daemon full sync applies the master switch and
+  per-feed switches again.
+- **`nftban feeds update` exits 0 when a download or the load failed.** Read the
+  command output or `/var/log/nftban/feeds.log`.
+- **The shell feed reader ignores `conf.d/feeds.conf.local`.** Use
+  `nftban.conf.local` (see Overrides).
+- **The daemon may keep the master-switch value it read at start.** The daemon
+  loads `nftban.conf` once per process, and the full sync uses that value. After
+  changing the master switch, verify the kernel set with
+  `nft list set ip nftban blacklist_ipv4` rather than relying on CLI output.
+
+### Unreleased (v1.238, not yet published)
+
+The following changes are merged for v1.238 and are **not** part of any released
+version. This page describes v1.237.0 until v1.238 is published.
+
+- Optional AbuseIPDB feed provider and `nftban feeds abuseipdb`.
+- Opt-in per-feed expiry (`FEED_<NAME>_MAX_AGE`).
+- `nftban feeds status` and `nftban feeds list` show the last and next update per feed.
+- One downloader for every path; nothing is downloaded while the master switch is
+  off; `nftban feeds update <feed>` refreshes only that feed; every update ends with
+  the daemon full sync; the update exits non-zero when a download or the sync fails;
+  the shell reader honours `conf.d/feeds.conf.local`.

@@ -181,7 +181,7 @@ evidence," not "module inactive."
 |---|---|
 | Manual set exists + element count | Which source added each entry |
 | Manual set PRIMED (elements > 0) | Whether drops are LoginMon vs operator vs portscan |
-| Feed config files exist | Feed sync success/failure |
+| Enabled feeds + data file age (7 days) | Feed download success/failure, kernel load |
 | GeoIP database file exists + size | GeoIP database content freshness (45-day check partial) |
 | GeoBan ENABLED/DISABLED | Whether geoban ranges are actually in the shared set |
 
@@ -192,11 +192,12 @@ evidence," not "module inactive."
   the spec says ENFORCING — but the validator reports PRIMED because it only
   checks elements, not drops. This is the highest-priority evidence gap across
   all modules.
-- **Feed sync success not validated.** The validator checks feed config file
-  presence (`feedsExist()`) but does not verify that the daemon successfully
-  synced feed data into the kernel set. A host with feed configs but failed
-  sync reports LOADED (data pipeline configured) when it should report
-  DEGRADED (sync failure).
+- **Feed sync success not validated.** As of v1.237.0 the validator reports the feeds
+  sub-state from per-feed enablement (`FEED_<NAME>_ENABLED`) and the age of the
+  enabled feeds' data files: `loaded` when at least one is newer than 7 days,
+  otherwise `stale`. It does not read the master switch, does not check the last
+  download result, and does not verify that feed data reached the kernel set. A
+  failed download is visible only after 7 days (as `stale`).
 - **GeoIP freshness only partially validated.** The validator checks database
   file existence and non-zero size, but does not check mtime against the
   45-day freshness threshold defined in the spec. A database older than 45
@@ -222,7 +223,7 @@ most impactful limitations in the current validation model.
 | Portscan | Structure only | Weak (no counter) | LOW (documented, advisory module) |
 | LoginMon | Journal + shared sets | Minimal (IDLE always) | MEDIUM (journal outside scope) |
 | Blacklist (manual) | Dedicated set + counter | Partial (counter not read) | HIGH (ENFORCING unreachable) |
-| Blacklist (feeds) | Config files only | Weak (sync not verified) | MEDIUM |
+| Blacklist (feeds) | Per-feed enablement + data file age | Weak (download and kernel load not verified) | MEDIUM |
 | Blacklist (geoban) | Config + DB file | Partial (freshness incomplete) | MEDIUM |
 
 ---
