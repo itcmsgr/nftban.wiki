@@ -678,3 +678,14 @@ documented vocabulary contract; kept.
 Release impact: none affects existing enforcement. NEW-17 is an operator-control gap
 (watchdog cannot be configured through its shipped file); NEW-19 means the registry-generated
 CLI reference/completion under-reports real verbs.
+
+---
+
+## Addition after batch 3: LoginMon apply fix (#1500, pending merge)
+
+| Page | Change | Evidence |
+|---|---|---|
+| Login-Monitoring.md | Current text: "a restart is required"; the printed reload‖restart hint explained as not applying the change (no reload advice remains). Unreleased note: #1500 pending merge, RPM-only verification, behaviour list (writes LOGIN_ENABLED creating main.conf.local, restarts nftband, success only on daemon confirmation, stopped daemon: disable saved / enable fails, bans unchanged). | lead message 2026-11-23; v1238_release/evidence/LAB4_LOGIN_APPLY_CHECK_2026_11_23.md; `gh pr view 1500` OPEN; v1.237.0 reload behaviour `cmd/nftband/daemon_lifecycle.go:52-75` |
+| CLI-Commands-Reference.md | New `nftban login enable / disable` subsection: v1.237.0 behaviour (restart required, disable false-success case) + the same labelled Unreleased note | as above; `cmd_login.sh:321-511` |
+
+DEB behaviour of #1500 is not claimed (untested on a DEB package host).

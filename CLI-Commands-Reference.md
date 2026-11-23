@@ -291,6 +291,22 @@ Chain logs traffic; detection and banning are userspace operations.
 
 ---
 
+### `nftban login enable` / `disable`
+
+As of v1.237.0 these write the setting files and do not apply the change; restart the
+daemon with `sudo systemctl restart nftband` (a reload does not reconfigure LoginMon).
+`disable` can report success without writing `LOGIN_ENABLED` on a host without
+`conf.d/login/main.conf.local`; see [Login Monitoring](Login-Monitoring#cli-commands).
+
+**Unreleased (v1.238, not yet published).** Pending merge (#1500), verified on an RPM-package lab host only (not yet tested on a DEB
+package host):
+- `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
+  `conf.d/login/main.conf.local` when it does not exist.
+- They restart `nftband` (a reload does not apply module changes) and report success only
+  when `nftband` confirms the module state.
+- With `nftband` stopped, `disable` saves the setting and `enable` fails.
+- Existing bans are not changed by either command.
+
 ### `nftban login status`
 
 > Trust Level: CONFIG-ONLY + service state (as of v1.237.0)

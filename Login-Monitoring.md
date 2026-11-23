@@ -272,10 +272,10 @@ They do not signal the daemon. Apply the change with a **restart**:
 sudo systemctl restart nftband
 ```
 
-The commands print `systemctl reload nftband 2>/dev/null || systemctl restart nftband`.
-As of v1.237.0 a reload (SIGHUP) refreshes the daemon's configuration view only and
-logs that running components are not reconfigured; the reload succeeds, so the restart
-in that line never runs and LoginMon keeps its old settings. Use the restart.
+A restart is required: as of v1.237.0 a reload (SIGHUP) refreshes the daemon's
+configuration view only and does not reconfigure LoginMon. The hint the commands print
+(`systemctl reload nftband 2>/dev/null || systemctl restart nftband`) therefore does not
+apply the change, because the reload succeeds and the restart in that line never runs.
 
 `nftban login enable ssh|su|sudo|console|all` (and the same for `disable`) change only
 the matching alert keys, except `all`, which also sets `LOGIN_ENABLED`.
@@ -421,3 +421,12 @@ The following change is merged for v1.238 and is **not** part of any released ve
 
 Pending merge (#1497): help text, config schema and shipped config comments that state
 which login keys the daemon applies.
+
+Pending merge (#1500), verified on an RPM-package lab host only (not yet tested on a DEB
+package host):
+- `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
+  `conf.d/login/main.conf.local` when it does not exist.
+- They restart `nftband` (a reload does not apply module changes) and report success only
+  when `nftband` confirms the module state.
+- With `nftband` stopped, `disable` saves the setting and `enable` fails.
+- Existing bans are not changed by either command.
