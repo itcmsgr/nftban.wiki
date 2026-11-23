@@ -260,8 +260,8 @@ an error — it is neutral.
 ## Lifecycle and Installer Boundaries
 
 These are boundaries of the install/update/rebuild lifecycle rather than of the
-validator. Each is labelled with whether it describes the current published release
-(**v1.229.11**) or behavior merged to main for the **unpublished** v1.229.12.
+validator. Each is labelled with the releases it applies to: **v1.229.11 and earlier**,
+or **as of v1.229.12** (which includes v1.237.0).
 
 ### A rebuild that never returns is not bounded
 

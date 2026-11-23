@@ -26,6 +26,9 @@ If a platform or behavior is not described here, it is not a design input.
 | **Tier 1 -- Newer Supported** | RHEL 10 / Rocky 10 / AlmaLinux 10 | 6.12 LTS | Ubuntu 26.04 / Debian 13 | 6.12 / 6.15+ | nftables 1.1 (legacy removed) |
 | **Tier 2 -- Older Supported / Best-Effort** | — | — | Ubuntu 22.04 | 5.15 | nftables 1.0 |
 
+> **Architecture:** x86_64 (amd64) only. No ARM64 packages are published (as of v1.237.0,
+> release assets `nftban-<distro>-amd64.deb` / `nftban-el<N>-x86_64.rpm`).
+>
 > **Package release targets:** Tier 0 + Tier 1 + Ubuntu 22.04 (Tier 2). RHEL/Rocky/AlmaLinux 8 and Debian 11 are **historical compatibility references only** — they are **not** current release-package targets and receive no design decisions. See the [Installation Guide](Installation-Guide) for the exact released `.deb`/`.rpm` set.
 
 ### Legend
@@ -158,30 +161,32 @@ Validation must check against the receipt, not OS detection or hardcoded paths.
 
 | Platform | Tier |
 |----------|------|
-| Rocky/RHEL 8 | 2 |
 | Ubuntu 22.04 | 2 |
-| Debian 11 | 2 |
+
+Rocky/RHEL 8 and Debian 11 are historical references only; no packages are built for them.
 
 ---
 
 ## Distro Configuration
 
-For each supported distro, exactly one config exists under `/etc/nftban/distros/`.
+Distro configs ship under `/etc/nftban/distros/` (file names as of v1.237.0).
 
-### Tier 0 Configs (required now)
-- `ubuntu-24.04.conf`
+### Tier 0 Configs
+- `ubuntu-24.conf`
 - `debian-12.conf`
-- `rocky-9.conf`
+- `rocky-9.conf` (also `almalinux-9.conf`, `centos-9.conf`, `centos-stream-9.conf`)
 
-### Tier 1 Configs (required for planning)
-- `ubuntu-26.04.conf` (when release is real)
+### Tier 1 Configs
+- `ubuntu-26.conf`
 - `debian-13.conf`
-- `rocky-10.conf`
+- `rocky-10.conf` (also `almalinux-10.conf`, `centos-10.conf`, `centos-stream-10.conf`)
 
-### Tier 2 Configs (legacy)
-- `ubuntu-22.04.conf`
-- `debian-11.conf`
-- `rocky-8.conf`
+### Tier 2 Configs
+- `ubuntu-22.conf`
+
+### Other shipped configs (no release package)
+- `debian-11.conf`, `rocky-8.conf` (historical), `debian-14.conf`, `fedora-43.conf`, and
+  the family fallbacks `debian.conf`, `ubuntu.conf`, `centos.conf`, `fedora.conf`
 
 Each must define at minimum:
 ```ini
@@ -212,7 +217,7 @@ How CI failures are diagnosed, triaged, and resolved. Severity maps directly to 
 |-------|------|-------|--------|
 | P0 | Release Blocker | Tier 0 failure (Ubuntu 24.04, Debian 12, Rocky 9) | Must fix before any release |
 | P1 | Future Readiness | Tier 1 failure (Rocky 10, Debian 13, Ubuntu 26.04) | Track in issue, fix in next sprint |
-| P2 | Legacy Compat | Tier 2 failure (Rocky 8, Ubuntu 22.04, Debian 11) | Fix if low-risk, otherwise document limitation |
+| P2 | Legacy Compat | Tier 2 failure (Ubuntu 22.04) | Fix if low-risk, otherwise document limitation |
 
 ### Failure Classes
 

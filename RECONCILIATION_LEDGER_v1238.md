@@ -180,13 +180,13 @@ Left as is, and why:
 
 | # | Before | After | Evidence at v1.237.0 |
 |---|---|---|---|
-| Z1 | Transport "nc or ncat"; no statement on encryption in the property table | `ncat`, else `nc`; timeout `NFTBAN_ZABBIX_TIMEOUT` (10 s); **Encryption: none** | `cli/lib/nftban/exporters/nftban_unified_exporter_export.sh:234-361` (`:243` timeout, `:253-257` transport check, `:331` `command -v ncat \|\| command -v nc`, `:340-351` plain ZBXD over nc) |
+| Z1 | Transport "nc or ncat"; no statement on encryption in the property table | `ncat`, else `nc`; timeout `NFTBAN_ZABBIX_TIMEOUT` (10 s); **Encryption: none** | `cli/lib/nftban/exporters/nftban_unified_exporter_export.sh:234-361` (`:243` timeout, `:253-257` transport check, `:333` `command -v ncat \|\| command -v nc`, `:340-351` plain ZBXD over nc) |
 | Z2 | Template "97 items", path `share/...` | 100 trapper items, 2 triggers, 17 inventory links, no LLD rules; installed path `/usr/share/nftban/templates/zabbix/` | `share/templates/zabbix/nftban_template_7x.yaml` (100 `type: TRAP`, 17 `inventory_link`, 2 trigger expressions, no `discovery_rules`) |
 | Z3 | "Template matches 97 items" in the flow | "Items in the template are updated"; note that template and exporter lists are maintained separately | ZABBIX-TELEMETRY-END-TO-END-RECONCILIATION item (2) (exporter/template drift); exact overlap not re-measured at the tag |
 | Z4 | (missing) success/failed handling | success = reply contains `"response":"success"`; partial rejection not read | `export_zabbix:354-360`; ZBX-D2-PARTIAL-PUSH-REPORTED-AS-TOTAL-SUCCESS (CONFIRMED) |
 | Z5 | Config by hand in `zabbix.conf` | `nftban zabbix setup` or `zabbix.conf.local` (root:nftban 0640); 5 applied keys; table of shipped keys not applied (TLS/PSK ×7, SECONDARY ×4, INTERVAL, LLD ×2, SEND_TIMESTAMPS, BATCH_SIZE, METRICS_* ×8, DEBUG, RETRIES) | `cmd_zabbix.sh:94-120` (`_zabbix_config_set` → zabbix.conf.local); `nftban_unified_exporter.sh:86-87` (sources zabbix.conf, .local); dead-keys audit rows 109-111; at tag no reader outside cmd_zabbix.sh for these keys |
 | Z6 | (missing) CLI | subcommands from the dispatcher (setup/status/test/push/reload/enable/disable/template/discover/targets/config) | `cmd_zabbix.sh:1404-1440` |
-| Z7 | Limitation "No TLS. ZBXD is sent over plain TCP." | expanded: TLS/PSK recorded not applied; status/health may show TLS/PSK; private network/VPN/proxy advice | SEC-ZABBIX-TLS-NOT-IMPLEMENTED; `cmd_zabbix.sh:67-68, 381-382, 509-510`; `nftban_health_checks_integrations.sh:482-487` |
+| Z7 | Limitation "No TLS. ZBXD is sent over plain TCP." | expanded: TLS/PSK recorded not applied; status/health may show TLS/PSK; private network/VPN/proxy advice | SEC-ZABBIX-TLS-NOT-IMPLEMENTED; `cmd_zabbix.sh:67-68, 549-550` (status prints TLS/PSK); `nftban_health_checks_integrations.sh:482-487` |
 | Z8 | Limitation "No LLD rules" | kept + `nftban zabbix discover` prints LLD JSON; push carries no LLD | `cmd_zabbix.sh:905-1040`; exporter has no discovery send |
 | Z9 | Limitation "No retry logic. fails silently on network error" | one send per run, failure logged (`Zabbix: send failed - ...`) | `export_zabbix:358-359` |
 | Z10 | (missing) | single-server limitation (targets add stores keys that no sender reads) | `cmd_zabbix.sh:1093-1126` writes `NFTBAN_ZABBIX_TARGET_<n>_*`; `git grep NFTBAN_ZABBIX_TARGET_` finds no reader outside cmd_zabbix.sh |
@@ -221,3 +221,99 @@ Unverified (not stated publicly): whether the `zabbix-export` output rule surviv
   "HELPER-1" and a nftban.com download URL). Umbrella item (1).
 - **NEW-8: `nftban zabbix config show` greps `nftban.conf`** (`cmd_zabbix.sh:1182-1185`), which has no
   `NFTBAN_ZABBIX_` keys, so it always prints "No Zabbix configuration found". Minor.
+
+---
+
+## Module 4: Installation & upgrade / getting started
+
+Release facts used: `gh release list` → v1.237.0 Latest, published 2026-11-18T07:19:43Z;
+15 assets (MANIFEST.txt, nftban-core-linux-amd64 + .intoto.jsonl, nftban-{debian12,debian13,ubuntu22.04,ubuntu24.04,ubuntu26.04}-amd64.deb,
+nftban-{el9,el10}-x86_64.rpm, nftband-linux-amd64, sbom.spdx.json, SHA256SUMS, SHA256SUMS.build, VERIFY.txt).
+`VERSION_DATE` says 2026-11-16, GitHub publish date 2026-11-18: the same kind of disagreement as
+STATUS.md D1. No page states a release date.
+
+### Installation-Guide.md
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| I1 | Prereqs: Rocky/Alma/RHEL 9+, Ubuntu 22.04+, Debian 12+; nftables 1.0+; Bash 4.4+; systemd 252+ | exact distro list, x86_64 only, no ARM64; package-declared floors (nftables ≥ 0.9.0, bash ≥ 4.0, systemd unversioned, jq, curl, polkit, logrotate); "use distro versions" | `packaging/build_nftban.sh:454-480`; `packaging/deb/control:15` (Pre-Depends nftables >= 0.9.0); release assets. Owner decision **D3** (minimum bash/systemd/kernel) still open: the page now states only package-declared floors and drops the unverified 4.4+/252+/"1.0+" |
+| I2 | Package install: one "Ubuntu 24.04 / Debian 12" block with the Ubuntu asset only, no `apt update`; EL9 only (W6) | table of all 7 packages with tiers; DEB example with `sudo apt update &&`; Debian 12 asset named; EL9/EL10; `./` note; link to verification | release assets; README Quick Install pattern (inventory R21) |
+| I3 | Authority model: four decisions | adds AMBIGUOUS; TAKEOVER approval = `NFTBAN_TAKEOVER=1`, `--takeover`, or panel auto-approval only when enabled | `internal/installer/authority/classify.go:80-104`; `cmd/nftban-installer/flags.go:145` (`--takeover`) |
+| I4 | Conflict table incl. "Ghost nft tables" as a conflict | CSF, UFW, firewalld, iptables; leftover tables = observations only | `internal/installer/extfw/detect.go:74-78`; `internal/installer/detect/conflicts.go:57-97` (PR-P2-2A) |
+| I5 | "Panel auto-approval: installer auto-approves takeover on detected panels" | off by default since v1.100 (PR-22B); `--panel-auto-takeover` or `NFTBAN_PANEL_AUTO_TAKEOVER=1` | `flags.go:68-74, 163, 218`; `classify.go:95-104`; registry `firewall.takeover --panel-auto-takeover` "Default OFF" |
+| I6 | ABORT recovery `NFTBAN_TAKEOVER=1 dpkg --configure nftban-core` / `rpm -ivh` | `sudo NFTBAN_TAKEOVER=1 /usr/lib/nftban/bin/nftban-installer --repair`; why dpkg --configure fails; env_reset note | `cmd/nftban-installer/main.go:785-842` (the printed instructions and the reasons) |
+| I7 | (missing) exit 75 | lock held → 75 | `main.go:180-188` |
+| I8 | `sudo nftban-installer --repair` | full path `/usr/lib/nftban/bin/nftban-installer --repair` | `main.go:839-842` |
+| I9 | `--output` notes "On v1.229.11 … current published release … unpublished v1.229.12" (W3, W4) | dated: works v1.229.12 and later; fails on v1.229.11 and earlier | CHANGELOG v1.229.12; registry `support` example `nftban support --output /home` |
+| I10 | "300 seconds, in v1.229.11 as well as on main" (W5) | "300 seconds (v1.229.11 and later)" | `main.go:51` (`globalTimeout = 300 * time.Second`) |
+| I11 | Package upgrade DEB without `apt update` | `sudo apt update &&` added | same pattern as I2 |
+| I12 | "DEB purge creates a config backup"; "CSF restoration warning … operator must manually re-enable CSF" | DEB purge copies /etc/nftban + state to /var/tmp, then removes /etc/nftban; RPM removal keeps /etc/nftban; reverse of takeover = `nftban firewall restore <target>` or `nftban-installer --mode=restore` | `packaging/deb/postrm:786-797, 940` (rm -rf /etc/nftban); `packaging/build_nftban.sh:2061-2068` (RPM %postun: preserved in place); registry `firewall.restore` |
+| I13 | Limitation "Source install does not use the Go installer. install.sh is a v1.56-era path" | install.sh = thin bootstrap that execs `nftban-installer --source --mode=install`; needs the binary | `install.sh:1-68` (meta version 1.98.0) |
+| I14 | Post-install example `echo ... > main.conf.local` (truncates the file) | `>>` with a comment | safety fix; no code claim |
+| I15 | (missing) stamp | "Last verified: v1.237.0" scoped to the sections checked | this pass |
+
+Left as is, and why:
+- 5-phase pipeline diagram, emergency SSH table, "What the Installer Creates", update procedure
+  (`/var/lib/nftban/update-backups/`, verification steps), nftables.conf ownership text: not
+  re-verified in this pass (stamp says so). The 7 input-chain anchors were checked
+  (`internal/validator/types.go:449-457`).
+- Uninstall package name `nftban-core` (W34) already correct.
+
+### Supported-Platforms.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| P1 | (missing) architecture | x86_64 only, no ARM64 | release assets |
+| P2 | Manual/best-effort CI rows Rocky/RHEL 8, Debian 11 (W24) | Ubuntu 22.04 only; 8/11 historical | same page :29, :69; release assets |
+| P3 | Distro config names `ubuntu-24.04.conf`, `ubuntu-26.04.conf (when release is real)`, `ubuntu-22.04.conf` (W25) | shipped names (`ubuntu-24.conf`, `ubuntu-26.conf`, `ubuntu-22.conf`, …) incl. EL clones and family fallbacks | `git ls-tree v1.237.0 etc/nftban/distros/` (21 files) |
+| P4 | P2 severity "Rocky 8, Ubuntu 22.04, Debian 11" | "Ubuntu 22.04" | P2 |
+
+Left: CI matrix "Mandatory" and "Scheduled" rows, build-host strategy and kernel baseline not
+re-verified against `.github/workflows` at the tag (owner decision D3 also covers kernel 5.10/5.14 wording on the website).
+
+### Home.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| H1 | Version 1.166.0 (W1) | "Latest release" → GitHub Releases + CHANGELOG (no literal) | `gh release list` |
+| H2 | "~55K Go, ~110K Shell", "~30 named counters and 16 sets per family", "~1ms", "117 command handlers across 73 top-level commands" (W2) | counts removed, links to Project Statistics / NFT Schema / CLI reference; platforms row added; daemon "runs as root" | `install/systemd/nftband.service` (`User=root`); anchors `types.go:449-457` |
+
+### Other pages touched in this module
+
+| Page | Change | Evidence |
+|---|---|---|
+| Known-Limitations-and-Validation-Scope.md | W7: "current published release (v1.229.11) … unpublished v1.229.12" → "v1.229.11 and earlier / as of v1.229.12 (which includes v1.237.0)" | releases published |
+| Binary-Verification-SLSA.md | Architectures list `linux-arm64 (AArch64)` removed; amd64 only + asset names | v1.237.0 assets |
+
+Not done in batch 1 (same stale `--output` wording, other modules): Troubleshooting-and-Selftest.md:330-332 (W9),
+CLI-Commands-Reference.md:431-433 (W10), Support-Bundle-and-Incident-Diagnostics.md:197-199 (W12),
+Startup-Lifecycle-and-Readiness.md:11-13 (W14). Proposed text is in PROPOSED_REPO_WIKI_CHANGES.md.
+
+### New defects found (installation)
+
+- None new. Observation only: `packaging/build_nftban.sh` RPM %postun header says "Must match DEB
+  postrm purge section", but RPM now preserves `/etc/nftban` in place while DEB purge copies it to
+  `/var/tmp` (directory created without an explicit mode, the reason the RPM copy was removed:
+  build_nftban.sh:2061-2068) and deletes it. Lead to decide whether this is a defect
+  (world-readable copy of /etc/nftban on DEB purge).
+
+---
+
+## Batch 1 summary
+
+| Module | Pages changed |
+|---|---|
+| Feeds | Blacklist-and-Threat-Intelligence, Configuration-Reference, CLI-Commands-Reference, Systemd-Units-Overview, Known-Limitations-and-Validation-Scope |
+| LoginMon | Login-Monitoring, Configuration-Reference, CLI-Commands-Reference, Known-Limitations-and-Validation-Scope |
+| Zabbix | Exports-and-Integrations-v190, Configuration-Reference, CLI-Commands-Reference |
+| Install / platforms | Installation-Guide, Supported-Platforms, Home, Known-Limitations-and-Validation-Scope, Binary-Verification-SLSA |
+
+New defect candidates for registration: NEW-1 (feeds master switch, two readers on different
+files), NEW-2 (validator LoginMon config axis reads the alert key), NEW-3 (`nftban login disable`
+false success), NEW-4 (LoginMon repeat-ban suppression inactive, effect unproven), NEW-5 (login-alert
+runner absent, unverified), NEW-6 (Zabbix extra targets never sent), NEW-7 (Zabbix registry
+`discovery` vs `discover`; template 5.x/6.x missing), NEW-8 (`nftban zabbix config show` reads the
+wrong file); observation on DEB purge backup mode.
+
+Nothing was pushed. Wiki publication needs a separate owner GO; remove this ledger file from the
+branch (or move it to NFTBAN_ROADMAP/) before publishing.

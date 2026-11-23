@@ -200,14 +200,15 @@ For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 
 | Property | Value |
 |---|---|
-| **Version** | 1.166.0 |
+| **Latest release** | [GitHub Releases](https://github.com/itcmsgr/nftban/releases/latest) · [CHANGELOG](https://github.com/itcmsgr/nftban/blob/main/CHANGELOG.md) |
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
-| **Architecture** | Go + Shell hybrid (~55K Go, ~110K Shell) |
-| **Enforcement** | nftables kernel (~30 named counters and 16 sets per family, 7 anchors per family) |
-| **Daemon** | `nftband` (Go) — writes to kernel sets, runs loginmon + BotGuard |
-| **Validator** | `nftban validate` (Go) — read-only, ~1ms, frozen JSON schema |
-| **CLI** | `nftban` (Shell) — 117 command handlers across 73 top-level commands, presentation layer |
+| **Architecture** | Go + Shell hybrid — counts in [Project Statistics](Project-Statistics) |
+| **Platforms** | x86_64 (amd64): Ubuntu 22.04/24.04/26.04, Debian 12/13, RHEL/Rocky/AlmaLinux 9/10 — see [Supported Platforms](Supported-Platforms) |
+| **Enforcement** | nftables kernel (`ip nftban` + `ip6 nftban`, 7 pipeline anchors per family) — see [NFT Schema & Validator Model](NFT-Schema-Validation) |
+| **Daemon** | `nftband` (Go, runs as root) — writes to kernel sets, runs loginmon + BotGuard |
+| **Validator** | `nftban validate` (Go) — read-only, frozen JSON schema |
+| **CLI** | `nftban` (Shell) — command index in [CLI Commands Reference](CLI-Commands-Reference) |
 
 ---
 

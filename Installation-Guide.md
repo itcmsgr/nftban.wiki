@@ -4,6 +4,9 @@
 > Scope: Install, upgrade, repair, uninstall
 > Since: v1.73.0 (Go installer)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> Last verified: v1.237.0 (2026-11-23) for prerequisites, package install, takeover,
+> exit codes, repair, uninstall and limitations. Install-phase internals and the update
+> procedure were not re-verified in this pass.
 
 ---
 
@@ -23,16 +26,20 @@ The Go installer (`nftban-installer`) manages this lifecycle through a
 
 ## Prerequisites
 
-- **Linux**: Rocky/Alma/RHEL 9+, Ubuntu 22.04+, Debian 12+
-- **nftables**: 1.0+ (native backend — no iptables translation)
-- **Bash**: 4.4+
-- **systemd**: 252+ (sysusers.d, tmpfiles.d support)
-- **jq**: JSON processor (auto-installed by package)
-- **Root access**: Required for nftables and systemd operations
+- **Linux, x86_64 (amd64) only**: Rocky / AlmaLinux / RHEL 9 and 10, Ubuntu 22.04 /
+  24.04 / 26.04, Debian 12 / 13. Tiers: [Supported Platforms](Supported-Platforms).
+  No ARM64 packages are published.
+- **Packages pulled in by the NFTBan package** (as declared in v1.237.0): `nftables`
+  (≥ 0.9.0), `bash` (≥ 4.0), `systemd`, `jq`, `curl`, `polkit`, `logrotate` and
+  others. Use the versions your distribution ships; install with your package manager
+  so they are resolved.
+- **Root access**: required for nftables and systemd operations.
+
+NFTBan uses the nftables backend directly; no iptables translation is involved.
 
 **Verify nftables:**
 ```bash
-nft --version    # Must be 1.0+
+nft --version
 nft list tables  # Must not error
 ```
 
@@ -40,22 +47,45 @@ nft list tables  # Must not error
 
 ## Package Install (Recommended)
 
-### Ubuntu 24.04 / Debian 12 (Tier 0)
+Use the package that matches your distribution exactly. Packages are x86_64 (amd64)
+only. The `releases/latest/download/` URLs always point at the latest published
+release; the full asset list and checksums are on
+[GitHub Releases](https://github.com/itcmsgr/nftban/releases/latest).
+
+| Distribution | Tier | Package |
+|---|---|---|
+| Ubuntu 24.04 | 0 | `nftban-ubuntu24.04-amd64.deb` |
+| Debian 12 | 0 | `nftban-debian12-amd64.deb` |
+| Rocky / AlmaLinux / RHEL 9 | 0 | `nftban-el9-x86_64.rpm` |
+| Ubuntu 26.04 | 1 | `nftban-ubuntu26.04-amd64.deb` |
+| Debian 13 | 1 | `nftban-debian13-amd64.deb` |
+| Rocky / AlmaLinux / RHEL 10 | 1 | `nftban-el10-x86_64.rpm` |
+| Ubuntu 22.04 | 2 | `nftban-ubuntu22.04-amd64.deb` |
+
+### Debian / Ubuntu (example: Ubuntu 24.04)
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu24.04-amd64.deb
+sudo apt update &&
 sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
 ```
 
-### Rocky / AlmaLinux / RHEL 9 (Tier 0)
+For Debian 12 use `nftban-debian12-amd64.deb` in both lines; the same pattern applies to
+the other DEB packages in the table. Run `apt update` first so the dependencies resolve.
+
+### Rocky / AlmaLinux / RHEL (example: EL9)
 
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el9-x86_64.rpm
 sudo dnf install -y ./nftban-el9-x86_64.rpm
 ```
 
-See [Supported Platforms](Supported-Platforms) for full tier matrix and
-additional distributions.
+For EL10 use `nftban-el10-x86_64.rpm`. Keep the `./`: without it, `dnf` treats the
+argument as a package name.
+
+See [Supported Platforms](Supported-Platforms) for the tier definitions. To verify the
+downloaded package against the release checksums, see
+[Binary Verification](Binary-Verification-SLSA).
 
 ---
 
@@ -101,19 +131,21 @@ Phase 5: VALIDATE
 | **DEGRADED** | 1 | Partial success — firewall may need manual attention |
 | **FAILED** | 2 | Critical phase failed — existing firewall may not be running |
 | **ABORTED** | 3 | Conflicts detected, takeover not approved — existing firewall UNCHANGED |
+| — | 75 | Another installer run holds the installer lock; nothing was done. Retry after it finishes. |
 
 ---
 
 ## Authority Model
 
-The installer classifies the host into one of four authority decisions:
+The installer classifies the host into one of these authority decisions (as of v1.237.0):
 
 | Decision | Meaning | When |
 |---|---|---|
 | **FRESH** | No conflicting firewalls. Clean install. | No CSF/UFW/firewalld/iptables detected |
 | **UPDATE** | NFTBan already owns the firewall. Upgrade. | Previous NFTBan install detected |
-| **TAKEOVER** | Conflicts exist, approval granted. | CSF/UFW/firewalld detected + `NFTBAN_TAKEOVER=1` or panel auto-approve |
-| **ABORT** | Conflicts exist, no approval. Existing firewall kept. | Conflicts detected, no takeover flag |
+| **AMBIGUOUS** | NFTBan artifacts present, but not table + chain + running daemon together | e.g. orphan table, daemon without table. Emergency SSH access is injected before any change. |
+| **TAKEOVER** | Conflicts exist, approval granted. | CSF/UFW/firewalld/iptables detected + `NFTBAN_TAKEOVER=1`, `--takeover`, or panel auto-approval when explicitly enabled |
+| **ABORT** | Conflicts exist, no approval. Existing firewall kept. | Conflicts detected, no approval |
 
 ### Conflict detection
 
@@ -125,24 +157,31 @@ The installer checks for these conflicting firewalls:
 | UFW | `ufw.service` |
 | firewalld | `firewalld.service` |
 | iptables | `iptables.service` |
-| Ghost nft tables | Tables containing `firewalld` or `filter/nat/mangle` substrings |
 
-### Panel auto-approval
+Leftover nftables tables from other tools (for example a `firewalld` table, or
+`filter`/`nat`/`mangle` tables without a running service) are logged as observations.
+On their own they are not conflicts.
 
-On hosts with detected panels (cPanel, DirectAdmin, Plesk, CyberPanel, Hestia,
-VestaCP, CWP, InterWorx), the installer auto-approves takeover — no
-`NFTBAN_TAKEOVER=1` environment variable needed.
+### Panel auto-approval (off by default)
 
-### Non-panel hosts with conflicts
+A detected control panel does **not** approve takeover by itself (since v1.100). Panel
+presence approves takeover only when the installer runs with `--panel-auto-takeover`
+or with `NFTBAN_PANEL_AUTO_TAKEOVER=1` in its environment.
 
-Package install runs in a scriptlet with no stdin. If conflicts exist and no
-panel is detected, the install **ABORTs** (exit 3). The banner tells the
-operator to re-run with `NFTBAN_TAKEOVER=1`:
+### Hosts with conflicts
+
+Package install runs in a scriptlet with no stdin. If conflicts exist and takeover is
+not approved, the install **ABORTs** (exit 3): the package is installed, but the
+NFTBan firewall is not active and the existing firewall is unchanged. The installer
+prints the command to continue. To approve takeover, run as root:
 
 ```bash
-NFTBAN_TAKEOVER=1 dpkg --configure nftban-core   # DEB
-NFTBAN_TAKEOVER=1 rpm -ivh nftban-*.rpm           # RPM
+sudo NFTBAN_TAKEOVER=1 /usr/lib/nftban/bin/nftban-installer --repair
 ```
+
+Use the single-line `sudo VAR=value command` form: a separate `export` line is dropped
+by the default sudo `env_reset`. Re-running `dpkg --configure` does not work here,
+because dpkg already considers the package configured.
 
 ---
 
@@ -166,7 +205,7 @@ This is a separate safety mechanism from the main nftban table.
 If a previous install failed or left the system in DEGRADED state:
 
 ```bash
-sudo nftban-installer --repair
+sudo /usr/lib/nftban/bin/nftban-installer --repair
 ```
 
 Repair resumes from the last failed phase using the install state file
@@ -175,8 +214,9 @@ Repair resumes from the last failed phase using the install state file
 ghost-table cleanup, and another complete firewall rebuild.
 
 > ⛔ **Collect evidence before you repair.** Repair overwrites the state that explains
-> the incident. Run `nftban support` first and preserve the bundle. On v1.229.11 use the
-> plain form — `--output` does not work on that release. See
+> the incident. Run `nftban support` first and preserve the bundle
+> (`nftban support --output DIR` writes it to `DIR`; on v1.229.11 and earlier `--output`
+> does not work, use the plain form). See
 > [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics).
 
 ### A terminal verdict is not the same as a broken firewall
@@ -190,8 +230,8 @@ systemctl is-active nftables nftband
 nftban health
 ```
 
-The installer's global wall-clock budget is **300 seconds**, in v1.229.11 as well as on
-main. A firewall rebuild is exempt from it by policy and can legitimately run longer on
+The installer's global wall-clock budget is **300 seconds** (v1.229.11 and later). A
+firewall rebuild is exempt from it by policy and can legitimately run longer on
 hosts with large feed sets.
 
 - **As of v1.229.12** a successful long rebuild is no longer converted into a
@@ -249,7 +289,7 @@ nftban login enable
 Configuration goes in `.local` files (survives upgrades):
 ```bash
 # Example: enable DDoS
-echo 'DDOS_ENABLED="true"' > /etc/nftban/conf.d/ddos/main.conf.local
+echo 'DDOS_ENABLED="true"' >> /etc/nftban/conf.d/ddos/main.conf.local   # append; '>' would erase existing overrides
 nftban ddos enable
 ```
 
@@ -266,7 +306,8 @@ back up, apply and verify the update itself.
 ### Package upgrade
 
 ```bash
-# DEB
+# DEB (download the new package first, as in Package Install)
+sudo apt update &&
 sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
 
 # RPM
@@ -334,8 +375,8 @@ nftban support                       # writes /tmp/nftban-support-<timestamp>.ta
 cp /tmp/nftban-support-*.tar.gz /root/
 ```
 
-> On **v1.229.11**, the current published release, use the plain form above.
-> `nftban support --output DIR` works on current main / the unpublished v1.229.12.
+> `nftban support --output DIR` writes the bundle straight to `DIR` (v1.229.12 and
+> later). On v1.229.11 and earlier it exits 1 and produces no bundle; use the plain form.
 
 Then read the result before acting — see
 [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics). In
@@ -400,11 +441,15 @@ sudo apt purge nftban-core    # also removes config
 sudo dnf remove nftban-core
 ```
 
-DEB purge creates a config backup at `/var/tmp/nftban-config-backup-<timestamp>`.
+DEB purge copies `/etc/nftban` (and `/var/lib/nftban/state`) to
+`/var/tmp/nftban-config-backup-<timestamp>` before it removes `/etc/nftban`. RPM
+removal leaves `/etc/nftban` in place.
 
-**CSF restoration warning:** If NFTBan took over from CSF, uninstalling NFTBan
-does NOT automatically restore CSF. The operator must manually re-enable CSF
-services and restore configuration. See the CSF documentation for restoration.
+**Firewall restoration:** uninstalling NFTBan does not re-arm a firewall it took over
+(CSF, firewalld, UFW). The reverse of takeover is `nftban firewall restore <target>`
+(for example `nftban firewall restore csf`), or
+`/usr/lib/nftban/bin/nftban-installer --mode=restore`. See
+[CLI Commands Reference](CLI-Commands-Reference).
 
 ---
 
@@ -446,12 +491,13 @@ loaded + validator reports PROTECTED." Everything after that is runtime.
 
 ## Limitations
 
-- **Source install does not use the Go installer.** `install.sh` is a v1.56-era
-  path without the 5-phase pipeline, authority model, emergency SSH table,
-  or install state tracking. Package install is recommended.
-- **CSF takeover is not reversible automatically.** Uninstall does not restore
-  CSF services, cron jobs, or renamed binaries.
+- **Source install needs the installer binary.** `install.sh` is a thin bootstrap
+  that runs `nftban-installer --source --mode=install` (from `bin/` in the source tree,
+  else `/usr/lib/nftban/bin/`). If neither exists it stops and points to
+  `install/download-binaries.sh`. Package install is recommended.
+- **Takeover is not reversed by uninstall.** Use `nftban firewall restore <target>`
+  before or instead of relying on removal.
 - **Install state file is not documented for operators.** The 16-field state
   file at `/var/lib/nftban/state/install_state` requires reading Go source
   to interpret.
-- **DEB purge creates backup; source uninstall does not.**
+- **DEB purge creates a backup copy; RPM removal keeps `/etc/nftban` in place.**
