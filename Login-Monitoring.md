@@ -3,8 +3,9 @@
 > Type: Module
 > Domain: Authentication and access-event monitoring
 > Since: v1.36.0 (Go pipeline since v1.80.x)
-> Config: `conf.d/login_alert.conf` (`.local` override)
-> Runtime: the deployed runtime is the Go daemon (`loginmon`) module with centralized enforcement. A legacy shell/classic path exists in-tree but is not wired to a systemd unit. Evidence sources are **mixed** — journald, service logs, control-panel logs, web-auth logs, and Suricata authentication signals — with per-source visibility and starvation handling.
+> Config: `conf.d/login/main.conf` + `conf.d/login/scorer.conf` (`.local` overrides, then `nftban.conf.local`)
+> Runtime: the `loginmon` module inside the Go daemon `nftband`. A shell engine (`nftban login run`) exists in-tree, runs only in the foreground, and is not started by any systemd unit.
+> Last verified: v1.237.0 (2026-11-23)
 
 ---
 
@@ -12,51 +13,96 @@
 
 > See also: [Glossary](Glossary-and-Vocabulary) | [Health Model](Health-Model) | [Architecture](Architecture-Overview) | [Known Limitations](Known-Limitations-and-Validation-Scope)
 
-LoginMon observes authentication log events via daemon file watchers for brute-force patterns, scores
-source IPs based on failure frequency and behavior, and issues kernel-level
-bans via the manual blacklist sets. Every step in the detection and response
-chain requires the Go daemon (`nftband`). If the daemon stops, LoginMon
-stops detecting, scoring, and banning entirely.
+LoginMon reads authentication failures from the journal and from service log files,
+scores each source IP, and asks the daemon to ban an IP whose score crosses a
+threshold. Detection, scoring and ban issuance all run in `nftband`. If the daemon
+stops, LoginMon stops detecting and banning; bans already in the kernel stay until
+their timeout.
+
+LoginMon is **enabled by default** (`LOGIN_ENABLED="true"` in `conf.d/login/main.conf`).
+
+Login **alerts** (`conf.d/login_alert.conf`, e-mail settings) are a separate
+notification feature. Their keys do not turn detection or banning on or off.
 
 ---
 
 ## How It Works
 
-LoginMon operates entirely in the Go daemon with kernel enforcement:
+As of v1.237.0.
 
 ```
-Log files → daemon file watchers → parser pipeline → scorer → ban → kernel set
+journal + log files → loginmon watchers → detectors → scorer → ban event → daemon ban path → kernel set
 ```
 
-### Detection pipeline
+### Inputs
 
-1. **File watchers** bind to authentication log paths at daemon startup
-2. **Parsers** extract failed login events from each log source:
-   - SSH (`/var/log/secure` or `/var/log/auth.log`)
-   - Dovecot (`/var/log/maillog`)
-   - Exim (`/var/log/exim/mainlog`)
-   - DirectAdmin (`/var/log/directadmin/login.log`, `security.log`)
-   - FTP (via distroconf resolution)
-3. **Scorer** aggregates per-IP failure counts in a time window
-4. **Ban decision**: when score threshold is exceeded, the daemon adds the IP
-   to `blacklist_manual_ipv4/ipv6` with a timeout
-5. **Kernel enforcement**: the manual blacklist set is checked at pipeline
-   Phase 2 (BAN) by the `input_blacklist_manual_drop` rule
-
-### Log path resolution
-
-LoginMon uses `distroconf` to resolve log paths per distribution:
-
-| Source | Typical path | Resolver |
+| Source | How it is read | Notes |
 |---|---|---|
-| SSH | `/var/log/secure` (EL) or `/var/log/auth.log` (Debian) | distroconf |
-| Exim | `/var/log/exim/mainlog` | distroconf |
-| Dovecot | `/var/log/maillog` | distroconf |
-| DirectAdmin | `/var/log/directadmin/login.log` | distroconf |
+| SSH and other auth messages, FTP | `journalctl -f` on syslog facilities auth (4), authpriv (10), ftp (11) | classic and hybrid modes only (see Modes) |
+| Exim, Postfix, Dovecot | log file watchers; path from `distroconf`, else the MTA's own query, else a fallback list | started only for services detected on the host |
+| DirectAdmin | `login.log` and `security.log` via `distroconf` | |
+| cPanel | `/usr/local/cpanel/logs/access_log` | fixed path |
+| Plesk | `/var/log/plesk/panel.log` | fixed path |
+| Web logins | discovered web access logs: HTTP basic-auth 401/403 and failed `wp-login.php` credential posts | WordPress XML-RPC abuse is handled by BotScan/BotGuard, not LoginMon |
+| Roundcube | discovered Roundcube `userlogins` logs | |
+| FTP daemons that log to files | discovered FTP log files | in addition to the journal ftp facility |
+| Suricata | `/var/log/nftban/suricata/eve-alerts.json` | suricata and hybrid modes only |
 
-Path resolution is logged at daemon startup: `[LOGINMON] <source>: <path>
-resolved_by=distroconf`. A `resolved_by=fallback` or `warning=hardcoded_probe`
-indicates degraded path resolution.
+Each watcher logs how its path was resolved, for example:
+
+```
+[LOGINMON] <service>: <key>=<path> resolved_by=distroconf distro=<id>
+[LOGINMON] <service>: <key>=<path> resolved_by=fallback warning=hardcoded_probe
+[LOGINMON] webauth: state=OK resolved_by=discovery files=N
+[LOGINMON] webauth: state=WARN_NO_LOGS resolved_by=discovery files=0 reason=web_stack_present_no_access_logs
+```
+
+While running, the module also logs a heartbeat every 5 minutes:
+`loginmon_source_binding_heartbeat resolved_by=heartbeat sources=N state=running`.
+
+### Modes
+
+`LOGIN_MODE` in `conf.d/login/main.conf` (default `auto`):
+
+| Mode | Journal watcher | Suricata EVE watcher |
+|---|---|---|
+| `classic` | yes | no |
+| `suricata` | no | yes (falls back to `classic` when Suricata is not detected) |
+| `hybrid` | yes | yes |
+| `auto` | `suricata` if Suricata is detected, otherwise `classic` | |
+
+Suricata counts as detected when two of these three hold at daemon start:
+`/usr/bin/suricata` exists, `systemctl is-active suricata` succeeds, the EVE file was
+written in the last 60 seconds.
+
+The file watchers (mail, panels, web, Roundcube, FTP files) run in every mode. In
+`suricata` mode, and in `auto` mode on a host where Suricata is detected, the journal
+watcher does **not** run: SSH failures are then seen only through Suricata alerts. See
+[Known Limitations](Known-Limitations-and-Validation-Scope) for the Suricata alert-input
+limitation.
+
+### Scoring and ban decision
+
+Each detected failure adds points to the source IP's score. The point values are set
+in the detectors (for example 20 for a failed `wp-login.php` credential post). The
+scorer then applies three thresholds (`conf.d/login/scorer.conf`):
+
+| Score | Action | Ban length |
+|---|---|---|
+| ≥ `THRESHOLD_TEMP_BAN` (45) | temporary ban | `TEMP_BAN_DURATION` (15m) |
+| ≥ `THRESHOLD_ESCALATE` (65) | escalated ban | 2h, 4h, 12h, then 24h by the IP's ban count (fixed ladder) |
+| ≥ `THRESHOLD_PERMANENT` (100) | permanent ban | no timeout |
+
+Every 5 minutes the score of each tracked IP drops by `SCORE_DECAY_AMOUNT` (5).
+An IP whose score is back to 0 and that has not been seen for `IP_RETENTION_DURATION`
+(24h) is removed from tracking.
+
+The ban is published on the daemon's event bus. The daemon checks the whitelist first
+and refuses to ban a whitelisted IP (`[BAN] BLOCKED: <ip> is whitelisted ...`). It then
+adds the IP to `blacklist_manual_ipv4/ipv6`.
+
+Optional subnet aggregation for Exim authentication failures
+(`LOGINMON_EXIM_SUBNET_*`) ships disabled.
 
 ---
 
@@ -85,14 +131,14 @@ manual blacklist:
 - Portscan detector bans
 
 Kernel counters confirm enforcement at the blacklist family level. Attribution
-to LoginMon requires journal evidence (`[EVENT] banned` with source field).
+to LoginMon requires journal evidence (`[EVENT] ban: loginmon ...`).
 The kernel counter alone **cannot attribute drops to LoginMon specifically**.
 
 ### Evidence hierarchy for this module
 
 | Priority | Source | What it proves |
 |---|---|---|
-| 1 (primary) | Journal events (`[EVENT] banned`, `[EVENT] login_failed`) | LoginMon-specific detection and enforcement |
+| 1 (primary) | Journal events (`[EVENT] ban: loginmon`, `[EVENT] login_failed: loginmon`) | LoginMon-specific detection and ban requests |
 | 2 (secondary) | Kernel set presence (`blacklist_manual_ipv4` elements) | Bans exist (shared, not attributable) |
 | 3 (tertiary) | Kernel counter (`input_blacklist_manual_drop` > 0) | Family enforcement occurring (non-attributable) |
 
@@ -100,15 +146,46 @@ The kernel counter alone **cannot attribute drops to LoginMon specifically**.
 
 ## Configuration
 
+As of v1.237.0. The daemon reads, in order (last value wins):
+`conf.d/login/main.conf` → `conf.d/login/scorer.conf` → `conf.d/login/main.conf.local`
+→ `conf.d/login/scorer.conf.local` → `/etc/nftban/nftban.conf.local`.
+Put changes in a `.local` file; the base files are replaced on upgrade.
+
+### Keys the daemon applies
+
 | Key | File | Default | Meaning |
 |---|---|---|---|
-| `NFTBAN_LOGIN_ALERT_ENABLED` | `conf.d/login_alert.conf` | `"false"` | Master enable/disable |
-| `NFTBAN_LOGIN_ALERT_SSH` | `conf.d/login_alert.conf` | `"true"` | Enable SSH detection |
+| `LOGIN_ENABLED` | `login/main.conf` | `"true"` | Module on/off. Only the exact value `"true"` enables it. When off, the module does not start and does not ban. |
+| `LOGIN_MODE` | `login/main.conf` | `"auto"` | `auto` / `classic` / `suricata` / `hybrid` (see Modes) |
+| `THRESHOLD_TEMP_BAN` | `login/scorer.conf` | `"45"` | Score for a temporary ban |
+| `THRESHOLD_ESCALATE` | `login/scorer.conf` | `"65"` | Score for an escalated ban |
+| `THRESHOLD_PERMANENT` | `login/scorer.conf` | `"100"` | Score for a permanent ban |
+| `TEMP_BAN_DURATION` | `login/scorer.conf` | `"15m"` | Length of a temporary ban (Go duration) |
+| `SCORE_DECAY_AMOUNT` | `login/scorer.conf` | `"5"` | Points removed from each score every 5 minutes |
+| `IP_RETENTION_DURATION` | `login/scorer.conf` | `"24h"` | How long an IP with score 0 stays tracked after its last event |
+| `LOGINMON_EXIM_SUBNET_*` | not shipped | aggregation off | Exim subnet aggregation (opt-in) |
 
-Override via `login_alert.conf.local` (survives upgrades).
+### Shipped keys that the daemon does not apply
 
-Per-source configuration controls which parsers activate. Sources are enabled
-individually (SSH, Dovecot, Exim, DirectAdmin, FTP).
+Changing these has no effect on the daemon's detection or bans in v1.237.0:
+
+| Key(s) | File | What actually happens |
+|---|---|---|
+| `SSH_FAILED_PASSWORD_SCORE`, `SSH_INVALID_USER_SCORE`, `SSH_PREAUTH_SCORE`, `SSH_TOO_MANY_SCORE`, `SSH_ROOT_ATTEMPT_BONUS`, `DOVECOT_AUTH_FAIL_SCORE`, `POSTFIX_SASL_SCORE`, `EXIM_AUTH_FAIL_SCORE`, `FTP_AUTH_FAIL_SCORE`, `DIRECTADMIN_LOGIN_SCORE`, `CPANEL_LOGIN_SCORE`, `PLESK_LOGIN_SCORE`, `WORDPRESS_XMLRPC_SCORE`, `WORDPRESS_WPLOGIN_SCORE` | `login/scorer.conf` | Parsed, but the detectors use their own built-in point values. |
+| `SCORE_DECAY_INTERVAL` | `login/scorer.conf` | Parsed, not applied. Decay runs every 5 minutes. |
+| `LOGIN_DEFAULT_BAN_DURATION` | `login/main.conf` | Parsed, not applied. Ban lengths come from the scorer table above. |
+| `LOGIN_ACTION_MODE` | `login/main.conf` | Read only by the shell engine (`nftban login run`). Setting `alert` does not stop daemon bans. |
+| `LOGIN_WHITELIST_LOCALHOST`, `LOGIN_WHITELIST_PRIVATE` | `login/main.conf` | Read only by the shell engine. Use the NFTBan whitelist (`nftban whitelist add`) to exempt addresses; the daemon checks it before every ban. |
+| Other `LOGIN_*` keys in `login/main.conf` (`LOGIN_AUTO_*`, `LOGIN_SURICATA_*`, `LOGIN_EVE_FRESHNESS_THRESHOLD`, `LOGIN_BAN_COMMAND`, `LOGIN_BAN_REASON_PREFIX`, `LOGIN_LOG_FILE`) | `login/main.conf` | Read only by the shell engine. |
+| All keys in `login/classic.conf`, `login/suricata.conf`, `login/services.conf` (including `LOGIN_SERVICE_*_FAIL_THRESHOLD`, `_FAIL_WINDOW`, `_BAN_SHORT`, `_BAN_LONG`) | `conf.d/login/` | Not read by the daemon. Per-service thresholds and windows do not apply to daemon bans. |
+
+### Login alerts (`conf.d/login_alert.conf`)
+
+`NFTBAN_LOGIN_ALERT_ENABLED` (default `"false"`), `NFTBAN_LOGIN_ALERT_SSH/_SU/_SUDO/_CONSOLE`
+and the related keys are login-alert e-mail settings. See
+[Communications & Notifications](Communications-and-Notifications). They do not
+enable or disable LoginMon detection. Note: `nftban validate` currently reads
+`NFTBAN_LOGIN_ALERT_ENABLED` for the LoginMon config axis (see Limitations).
 
 ---
 
@@ -126,16 +203,14 @@ This module follows the 4-axis model:
 
 | Evidence | Effective state |
 |---|---|
-| `[EVENT] banned` entries in daemon journal | ENFORCING (ban issued) |
-| `[EVENT] login_failed` entries in journal | OBSERVING (detecting failures, no ban yet) |
+| `[EVENT] ban: loginmon` entries in daemon journal | ENFORCING (ban issued) |
+| `[EVENT] login_failed: loginmon` entries in journal | OBSERVING (detecting failures, no ban yet) |
 | No journal events in observation window | IDLE (NEUTRAL — no auth attacks, valid state) |
 
-**Validator limitation:** The Go validator is a point-in-time snapshot tool.
-Journal event queries for ENFORCING/OBSERVING evidence are outside the
-current validator scope. The validator reports effective state as IDLE because
-it does not evaluate journal evidence. This is a limitation of the validator,
-not a statement about actual module activity. Real effective state is
-observable via `nftban login status` and journal queries.
+**Validator limitation:** the validator always reports LoginMon effective state as
+`idle`; it does not count ban or failure events. It does check the journal for module
+and source-binding evidence (last 15 minutes) and reports per-source input states.
+Real activity is observable via `nftban login stats` (daemon counters) and journal queries.
 
 ### Truth table
 
@@ -162,20 +237,61 @@ When `nftband` stops:
 
 ### Source binding failure
 
-If a parser cannot find its log path:
-- `resolved_by=fallback` → RUNTIME_INTEGRITY warning (using non-preferred path)
-- `resolved_by=hardcoded_probe` → RUNTIME_INTEGRITY warning (guessing)
-- Path entirely missing → source is MISSING (DEGRADED for that source)
+If a watcher cannot use its preferred log path:
+- `resolved_by=fallback warning=hardcoded_probe` → path taken from a built-in list
+- `state=WARN_NO_LOGS` → the service is present but no readable log was found
+  (starved source; `nftban health` shows a warning)
+- `state=NO_LOGS ... reason=no_<stack>` → the service is not installed (informational)
 
 ---
 
 ## CLI Commands
 
+As of v1.237.0 (`commands.registry.yml`, `cmd_login.sh`). Changing commands need root.
+
 ```bash
-nftban login status          # Show module state, sources, event counts
-nftban login enable          # Enable login monitoring
-nftban login disable         # Disable login monitoring
-nftban login restart         # Restart the loginmon pipeline
+nftban login status [--json]   # Login-alert settings, whether nftband is running, alert log
+nftban login stats [--json]    # From the daemon (IPC): active mode, Suricata detected, tracked IPs,
+                               #   detections, bans, escalations, permanent bans, top services
+nftban login config [--json]   # Show login monitoring configuration
+nftban login logs [N]          # Login alert log, then the last N nftband journal lines
+nftban login enable            # LOGIN_ENABLED="true" + SSH login alerts on
+nftban login disable           # LOGIN_ENABLED="false" + login alerts off
+nftban login restart           # systemctl restart nftband (all daemon modules restart)
+nftban login test              # Send a test alert e-mail
+nftban login mode realtime|digest|both   # Alert e-mail cadence; does not change LOGIN_MODE
+nftban login digest            # Manage digest reports
+```
+
+`nftban login enable` and `disable` write `LOGIN_ENABLED` to
+`conf.d/login/main.conf.local` and the alert keys to `conf.d/login_alert.conf.local`.
+They do not signal the daemon. Apply the change with the command they print:
+
+```bash
+systemctl reload nftband 2>/dev/null || systemctl restart nftband
+```
+
+`nftban login enable ssh|su|sudo|console|all` (and the same for `disable`) change only
+the matching alert keys, except `all`, which also sets `LOGIN_ENABLED`.
+
+Two cases to check after `enable`/`disable`:
+
+- If `/etc/nftban/nftban.conf.local` sets `LOGIN_ENABLED`, both commands refuse and
+  change nothing (the shell and the daemon resolve that file in opposite order). Set
+  the key in one place by hand.
+- `nftban login disable` writes `LOGIN_ENABLED="false"` only when
+  `conf.d/login/main.conf.local` already exists. The package does not ship that file,
+  so on a host where `nftban login enable` was never run the command reports success
+  but LoginMon stays enabled. Check for the line after running it, or set it yourself:
+
+```bash
+f=/etc/nftban/conf.d/login/main.conf.local
+sudo grep LOGIN_ENABLED "$f"
+# if absent: create it with the ownership the CLI uses, then append (last value wins)
+sudo test -f "$f" || sudo install -m 0640 -o root -g nftban /dev/null "$f"
+echo 'LOGIN_ENABLED="false"' | sudo tee -a "$f" >/dev/null
+sudo systemctl restart nftband
+journalctl -u nftband --since "2 min ago" | grep "LOGINMON.*disabled in config"
 ```
 
 ---
@@ -187,18 +303,19 @@ nftban login restart         # Restart the loginmon pipeline
 systemctl is-active nftband
 # Expected: "active". If not → LoginMon is non-functional.
 
-# Check source bindings
-journalctl -u nftband | grep "LOGINMON.*resolved_by" | tail -5
-# Expected: "resolved_by=distroconf" for each source
-# "resolved_by=fallback" = degraded path resolution
+# Check that the module started and which sources it bound
+journalctl -u nftband | grep -E "LOGINMON.*(resolved_by|disabled in config)" | tail -10
+# "resolved_by=distroconf" / "resolved_by=discovery state=OK" = bound
+# "warning=hardcoded_probe" = path from the built-in list
+# "Module disabled in config" = LOGIN_ENABLED is not "true"
 
 # Check for recent detection events
-journalctl -u nftband --since "1 hour ago" | grep "login_failed" | tail -5
+journalctl -u nftband --since "1 hour ago" | grep "\[EVENT\] login_failed: loginmon" | tail -5
 # Events present = OBSERVING. No events = NEUTRAL (not failure).
 
-# Check for recent bans
-journalctl -u nftband --since "1 hour ago" | grep "EVENT.*banned" | tail -5
-# Events present = ENFORCING. No events = NEUTRAL.
+# Check for recent bans issued by LoginMon
+journalctl -u nftband --since "1 hour ago" | grep "\[EVENT\] ban: loginmon" | tail -5
+# Events present = ban requested. Refused bans of whitelisted IPs log "[BAN] BLOCKED".
 
 # Check shared manual blacklist set
 nft list set ip nftban blacklist_manual_ipv4
@@ -210,10 +327,13 @@ nft list counter ip nftban input_blacklist_manual_drop
 # Counter > 0 = manual-blacklist-family enforcement (not LoginMon-specific)
 # Counter = 0 = NEUTRAL
 
+# Daemon's own view: mode, Suricata detected, detections and bans since start
+nftban login stats
+
 # Check module state via validator
 nftban validate --json | jq '.modules.loginmon'
-# Expected: {"config":"enabled","structural":"present","runtime":"running","effective":"idle"}
-# Note: effective is "idle" by default — validator does not query journal
+# effective is always "idle" — the validator does not count events.
+# config comes from NFTBAN_LOGIN_ALERT_ENABLED (see Limitations), not LOGIN_ENABLED.
 ```
 
 ---
@@ -228,11 +348,21 @@ nftban validate --json | jq '.modules.loginmon'
 
 ### DEGRADED: Source binding failure
 
-**Symptom:** Journal shows `resolved_by=fallback` or source path missing.
+**Symptom:** Journal shows `warning=hardcoded_probe`, `state=WARN_NO_LOGS`, or no
+`resolved_by=` line for a service you run.
 **Impact:** Some auth sources not monitored. Attackers targeting unmonitored
 services (e.g., Dovecot) will not be detected.
-**Fix:** Verify log paths match distribution defaults. Check distroconf
-resolution. May need manual path configuration.
+**Fix:** Check that the service writes its log where the journal line says, and that
+the distro config under `/etc/nftban/distros/` matches the host.
+
+### No SSH events on a host with Suricata
+
+**Symptom:** SSH failures appear in `journalctl -u sshd` but LoginMon logs no
+`login_failed` events for them.
+**Cause:** `LOGIN_MODE=auto` selected `suricata` mode at daemon start, so the journal
+watcher is not running.
+**Fix:** set `LOGIN_MODE="hybrid"` (or `"classic"`) in `conf.d/login/main.conf.local`
+and restart `nftband`.
 
 ### Low event volume (not a failure)
 
@@ -254,16 +384,33 @@ IDLE state, not DEGRADED. Events begin accumulating as new auth failures occur.
   The validator cannot verify LoginMon-specific kernel structure independently.
 - **Shared enforcement counter.** `input_blacklist_manual_drop` is shared with
   operator manual bans and portscan bans. LoginMon-specific enforcement proof
-  requires daemon journal evidence (`[EVENT] banned` with source attribution).
-- **Validator effective state is always IDLE.** The validator uses point-in-time
-  kernel snapshots. Journal queries for login events are outside its current
-  scope. Real effective state is visible via `nftban login status` and journal
-  queries.
-- **Daemon required for everything.** Unlike DDoS (kernel-only) or Portscan
-  (kernel logging without daemon), LoginMon cannot function at all without
-  `nftband`. File watchers, parsing, scoring, and ban issuance all require
-  the daemon.
-- **Log path dependency.** If the authentication log file is rotated, moved,
-  or its format changes, LoginMon loses visibility. The distroconf resolver
-  handles standard distributions, but custom log configurations may require
-  manual path setup.
+  requires daemon journal evidence (`[EVENT] ban: loginmon`).
+- **Validator effective state is always IDLE.** Real activity is visible via
+  `nftban login stats` and journal queries.
+- **`nftban login status` shows the alert configuration.** Its "Enabled",
+  "Monitoring" and "Active Mode" lines come from `login_alert.conf` and the shell
+  engine, not from the daemon. Use `nftban login stats` for the daemon's mode and
+  counters.
+- **Validator config axis reads the alert switch.** As of v1.237.0 `nftban validate`
+  takes LoginMon's config state from `NFTBAN_LOGIN_ALERT_ENABLED`
+  (`conf.d/login_alert.conf`, default `"false"`), while the daemon runs LoginMon from
+  `LOGIN_ENABLED` (default `"true"`). On a default install the validator can report
+  LoginMon as disabled while the daemon is detecting and banning. Use the journal
+  checks above.
+- **Daemon required for everything.** LoginMon cannot function at all without
+  `nftband`. Watchers, parsing, scoring, and ban issuance all require the daemon.
+- **Log path dependency.** If an authentication log is moved or its format changes,
+  LoginMon loses visibility of that source. Custom log locations need a matching
+  distro config.
+- **Many shipped keys are not applied** by the daemon (see Configuration).
+
+### Unreleased (v1.238, not yet published)
+
+The following change is merged for v1.238 and is **not** part of any released version:
+
+- `wp-login.php`: only credential posts score; password-reset, registration, logout and
+  similar actions do not. A confirmed successful login (WordPress, SSH, DirectAdmin,
+  Roundcube, Dovecot) clears the IP's score; it does not lift or shorten an existing ban.
+
+Planned (not merged): help text and config schema that state which login keys the
+daemon applies.

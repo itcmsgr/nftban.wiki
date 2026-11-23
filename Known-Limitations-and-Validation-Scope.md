@@ -142,34 +142,38 @@ daemon-running-but-module-failed scenario is not detected by the validator.
 | What validator CAN see | What validator CANNOT see |
 |---|---|
 | Daemon is RUNNING (runtime) | Auth failure detection events |
-| Config ENABLED/DISABLED | `[EVENT] login_failed` journal entries |
-| Base manual blacklist set exists (inherited) | `[EVENT] banned` journal entries |
-| — | Source binding status (distroconf resolution) |
+| Config ENABLED/DISABLED — from `NFTBAN_LOGIN_ALERT_ENABLED`, not the daemon's `LOGIN_ENABLED` (as of v1.237.0) | `[EVENT] login_failed: loginmon` journal entries |
+| Base manual blacklist set exists (inherited) | `[EVENT] ban: loginmon` journal entries |
+| Module start / heartbeat and `resolved_by=` lines in the last 15 min (VAL-LOGINMON-001 if missing) | Whether every source you run is bound |
+| Per-source input state from `[LOGINMON] <src>: state=...` lines | — |
 
 **Known limitations:**
-- **Validator effective state defaults to IDLE.** The validator is a point-in-time
-  kernel snapshot tool. Journal event queries for ENFORCING (`[EVENT] banned`)
-  and OBSERVING (`[EVENT] login_failed`) evidence are outside its current
-  scope. This is a limitation of the validator, not a statement about actual
+- **Validator effective state defaults to IDLE.** The validator does not count
+  ENFORCING (`[EVENT] ban: loginmon`) or OBSERVING (`[EVENT] login_failed: loginmon`)
+  events. This is a limitation of the validator, not a statement about actual
   module activity.
-- **Source binding not verified.** The validator does not check the daemon
-  journal for `[LOGINMON] <source>: <path> resolved_by=distroconf` messages.
-  If a parser cannot find its log path, the validator does not detect the
-  binding failure.
+- **Config axis reads the alert switch.** As of v1.237.0 the validator reads
+  `NFTBAN_LOGIN_ALERT_ENABLED` (`conf.d/login_alert.conf`, default `"false"`). The
+  daemon runs LoginMon from `LOGIN_ENABLED` (`conf.d/login/main.conf`, default
+  `"true"`). A default install can therefore show LoginMon as disabled while it bans.
+- **Source binding checked only in aggregate.** The validator looks for any
+  `resolved_by=` line and a module start or heartbeat line in the last 15 minutes,
+  and reads per-source `state=` lines. It does not check that each service you run
+  has a bound watcher.
 - **Shared enforcement counter.** `input_blacklist_manual_drop` is shared
   with operator manual bans and portscan detector bans. The validator
   correctly avoids reading this counter for LoginMon attribution, but this
   means LoginMon enforcement is provable only through journal evidence
   (which the validator does not read).
-- **CLI shows richer data than validator.** `nftban login status` displays
-  event counts and ban counts from journal queries. `nftban health truth`
+- **CLI shows richer data than validator.** `nftban login stats` displays the
+  daemon's detection and ban counters. `nftban health truth`
   shows IDLE for LoginMon effective state. Both are correct in their respective
   scopes, but the difference can be confusing.
 
 **Impact on health reporting:** LoginMon is the module with the largest gap
 between actual enforcement activity and validator-reported state. On a host
 with active brute-force detection and banning, the validator still reports
-LoginMon as IDLE. Operators should use `nftban login status` for LoginMon-
+LoginMon as IDLE. Operators should use `nftban login stats` for LoginMon-
 specific evidence and treat the validator's IDLE as "no validator-observable
 evidence," not "module inactive."
 
@@ -232,7 +236,7 @@ most impactful limitations in the current validation model.
 
 ### When health says IDLE but you expect enforcement
 
-1. Check `nftban login status` for LoginMon — journal evidence shows real activity
+1. Check `nftban login stats` for LoginMon — daemon counters show real activity
 2. Check `nft list counter ip nftban input_blacklist_manual_drop` — counter > 0 proves enforcement even when validator reports PRIMED
 3. Check `nft list counter ip nftban input_syn_rate_exceeded` — DDoS counters are the most reliable evidence
 
@@ -319,6 +323,6 @@ nft list counter ip nftban input_syn_rate_exceeded
 nft list set ip nftban http_bot_ban
 
 # Check for validator blind spots
-nftban login status          # Shows journal evidence validator cannot see
+nftban login stats           # Daemon detection and ban counters the validator cannot see
 nftban portscan history      # Shows detection events validator cannot see
 ```

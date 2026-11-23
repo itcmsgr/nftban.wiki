@@ -293,14 +293,18 @@ Chain logs traffic; detection and banning are userspace operations.
 
 ### `nftban login status`
 
-> Trust Level: DERIVED (daemon journal) + CONFIG-ONLY
+> Trust Level: CONFIG-ONLY + service state (as of v1.237.0)
 
 | Output field | Source | Trust Level |
 |---|---|---|
-| ENABLED/DISABLED | Config file | CONFIG-ONLY |
-| Source bindings | Daemon journal | DERIVED |
-| Event counts | Daemon journal | DERIVED |
-| Ban count | Daemon journal | DERIVED |
+| Enabled, Monitoring (SSH/SU/SUDO/Console) | `conf.d/login_alert.conf[.local]` — login **alert** keys, not `LOGIN_ENABLED` | CONFIG-ONLY |
+| Daemon running | `systemctl is-active nftband` | DERIVED |
+| Mail services, Active Mode | shell engine detection, not the daemon | DERIVED |
+| Log File | `NFTBAN_LOGIN_ALERT_LOG` line count | DERIVED |
+
+For the daemon's detection mode, tracked IPs, detections and bans, use
+`nftban login stats` (daemon IPC `modules`). For LoginMon enablement, check
+`LOGIN_ENABLED` and the journal line `Module disabled in config`.
 
 **Must NOT claim:** Enforcement from `input_blacklist_manual_drop` counter
 alone — it is shared with operator bans and portscan bans.
@@ -671,8 +675,8 @@ nftban ddos status
   lack of observable kernel evidence. The CLI cannot claim portscan is
   ENFORCING because no kernel counter proves it.
 - **LoginMon effective state is reported as IDLE by the validator** because
-  journal evidence is outside its current evaluation scope. The CLI shows
-  event counts from journal queries, but the validator's effective field
+  journal evidence is outside its current evaluation scope. `nftban login stats`
+  shows the daemon's detection and ban counters, but the validator's effective field
   reports IDLE. This is a validator limitation, not a statement about actual
   module activity.
 - **Legacy fallback is deprecated (since v1.83.0, PR #391).** If the Go

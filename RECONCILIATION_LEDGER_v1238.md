@@ -96,3 +96,78 @@ Left: "Manual blacklist ENFORCING is not observable … validator does not read 
   BUG-FEEDS-UPDATE-SINGLE-FEED-REFRESHES-ALL, BUG-FEEDS-GO-UPDATE-IGNORES-MASTER-SWITCH,
   BUG-FEEDS-TIMER-ADDITIVE-LOAD-BYPASSES-FEED-AUTHORITY, OPEN_FEEDS_UPDATE_RC0_FALSE_SUCCESS,
   BUG-FEEDS-SHELL-PROPERTY-IGNORES-FEEDS-CONF-LOCAL, BUG-FEEDS-DAEMON-FULL-SYNC-USES-MASTER-SWITCH-CACHED-AT-START.
+
+---
+
+## Module 2: LoginMon / login monitoring
+
+### Login-Monitoring.md (rewritten against v1.237.0)
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| L1 | Config header `conf.d/login_alert.conf`; master key `NFTBAN_LOGIN_ALERT_ENABLED` default false; `NFTBAN_LOGIN_ALERT_SSH` "enable SSH detection" | Daemon config = `conf.d/login/main.conf` + `scorer.conf` (+ `.local`, then `nftban.conf.local`); module switch `LOGIN_ENABLED` default `"true"` (exact `"true"`); login_alert keys = alert e-mail settings only | `internal/loginmon/module.go:89-95` (paths), `:695-733` (load order), `:753-754` (`LOGIN_ENABLED`, `value == "true"`), `:436-452` (Start gate), `:1730-1743` (ban gate); `etc/nftban/conf.d/login/main.conf` (`LOGIN_ENABLED="true"`); `internal/loginmon/types.go:246-248` (`Enabled: true`) |
+| L2 | Pipeline "SSH from /var/log/secure or auth.log" file watchers | SSH/auth/FTP via `journalctl -f` facilities 4/10/11 (classic/hybrid only); mail/panel/web/Roundcube/FTP files via watchers; table of inputs | `module.go:1055` (`journalAuthFacilities = {"4","10","11"}`), `:1130-1150`, `:1408-1540`, `:1189-1193` (panel paths) |
+| L3 | (missing) modes | `LOGIN_MODE` auto/classic/suricata/hybrid; Suricata detection 2-of-3; in suricata/auto-with-Suricata the journal watcher does not run | `module.go:1003-1052`, `:461-469`, constants `:79-81` |
+| L4 | "Scorer aggregates per-IP failure counts" | thresholds 45/65/100, temp 15m, escalation ladder 2h/4h/12h/24h (fixed), permanent; decay 5 points every 5 min; retention only for score 0 | `internal/loginmon/detector/scorer.go:300-377, 480-495`; `types.go:246-262`; `constants/timeouts.go:192-198`; `module.go:1887-1900` (ticker uses the constant) |
+| L5 | (missing) whitelist check | daemon refuses to ban a whitelisted IP (`[BAN] BLOCKED`) | `cmd/nftband/daemon_init.go:172-180` |
+| L6 | Journal patterns `[EVENT] banned` / `EVENT.*banned` | `[EVENT] ban: loginmon` / `[EVENT] login_failed: loginmon` (old grep matched nothing) | `daemon_init.go:167-169` (format), `internal/eventbus/bus.go:37,42`; `internal/metrics/evidence_journal.go:77-80` |
+| L7 | Path log `[LOGINMON] <source>: <path> resolved_by=distroconf`, fallback `resolved_by=fallback` / `warning=hardcoded_probe` | exact formats incl. `state=OK/WARN_NO_LOGS/NO_LOGS` and the 5-min heartbeat | `module.go:1251, 1279, 1291, 1476-1535, 404-407` |
+| L8 | (missing) applied vs not-applied keys | two tables; not applied: 14 `*_SCORE`/bonus keys, `SCORE_DECAY_INTERVAL`, `LOGIN_DEFAULT_BAN_DURATION`, `LOGIN_ACTION_MODE`, `LOGIN_WHITELIST_*`, other shell-only `LOGIN_*`, all of classic.conf/suricata.conf/services.conf | dead-keys audit KNOWN rows + rows 38-46; at tag `module.go:753-890` (switch has no case for these), `webauth.go:46`, `roundcube.go:40` (hard-coded scores) |
+| L9 | CLI: status/enable/disable/restart; "restart the loginmon pipeline" | full registry list; restart = `systemctl restart nftband`; status = alert config + daemon running; stats = daemon IPC counters; enable/disable write files and do not signal the daemon | `commands.registry.yml` `login:`; `cmd_login.sh:115-213` (status), `:321-511` (enable/disable), `:623-700` (stats via IPC `modules`), `:1004-1028` (restart) |
+| L10 | (missing) | enable/disable refuse when `nftban.conf.local` sets `LOGIN_ENABLED`; `disable` writes `LOGIN_ENABLED` only if `login/main.conf.local` exists; manual procedure keeps root:nftban 0640 | `cli/lib/nftban/lib/nftban_config_split_authority.sh:111-185`; `cmd_login.sh:478-499`; packaging has no `login/main.conf.local` (`git grep` empty in packaging/ install/) |
+| L11 | Validator "does not evaluate journal"; effective idle | effective always idle; validator does check module/heartbeat + `resolved_by=` (15 min) and per-source input states; config axis reads `NFTBAN_LOGIN_ALERT_ENABLED` | `internal/validator/module_health.go:415-505` (config :419, journal :441-462, effective :474) |
+| L12 | (missing) | Failure mode "No SSH events on a host with Suricata" | L3 evidence |
+| L13 | (missing) | "Unreleased (v1.238)" note: wp-login credential-only + success clearing (#1491); planned help/schema (#1497) labelled planned | main `f1a03f4b` |
+
+Left as is, and why:
+- 4-axis state model and truth table: kept (design model; not contradicted by code).
+- Suricata EVE parsing details (which alerts count as login failures) not described; out of scope for batch 1 (Suricata module, v1.239/v1.240 work).
+- `RecentBanWindow` is not passed by `buildScorerConfig` (`module.go:897-922`), so the repeat-ban suppression in `scorer.go:300-313` appears inactive in the daemon. Not documented publicly (effect not proven); see New defects.
+
+### Configuration-Reference.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| L14 | `NFTBAN_LOGIN_ALERT_ENABLED` as LoginMon master (axis effect, daemon dependency); `NFTBAN_LOGIN_ALERT_SSH` "enables SSH auth failure detection within LoginMon" | New `LOGIN_ENABLED` block; alert keys described as alert settings only; validator note | as L1, L11 |
+
+### CLI-Commands-Reference.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| L15 | `login status` fields: source bindings / event counts / ban count from daemon journal | alert config, daemon running, shell-side mode, alert log; pointer to `login stats` | `cmd_login.sh:115-213` |
+| L16 | Limitations: "CLI shows event counts from journal queries" | `nftban login stats` shows daemon counters | `cmd_login.sh:645-770` |
+
+### Known-Limitations-and-Validation-Scope.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| L17 | "Source binding not verified … validator does not check the journal for resolved_by" | aggregate binding check (15 min), per-source states; config axis reads alert key | `module_health.go:419-505` |
+| L18 | `[EVENT] banned` / `login status` as evidence | `[EVENT] ban: loginmon`; `nftban login stats` | as L6, L15 |
+
+### Unverified (not stated publicly)
+
+- Whether login-alert e-mails are produced at all on v1.237.0: `nftban_login_alert.sh` names `nftban-login-monitor.service` as its unit, no login unit ships in `install/systemd/`, and `nftban login disable` stops that unit as "legacy". Public text now calls the keys "login-alert e-mail settings" without claiming delivery. Needs a lab check.
+
+### New defects found (LoginMon)
+
+- **NEW-2: validator LoginMon config axis reads the alert switch, not the module switch.**
+  `internal/validator/module_health.go:419` reads `NFTBAN_LOGIN_ALERT_ENABLED`
+  (`conf.d/login_alert.conf`, ships `"false"`); the daemon gates LoginMon on `LOGIN_ENABLED`
+  (`conf.d/login/main.conf`, ships `"true"`; `module.go:436-452`). Default install: LoginMon
+  runs and bans, `nftban validate` reports it disabled (and skips its runtime checks, `:420-422`).
+  Same key in `internal/smoke/prereqs.go:191-197`. Previously noted as "R-06 validator reads
+  legacy NFTBAN_LOGIN_ALERT_ENABLED" in an August 2026 register backup
+  (`NFTBAN_PENDINGS_AND_BUGS_CURRENT.md.bak-csfclosed-20260812T184445Z:2847`); no row in the
+  current HANDLES.tsv. Code-read only.
+- **NEW-3: `nftban login disable` can report success without disabling LoginMon.**
+  `cmd_login.sh:478-499` (no target / `service`) and `:466-474` (`all`) write
+  `LOGIN_ENABLED="false"` only `if [[ -f "$login_main_local" ]]`; packaging does not ship
+  `conf.d/login/main.conf.local`. On a host where `nftban login enable` was never run, the
+  command prints "✅ Login monitoring disabled" while the daemon keeps `LOGIN_ENABLED="true"`.
+  Distinct from BUG-CLI-ENABLE-DISABLE-LOGIN-IS-NOOP (top-level `nftban enable login`). Code-read only.
+- **NEW-4 (candidate, effect not proven): LoginMon repeat-ban suppression appears inactive.**
+  `buildScorerConfig` (`module.go:897-922`) does not copy `RecentBanWindow`/`RecentBanMaxWindow`
+  (set only in `DefaultScorerConfig`, `scorer.go:117-118`), and `loadConfig` rebuilds the
+  scorer from it (`module.go:731`), so `scorer.go:301` (`if s.config.RecentBanWindow > 0`)
+  is skipped. Needs a test to confirm the impact (duplicate ban events for the same IP).
+- **NEW-5 (candidate): login-alert pipeline has no runner** (see Unverified above). Register only if a lab check confirms no alert is sent.

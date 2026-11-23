@@ -172,6 +172,20 @@ These master switches control the config axis for each module.
 | **Values** | `"auto"` / `"classic"` / `"suricata"` / `"hybrid"` |
 | **Axis effect** | None (mode selection) |
 
+### `LOGIN_ENABLED`
+
+| Property | Value |
+|---|---|
+| **File** | `conf.d/login/main.conf` (overrides: `conf.d/login/main.conf.local`, then `nftban.conf.local`) |
+| **Default** | `"true"` — LoginMon runs by default |
+| **Values** | `"true"` enables; any other value disables |
+| **Runtime dependency** | Read by the `loginmon` module when `nftband` starts |
+| **Effect** | When not `"true"` the module does not start and issues no bans (journal: `[LOGINMON] Module disabled in config`) |
+
+As of v1.237.0. Detection thresholds are in `conf.d/login/scorer.conf`; many shipped
+login keys are not applied by the daemon. See
+[Login Monitoring › Configuration](Login-Monitoring#configuration) for the list.
+
 ### `NFTBAN_LOGIN_ALERT_ENABLED`
 
 | Property | Value |
@@ -179,18 +193,11 @@ These master switches control the config axis for each module.
 | **File** | `conf.d/login_alert.conf` (`.local` override) |
 | **Default** | `"false"` |
 | **Values** | `"true"` / `"false"` |
-| **Axis effect** | Config: ENABLED or DISABLED |
-| **Runtime dependency** | Requires nftband daemon RUNNING |
-| **If ENABLED + daemon STOPPED** | DEGRADED (VAL-SERVICE-001) |
+| **Effect** | Setting of the login-**alert** e-mail feature (`nftban login test` sends a test alert). Does not turn LoginMon detection or banning on or off. |
+| **Validator** | As of v1.237.0 `nftban validate` reads this key for LoginMon's config axis, so it can report LoginMon disabled while `LOGIN_ENABLED="true"` |
 
-### `NFTBAN_LOGIN_ALERT_SSH`
-
-| Property | Value |
-|---|---|
-| **File** | `conf.d/login_alert.conf` (`.local` override) |
-| **Default** | `"true"` |
-| **Values** | `"true"` / `"false"` |
-| **Effect** | Enables/disables SSH auth failure detection within LoginMon |
+`NFTBAN_LOGIN_ALERT_SSH`, `_SU`, `_SUDO`, `_CONSOLE` (all default `"false"`) are
+login-alert settings. They do not affect LoginMon detection.
 
 ### `GEOBAN_ENABLED`
 
