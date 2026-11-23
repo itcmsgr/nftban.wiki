@@ -378,3 +378,20 @@ re-verified); the Evidence Classes / interpretation rules (design model); BotGua
   report 0. Same defect class fixed for Zabbix LLD in v1.229.11 (cmd_zabbix.sh:909-935 comment).
 - Observation (privacy): the portal payload includes DMI serial number, MAC, all UP interface
   addresses and machine-id every minute; the page now lists it. Owner may want a data-minimisation review.
+
+---
+
+## B2 Module 2: Troubleshooting, Support bundle, Startup lifecycle, CLI reference leftovers
+
+| # | Page | Before | After | Evidence |
+|---|---|---|---|---|
+| T1 (W9) | Troubleshooting-and-Selftest.md:330-332 | "On v1.229.11, the current published release … works on main / the unpublished v1.229.12" | works v1.229.12 and later; fails on v1.229.11 and earlier | `cli/lib/nftban/cli/cmd_support.sh:2521` (`--output\|-o`) at v1.237.0; registry `support` example `--output /home` |
+| T2 (W10) | CLI-Commands-Reference.md:431-433 | "⛔ --output on v1.229.11 … current published release … unpublished v1.229.12" | dated note; works in v1.237.0 | same |
+| T3 (W12) | Support-Bundle-and-Incident-Diagnostics.md (budget paragraph) | "on a current released host … invisible … unreleased v1.229.12 behavior" | v1.229.11 and earlier do not log it; logged as of v1.229.12 | `cmd/nftban-installer/main.go:51,59-61` (300 s, log line) |
+| T4 | Support-Bundle header | verified v1.229.12 | + "flags and budget wording re-checked against v1.237.0" | `cmd_support.sh:2513-2548` (`--quick`, `--network`, `--output`, `--email`); `main.go:115` (fresh 120 s post-exempt budget, matches "one fresh bounded budget") |
+| T5 (W14) | Startup-Lifecycle-and-Readiness.md:11-13 | "merged for upcoming v1.221.0; not available in v1.220.10" | "Available since v1.221.0"; body not re-verified against v1.237.0 | v1.221.x published (inventory W14) |
+
+Left: bodies of Troubleshooting (W32 stamp v1.218.7), Support-Bundle file-by-file contract and
+Startup-Lifecycle phases not re-verified line by line (stamps say so). No remaining
+"unpublished/upcoming/current published release" wording outside archive/ (grep after edit).
+New defects: none.

@@ -2,7 +2,8 @@
 
 > Type: Operator Reference (Troubleshooting)
 > Scope: `nftban support`, incident evidence collection, reading a bundle
-> Since: v1.229.12 (incident evidence) · Verified against tag v1.229.12 @ `da53598e`
+> Since: v1.229.12 (incident evidence) · Verified against tag v1.229.12 @ `da53598e`;
+> flags and budget wording re-checked against v1.237.0 (2026-11-23)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
@@ -194,10 +195,9 @@ have run. Cross-check the phase that was actually running against the rebuild st
 pairs before attributing blame. The bundle prints this warning unconditionally.
 
 The global wall-clock budget is **300 seconds** (`cmd/nftban-installer/main.go`). That
-constant is present in v1.229.11 too — but **v1.229.11 does not log it**, so on a current
-released host the budget is real yet invisible, and a bundle from that host reports it as
-`UNKNOWN`. Emitting `installer global budget=300s deadline=...` is unreleased v1.229.12
-behavior. A firewall rebuild is exempt from the budget by policy; if the budget is exhausted and a policy-exempt operation has *already returned
+constant is present in v1.229.11 too, but **v1.229.11 and earlier do not log it**, so a
+bundle from such a host reports it as `UNKNOWN`. As of v1.229.12 the installer logs
+`installer global budget=300s deadline=...`. A firewall rebuild is exempt from the budget by policy; if the budget is exhausted and a policy-exempt operation has *already returned
 successfully*, the run continues under one **fresh bounded** budget, granted at most
 once per run. It is never "no deadline".
 

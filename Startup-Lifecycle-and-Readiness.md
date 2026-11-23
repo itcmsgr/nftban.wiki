@@ -2,17 +2,16 @@
 
 > Type: Architecture (Operator Reference)
 > Scope: Daemon startup phases, systemd readiness contract, startup-pending diagnostic, and the lifecycle status surface
-> Since: v1.221.0 (see status note below)
+> Since: v1.221.0
 > Authority: `nftband` daemon (`cmd/nftband`)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
 
 ---
 
-> **Status: merged for upcoming v1.221.0; not available in v1.220.10.**
-> The behavior on this page describes the `nftband` daemon after the startup-lifecycle
-> change. It applies once v1.221.0 is installed. On v1.220.10 and earlier, the
-> structured phase logs, the `lifecycle` status object, and the startup-pending
-> diagnostic are not present.
+> **Available since v1.221.0.** On v1.220.10 and earlier, the structured phase logs,
+> the `lifecycle` status object, and the startup-pending diagnostic are not present.
+> The page body was written for v1.221.0 and has not been re-verified line by line
+> against v1.237.0.
 
 ---
 

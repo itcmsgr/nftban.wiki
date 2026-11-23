@@ -434,9 +434,8 @@ nftban support --quick                      # terminal diagnostics only, no file
 nftban support --network                    # also include ip addr / routes / ports
 ```
 
-> ⛔ **`--output` on v1.229.11.** On the current published release this flag exits 1 and
-> produces **no bundle at all**. Use plain `nftban support` and move the tarball from
-> `/tmp`. The fix is merged to main for the unpublished v1.229.12.
+> **`--output` on v1.229.11 and earlier** exits 1 and produces no bundle; use plain
+> `nftban support` and move the tarball from `/tmp`. Fixed in v1.229.12 (works in v1.237.0).
 
 `nftban support-bundle` is an accepted alias.
 
