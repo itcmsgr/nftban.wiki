@@ -160,7 +160,7 @@ Left as is, and why:
   (`NFTBAN_PENDINGS_AND_BUGS_CURRENT.md.bak-csfclosed-20260812T184445Z:2847`); no row in the
   current HANDLES.tsv. Code-read only.
 - **NEW-3: `nftban login disable` can report success without disabling LoginMon.**
-  `cmd_login.sh:478-499` (no target / `service`) and `:466-474` (`all`) write
+  `cmd_login.sh:488-499` (no target / `service`, check at :495) and `:477-487` (`all`, check at :483) write
   `LOGIN_ENABLED="false"` only `if [[ -f "$login_main_local" ]]`; packaging does not ship
   `conf.d/login/main.conf.local`. On a host where `nftban login enable` was never run, the
   command prints "✅ Login monitoring disabled" while the daemon keeps `LOGIN_ENABLED="true"`.
@@ -168,6 +168,6 @@ Left as is, and why:
 - **NEW-4 (candidate, effect not proven): LoginMon repeat-ban suppression appears inactive.**
   `buildScorerConfig` (`module.go:897-922`) does not copy `RecentBanWindow`/`RecentBanMaxWindow`
   (set only in `DefaultScorerConfig`, `scorer.go:117-118`), and `loadConfig` rebuilds the
-  scorer from it (`module.go:731`), so `scorer.go:301` (`if s.config.RecentBanWindow > 0`)
+  scorer from it (`module.go:730`), so `scorer.go:301` (`if s.config.RecentBanWindow > 0`)
   is skipped. Needs a test to confirm the impact (duplicate ban events for the same IP).
 - **NEW-5 (candidate): login-alert pipeline has no runner** (see Unverified above). Register only if a lab check confirms no alert is sent.
