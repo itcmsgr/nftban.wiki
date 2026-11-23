@@ -117,7 +117,7 @@ nftban feeds list
 nftban ban 1.2.3.4
 nftban unban 1.2.3.4
 nftban feeds enable
-nftban geoban block CN
+nftban geoban ban CN
 nftban whitelist add 10.0.0.1
 ```
 

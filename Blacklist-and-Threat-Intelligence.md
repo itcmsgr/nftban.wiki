@@ -7,7 +7,7 @@
 > Daemon dependency: Source-dependent — manual blacklist enforcement is
 > kernel-self-contained; feed and geoban updates require the daemon
 > Last verified: Threat Feeds sections and CLI list against v1.237.0 (2026-11-23);
-> Manual Blacklist and GeoBan sections v1.218.7
+> GeoBan section against v1.237.0 (2026-11-23); Manual Blacklist section v1.218.7
 
 ---
 
@@ -271,46 +271,48 @@ feed is disabled or replaced by a newer download.
 
 ## Source: GeoBan (Geographic Policy)
 
+As of v1.237.0.
+
 ### How it works
 
-GeoBan blocks traffic from entire countries based on a GeoIP database. The
-daemon reads the DB-IP Country Lite database (or MaxMind GeoLite2), resolves
-configured country codes to IP ranges, and loads them into `blacklist_ipv4/ipv6`
-alongside feed data. As of v1.203.0 geoban ranges are contributed to the single
-unified interval replace (with feeds and `blacklist.d` CIDRs), so geoban and feed
-ranges coexist without overwriting each other.
+`nftban geoban ban <CC>` downloads the country's IPv4 range list from `ipdeny.com`
+and writes it to `/etc/nftban/geoban.d/50-ban-<CC>.conf`. The daemon's full sync
+loads every `50-ban-*.conf` file into `blacklist_ipv4` as part of the single unified
+interval replace (with feeds and `blacklist.d` CIDRs), so geoban and feed ranges
+coexist. No IPv6 country ranges are loaded in v1.237.0. GeoBan does **not** resolve
+countries from the GeoIP `.mmdb` database; that database is used for lookups. See
+[GeoIP Database Guide](GeoIP-Database-Guide).
+
+The country lists are re-downloaded weekly by `nftban-geoban-refresh.timer`
+(`nftban geoip refresh`, Monday 03:30 + up to 30 min).
 
 ### Configuration
 
 | Key | File | Default | Meaning |
 |---|---|---|---|
-| `GEOBAN_ENABLED` | `conf.d/geoban/main.conf` | `"true"` | Master enable/disable. Enabled by default, but ships with `GEOBAN_DEFAULT_POLICY="allow"` (block only listed countries). With no countries configured, GeoBan is enabled-but-IDLE and blocks nothing; add countries to activate blocking. |
+| `GEOBAN_ENABLED` | `conf.d/geoban/main.conf` (`.local` override) | `"true"` | Master enable/disable. With no country banned, GeoBan blocks nothing. |
+| `GEOBAN_DEFAULT_POLICY` | `conf.d/geoban/main.conf` | `"allow"` | Displayed only; there is no allow-only-listed-countries mode. |
 
-Country selection is configured in the geoban config files. `geoban: 0/0` in
-sync output means geoban is enabled but no countries are configured for
-blocking. GeoBan enabled with zero configured countries is valid IDLE for
-policy scope, not a failure.
+Countries are selected with `nftban geoban ban|unban <CC>`; the selection is the set of
+files in `/etc/nftban/geoban.d/`. `nftban geoban whitelist <CC>` writes
+`40-whitelist-<CC>.conf`, which the firewall sync does not load in v1.237.0 (see
+[GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)).
 
 ### State model
 
-| Config | Database | State |
+The validator reports `.modules.blacklist.geoban.state`:
+
+| Config | GeoIP database file `dbip-country-lite.mmdb` | State |
 |---|---|---|
-| ENABLED | Present + fresh | LOADED |
-| ENABLED | Missing or empty | STALE (finding VAL-GEOBAN-001 emitted) |
-| ENABLED | Stale (> 45 days) | STALE |
-| DISABLED | — | DISABLED |
+| ENABLED | Present, non-empty, newer than 45 days | `loaded` |
+| ENABLED | Missing or empty | `stale` (finding VAL-GEOBAN-001) |
+| ENABLED | Older than 45 days | `stale` (finding VAL-GEOBAN-001) |
+| DISABLED | — | `disabled` |
 
-### GeoIP database
-
-| Property | Value |
-|---|---|
-| Default database | DB-IP Country Lite (`dbip-country-lite.mmdb`) |
-| Location | `/var/lib/nftban/geoip/dbip-country-lite.mmdb` |
-| Update frequency | Monthly (auto-sync via `nftban-core-geoip.timer`) |
-| Freshness threshold | 45 days (older = STALE) |
-
-The GeoIP database is a data dependency for GeoBan, not an enforcement object.
-Its presence proves data availability, not enforcement.
+This state is derived from the DB-IP lookup database, not from the country lists GeoBan
+actually loads. A host using MaxMind only, or one whose country lists failed to
+download, is not reported correctly. Check the kernel set and the sync log instead
+(Verification below).
 
 ---
 
@@ -355,7 +357,7 @@ nftban feeds config          # Show config file paths and display settings
 nftban feeds stats           # Feed counts and total entries
 nftban feeds test            # Test connectivity and parsing
 nftban geoban status         # Show GeoBan state
-nftban geoban update         # Resolve countries and load geoban ranges
+nftban geoban refresh        # Re-download the lists of banned countries
 nftban geoip status          # Show GeoIP database state
 ```
 
@@ -394,10 +396,10 @@ systemctl list-timers nftban-core-feeds.timer
 journalctl -t nftban-feeds --since "2 days ago" | tail -20
 ls -la /var/lib/nftban/feeds/
 
-# Check GeoIP database
-ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb
-# File exists + size > 0 + mtime < 45 days = fresh
-# Missing or empty = STALE (VAL-GEOBAN-001)
+# Check GeoBan country lists and the lookup database
+ls -la /etc/nftban/geoban.d/                       # 50-ban-<CC>.conf per banned country
+journalctl -u nftband | grep -E "SYNC.*Geoban" | tail -2
+ls -la /var/lib/nftban/geoip/dbip-country-lite.mmdb   # drives the validator geoban state
 
 # Check module states via validator
 nftban validate --json | jq '.modules.blacklist'
@@ -438,9 +440,11 @@ Limitations for the daemon's handling of the master switch.
 
 ### STALE: GeoIP database missing or outdated
 
-**Symptom:** Finding VAL-GEOBAN-001. GeoBan state = STALE.
-**Cause:** Database file missing, empty, or older than 45 days.
-**Fix:** `nftban geoban update` or `nftban geoip update`
+**Symptom:** Finding VAL-GEOBAN-001. GeoBan state = `stale`.
+**Cause:** `dbip-country-lite.mmdb` missing, empty, or older than 45 days.
+**Fix:** `sudo nftban geoip update`. (The finding's remediation text names
+`nftban geoban sync`, which is not a command in v1.237.0.) Country lists are
+refreshed separately with `sudo nftban geoban refresh`.
 
 ### Zero counter after feed load
 
@@ -474,10 +478,9 @@ the set as part of the rebuild process.
   efficiency. This means the element count in `blacklist_ipv4` may differ from
   the number of input CIDRs reported by the sync log. This is correct kernel
   behavior, not a data loss issue.
-- **GeoBan depends on external database.** DB-IP Country Lite updates monthly.
-  If the update timer fails or the upstream is unavailable, the database
-  becomes stale. The database may still be usable (country-to-IP mapping
-  changes slowly) but is not guaranteed accurate.
+- **GeoBan depends on an external download.** Country lists come from ipdeny.com
+  (IPv4 only). If the refresh fails, the last downloaded lists stay in
+  `/etc/nftban/geoban.d/` and stay enforced.
 - **CLI feed counts are file counts.** `nftban feeds list`, `status` and `stats` count
   lines in `/var/lib/nftban/feeds/*.txt`. They do not read the kernel set. Use
   `nft list set ip nftban blacklist_ipv4` to see what is loaded.

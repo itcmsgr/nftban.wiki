@@ -23,7 +23,7 @@ not compute health independently.
 | **Truth commands** | `status`, `health`, `validate` | Read and present kernel-derived state |
 | **Module inspection** | `ddos status`, `botguard status`, `login status` | Per-module state display |
 | **Action commands** | `ban`, `unban`, `firewall rebuild` | Write to kernel sets or reload schema |
-| **Data pipeline** | `feeds update`, `geoban update`, `geoip update` | External data management |
+| **Data pipeline** | `feeds update`, `geoban refresh`, `geoip update` | External data management |
 | **Infrastructure** | `config show`, `watchdog status`, `services` | System and service information |
 | **Diagnostics** | `support`, `smoke`, `selftest` | Read-only evidence collection and verification |
 
@@ -354,7 +354,7 @@ As of v1.237.0. Kernel truth: `nft list set ip nftban blacklist_ipv4` (shared wi
 |---|---|---|
 | ENABLED/DISABLED | Config file | CONFIG-ONLY |
 | GeoIP database status | File existence + mtime | DERIVED |
-| Countries configured | Config file | CONFIG-ONLY |
+| Countries configured | `/etc/nftban/geoban.d/50-ban-*.conf` files | CONFIG-ONLY |
 
 **Must NOT claim:** "Countries blocked" — shared counter with feeds.
 

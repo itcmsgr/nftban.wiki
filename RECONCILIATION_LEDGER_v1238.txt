@@ -460,3 +460,64 @@ Correctness check:
   (`cmd_ddos.sh:385-455` → "Unknown command"); code-only. Same family as BUG-ZABBIX-REGISTRY-TEMPLATE-….
 - Observation: `DDOS_CLASSIC_HTTPS_CONN_LIMIT` is shipped but the base rule uses one HTTP limit for
   {80,443} (template :518; cmd_firewall.sh:284-286). Doc-level; register only if the owner wants a separate HTTPS limit.
+
+---
+
+## B2 Module 4: GeoIP / GeoBan
+
+### GeoIP-Database-Guide.md (rewritten)
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| G1 | GeoIP used for "geographic blocking"; `nftban geoban block CN` | two sources: `.mmdb` for lookups; GeoBan lists from ipdeny.com (IPv4); `geoban ban` | `cli/lib/nftban/core/nftban_geoban.sh:130-135` (GEOIP_BINARY="" → bash), `:532-570` (ipdeny URL), `:607-614` (ipv6_count 0); `cmd_geoban.sh:129-155` (no `block`) |
+| G2 | `nftban-core geoip lookup/status` examples | `nftban geoip lookup <IP> [json]`, `nftban geoip status`; nftban-core not on PATH | `cmd_geoip.sh:94-130`, lookup arm (`json` positional); BUG-CLI-GUIDANCE-NAMES-COMMANDS-NOT-ON-PATH |
+| G3 | config file `conf.d/nftban-go.conf[.local]` | read order geoip/main.conf → .local → nftban-go.conf (legacy) → .local → nftban.conf.local; CLI writes geoip/main.conf.local (0600 on set-key) | `cmd/nftban-core/cmd_geoip.go:105-143`; `cmd_geoip.sh` config set-source/set-key (main.conf.local, chmod 600) |
+| G4 | (missing) | shipped keys not applied (GEOIP_PROVIDER, GEOIP_MAXMIND_KEY, 10 others) | dead-keys audit rows 91-93; `cmd_geoip.go:129-136` (only GEOIP_DB_SOURCE / GEOIP_MAXMIND_LICENSE_KEY) |
+| G5 | MaxMind "Country or City", sizes, accuracy %, "weekly updates", comparison table | Country edition only; no sizes/accuracy/comparison (no source; writing rules) | `cmd_geoip.go:185-197` |
+| G6 | Lookup order listed | kept + consequence (MaxMind switch ineffective while DB-IP file exists) | `cmd_geoip.go:345-350, 445-450` |
+| G7 | timer "Sunday 2:00 AM, boot +30 min, 0-60 min random" | Sunday 02:30, +30 min random, boot 30 min, Persistent; plus geoban-refresh timer Monday 03:30 | `install/systemd/nftban-core-geoip.timer`; `nftban-geoban-refresh.timer`/`.service` |
+| G8 | "Permission denied: chown -R nftban:nftban; chmod 750" | tmpfiles restore; spec 0750 nftban:nftban | `build/fhs-spec.yaml:738-746` |
+| G9 | example IPs 8.8.8.8 / 1.2.3.4 | documentation range 192.0.2.10 | writing rule (documentation IPs) |
+| G10 | (missing) | `geoban update` updates the database (alias passes to geoip update); use `refresh` | `cmd_geoban.sh:149-151`; `cmd_geoip.sh:106-108` |
+| G11 | "Geographic allowing — only allow specific countries (whitelist mode)" | no allow-only mode (`GEOBAN_DEFAULT_POLICY` display only); country whitelist not loaded by sync | `cmd_geoban.sh:444,495` (only readers); `internal/geoban/geoban.go:56,184-207`; `daemon_handlers_sync.go:465-470` (only `50-ban-`) |
+| MaxMind default (v1.239 plan) | not mentioned (lead: mention only as planned, if at all) | — |
+
+Correctness check:
+
+| Item | Result |
+|---|---|
+| Commands | `geoip update/status/lookup/config {show,set-source,set-key,test-download}/refresh`, `geoban ban/unban/list/status/refresh/enable/disable` exist (dispatchers above) |
+| Privilege | geoban root (registry `requires_root: true`); geoip registry `requires_root: false`, examples that write use sudo |
+| Config precedence | G3 |
+| Defaults | GEOIP_DB_SOURCE dbip (code default); GEOBAN_ENABLED true; POLICY allow |
+| Logs | `journalctl -u nftban-core-geoip.service`, `-u nftban-geoban-refresh.service`; nftband `[SYNC] Geoban IPv4: N input CIDRs queued for unified replace` (`daemon_handlers_sync.go:500`) |
+| Metrics | none documented on this page |
+| Examples traced | every command maps to a dispatcher arm; `geoip lookup … json` → `nftban-core geoip lookup --json` |
+
+### Blacklist-and-Threat-Intelligence.md (GeoBan section)
+| G12 | "daemon reads DB-IP/MaxMind, resolves countries to ranges", ipv4/ipv6 | ipdeny lists → geoban.d → full sync → blacklist_ipv4, IPv4 only; refresh timer | G1, `daemon_handlers_sync.go:465-507` |
+| G13 | state model LOADED/STALE by DB | same states, plus: derived from DB-IP file, not from GeoBan's lists | `internal/validator/module_health.go:729-767` |
+| G14 | DB "Monthly (auto-sync)" table | removed (lookup DB covered on GeoIP page) | timer is weekly |
+| G15 | fix "nftban geoban update or geoip update" | `nftban geoip update`; finding text names nonexistent `geoban sync` | module_health.go:753,763 |
+| G16 | CLI `geoban update` "Resolve countries and load geoban ranges" | `geoban refresh` | G10 |
+
+### Other pages
+| G17 | Security-Architecture.md:120 `nftban geoban block CN` | `nftban geoban ban CN` | cmd_geoban.sh |
+| G18 | CLI-Commands-Reference "Data pipeline … geoban update"; geoban status "Countries configured: config file" | `geoban refresh`; geoban.d files | G10 |
+
+### New defects (B2 module 4)
+- NEW-13: `nftban geoban whitelist <CC>` reports "Successfully whitelisted" and writes
+  `/etc/nftban/geoban.d/40-whitelist-<CC>.conf`, but no load path for `40-whitelist-*` exists
+  (daemon sync and `internal/geoban.Build` read only `50-ban-*`; `ListWhitelistedCountries` is
+  used for stats only). Code-only; a focused lab check is needed (lead).
+- NEW-14: GeoIP provider switch to MaxMind does not affect lookups while
+  `dbip-country-lite.mmdb` exists (lookup/status order `cmd_geoip.go:345-350,445-450`); the
+  validator geoban state checks only the DB-IP file (`module_health.go:744`). Code-only.
+- NEW-15: validator VAL-GEOBAN-001 remediation "Run: nftban geoban sync" names a subcommand that
+  does not exist (`module_health.go:753,763`; `cmd_geoban.sh:129-155`); and the geoban state is
+  derived from the lookup DB, not from the country lists GeoBan loads.
+- Observation: GeoBan is IPv4-only since the Go geoban path was retired (v1.228.7;
+  `nftban_geoban.sh:130-135`); `nftban geoban update` maps to the database update while
+  `nftban geoban help` says "Update all active countries" (`cmd_geoban.sh` help vs `:149`).
+- Known (audit row 91; lead said to verify): shipped `GEOIP_PROVIDER`/`GEOIP_MAXMIND_KEY` vs read
+  `GEOIP_DB_SOURCE`/`GEOIP_MAXMIND_LICENSE_KEY` — confirmed at the tag (`cmd_geoip.go:129-136`).

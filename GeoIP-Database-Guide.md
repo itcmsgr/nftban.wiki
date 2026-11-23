@@ -1,379 +1,191 @@
 # GeoIP Database Guide
 
-How NFTBan uses GeoIP databases for geographic blocking and threat analysis.
+How NFTBan uses a GeoIP database for IP-to-country lookups, and how GeoBan gets the
+country address ranges it blocks.
+
+> Last verified: v1.237.0 (2026-11-23)
 
 ---
 
-## What is GeoIP?
+## Two separate data sources
 
-**GeoIP** (Geographic IP) is a database that maps IP addresses to physical locations. When NFTBan receives network traffic, it can look up where that IP address is located in the world.
+As of v1.237.0 NFTBan uses two different sources for country data:
 
-### Why Does NFTBan Need GeoIP?
+| Purpose | Source | Command |
+|---|---|---|
+| **IP-to-country lookups** (`nftban geoip lookup`, status, statistics) | A local `.mmdb` database in `/var/lib/nftban/geoip/` (DB-IP Country Lite by default, or MaxMind GeoLite2-Country) | `nftban geoip update` |
+| **GeoBan country blocking** (`nftban geoban ban <CC>`) | Per-country IPv4 range lists downloaded from `ipdeny.com` (`https://www.ipdeny.com/ipblocks/data/countries/<cc>.zone`) | `nftban geoban ban`, `nftban geoban refresh` |
 
-NFTBan uses GeoIP databases for several security features:
-
-- **Geographic blocking** - Block entire countries (e.g., `nftban geoban block CN`)
-- **Geographic allowing** - Only allow specific countries (whitelist mode)
-- **Threat analysis** - See where attacks are coming from
-- **Statistics** - Geographic distribution of banned IPs
-- **IP lookup** - Investigate suspicious IPs (`nftban geoip lookup 8.8.8.8`)
-
-**Example:**
-```bash
-# Block all traffic from China and Russia
-nftban geoban block CN
-nftban geoban block RU
-
-# Lookup where an IP is from
-nftban geoip lookup 1.2.3.4
-# Output: CN/China
-```
+GeoBan does not resolve countries from the `.mmdb` database. Changing the GeoIP
+provider does not change which ranges GeoBan blocks.
 
 ---
 
-## Database Providers
-
-NFTBan supports **two GeoIP database providers**. Choose the one that best fits your needs.
-
-### DB-IP Lite (Default)
-
-| Property | Value |
-|----------|-------|
-| **Database** | dbip-country-lite.mmdb |
-| **Size** | ~7 MB |
-| **Location** | `/var/lib/nftban/geoip/dbip-country-lite.mmdb` |
-| **Data included** | Country code + Country name |
-| **Accuracy** | ~99% country-level |
-| **Cost** | **FREE** (no registration required) |
-| **License** | CC BY 4.0 |
-| **Updates** | Monthly |
-
-**Advantages:**
-- No registration or license key required
-- Works out of the box
-- Smaller download size
-- High country-level accuracy
-
-**Attribution:** IP Geolocation by [DB-IP](https://db-ip.com)
-
----
-
-### MaxMind GeoLite2 (Optional)
-
-| Property | Value |
-|----------|-------|
-| **Database** | GeoLite2-Country.mmdb or GeoLite2-City.mmdb |
-| **Size** | ~6 MB (Country) or ~61 MB (City) |
-| **Location** | `/var/lib/nftban/geoip/GeoLite2-*.mmdb` |
-| **Data included** | Country + City + Coordinates + Timezone (City edition) |
-| **Accuracy** | ~99% country, ~70% city |
-| **Cost** | **FREE** (requires license key) |
-| **Updates** | Weekly |
-
-**Advantages:**
-- City-level geolocation available
-- Official source from MaxMind
-- More frequent updates
-
-**Requirement:** Free license key from [MaxMind](https://www.maxmind.com/en/geolite2/signup)
-
----
-
-## Quick Start
-
-### Using DB-IP (Default - No Configuration Needed)
+## IP-to-country lookups
 
 ```bash
-# Download database
-nftban geoip update
-
-# Test lookup
-nftban-core geoip lookup 8.8.8.8
-# Output: US/United States
+nftban geoip update                     # download the database (runs nftban-core geoip update)
+nftban geoip status                     # database file, build date, lookup test
+nftban geoip lookup 192.0.2.10          # country of one address (example: documentation range)
+nftban geoip lookup 192.0.2.10 json     # JSON output
 ```
 
-That's it! No registration or license key required.
+`nftban-core` itself is installed at `/usr/lib/nftban/bin/nftban-core` and is not on
+`PATH`; use the `nftban geoip ...` commands above.
 
----
+### Database providers
 
-### Using MaxMind (Optional)
+| Provider | File | Config value | Requirement |
+|---|---|---|---|
+| DB-IP Country Lite (default) | `dbip-country-lite.mmdb` | `GEOIP_DB_SOURCE="dbip"` | none (CC BY 4.0; attribution: [DB-IP](https://db-ip.com)) |
+| MaxMind GeoLite2-Country | `GeoLite2-Country.mmdb` | `GEOIP_DB_SOURCE="maxmind"` | a GeoLite2 license key in `GEOIP_MAXMIND_LICENSE_KEY` |
 
-**Step 1:** Get free license key from [MaxMind GeoLite2 Signup](https://www.maxmind.com/en/geolite2/signup)
+Downloads come from `https://download.db-ip.com/free/` (DB-IP) or
+`https://download.maxmind.com/` (MaxMind). If `GEOIP_DB_SOURCE="maxmind"` is set without
+a license key, the update falls back to DB-IP and says so. Only the Country edition is
+downloaded; no City database is fetched.
 
-**Step 2:** Configure NFTBan to use MaxMind
+### Which database lookups use
 
-```bash
-# Set MaxMind as source
-nftban geoip config set-source maxmind
+Lookups and `nftban geoip status` use the first file that exists, in this order:
 
-# Set your license key
-nftban geoip config set-key YOUR_LICENSE_KEY_HERE
+1. `dbip-country-lite.mmdb`
+2. `GeoLite2-City.mmdb`
+3. `GeoLite2-Country.mmdb`
 
-# Download database
-nftban geoip update
-```
-
-**Step 3:** Verify it works
-
-```bash
-nftban-core geoip lookup 8.8.8.8
-# Output: US/United States
-```
+Because DB-IP is first, switching to MaxMind does not change lookups while the DB-IP
+file is still present (see Limitations).
 
 ---
 
 ## Configuration
 
-### View Current Configuration
+### Keys that are applied
+
+As of v1.237.0 `nftban-core` reads these two keys from, in order (last value wins):
+`conf.d/geoip/main.conf` → `conf.d/geoip/main.conf.local` → `conf.d/nftban-go.conf`
+(legacy) → `conf.d/nftban-go.conf.local` (legacy) → `/etc/nftban/nftban.conf.local`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `GEOIP_DB_SOURCE` | `dbip` | `dbip` or `maxmind` |
+| `GEOIP_MAXMIND_LICENSE_KEY` | empty | MaxMind license key |
+
+Set them with the CLI, which writes `conf.d/geoip/main.conf.local`:
 
 ```bash
+sudo nftban geoip config set-source maxmind
+sudo nftban geoip config set-key YOUR_LICENSE_KEY   # the file is set to mode 0600
+sudo nftban geoip update
 nftban geoip config show
+nftban geoip config test-download
 ```
 
-**Output:**
-```
-Database Source:
-  Current: dbip
+### Shipped keys that are not applied
 
-DB-IP Lite Settings (DEFAULT):
-  URL: https://download.db-ip.com/free/
-  License: CC BY 4.0 (Free, no registration)
-  Updates: Monthly (automatic)
+The shipped `conf.d/geoip/main.conf` uses other names. In v1.237.0 none of these is read:
 
-Database Location:
-  Path: /var/lib/nftban/geoip/dbip-country-lite.mmdb
-  Size: 7.0M
-  Date: 2026-01-04
-```
+| Key | Note |
+|---|---|
+| `GEOIP_PROVIDER` | Not read. Setting `GEOIP_PROVIDER="maxmind"` keeps DB-IP. Use `GEOIP_DB_SOURCE`. |
+| `GEOIP_MAXMIND_KEY` (commented) | Not read. Use `GEOIP_MAXMIND_LICENSE_KEY`. |
+| `GEOIP_DB_FILE`, `GEOIP_AUTO_UPDATE`, `GEOIP_UPDATE_INTERVAL`, `GEOIP_VERIFY_DOWNLOAD`, `GEOIP_CACHE_LOOKUPS`, `GEOIP_CACHE_TTL`, `GEOIP_LOG_UPDATES`, `GEOIP_LOG_FAILURES`, `GEOIP_PRIVATE_COUNTRY`, `GEOIP_UNKNOWN_COUNTRY` | Not read. File names are fixed; the schedule is the timer below. |
 
-### Configuration Commands
+---
 
-| Command | Description |
-|---------|-------------|
-| `nftban geoip config show` | Show current configuration |
-| `nftban geoip config set-source dbip` | Use DB-IP Lite (default) |
-| `nftban geoip config set-source maxmind` | Use MaxMind GeoLite2 |
-| `nftban geoip config set-key KEY` | Set MaxMind license key |
-| `nftban geoip config test-download` | Test database download |
-
-### Configuration Files
+## GeoBan country blocking
 
 ```bash
-# System configuration
-/etc/nftban/conf.d/nftban-go.conf
-
-# User overrides (created by config commands)
-/etc/nftban/conf.d/nftban-go.conf.local
+sudo nftban geoban ban CN RU        # download the country lists and block them
+sudo nftban geoban unban RU
+nftban geoban list                  # countries configured
+nftban geoban status
+sudo nftban geoban refresh          # re-download the lists of configured countries
+sudo nftban geoban enable           # or: disable
 ```
 
-**Example `/etc/nftban/conf.d/nftban-go.conf.local`:**
+`nftban geoban` passes `ban`, `unban`, `whitelist`, `unwhitelist`, `list`, `update`,
+`status` and `refresh` to the `nftban geoip` handlers. Note that `nftban geoban update`
+therefore updates the GeoIP **database**; use `refresh` for the country lists.
+
+- A banned country's ranges are written to `/etc/nftban/geoban.d/50-ban-<CC>.conf` and
+  loaded into `blacklist_ipv4` by the daemon's full sync (shared with feeds; see
+  [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)).
+- As of v1.237.0 the download path writes **IPv4 ranges only**; no IPv6 country ranges
+  are loaded.
+- `GEOBAN_ENABLED` (`conf.d/geoban/main.conf`) ships `"true"`; with no country banned
+  nothing is blocked. `GEOBAN_DEFAULT_POLICY` (`"allow"`) is displayed only; there is no
+  "allow only listed countries" mode.
+
+Verify in the kernel:
+
 ```bash
-GEOIP_DB_SOURCE="maxmind"
-GEOIP_MAXMIND_LICENSE_KEY="your_key_here"
+nft list set ip nftban blacklist_ipv4 | head
+journalctl -u nftband | grep -E "SYNC.*Geoban" | tail -3
 ```
 
 ---
 
-## Database Management
+## Automatic updates
 
-### Check Database Status
-
-```bash
-nftban-core geoip status
-```
-
-**Output:**
-```
-GeoIP Database Status
-======================================================================
-
-Database: FOUND
-   Path: /var/lib/nftban/geoip/dbip-country-lite.mmdb
-   Size: 7.0 MB
-   Modified: 2026-01-04 20:02:37
-
-Database Information:
-  Type: DBIP-Country-Lite
-  Build Date: 2026-01-01
-  Description: DB-IP.com - IP to Country
-  IP Version: 6
-  Node Count: 1214986
-
-Performance Test (10 lookups):
-  Average lookup time: 2 microseconds
-  Performance: EXCELLENT (<1ms)
-```
-
-> Timings shown are illustrative example output and depend on hardware and database size;
-> NFTBan publishes no benchmark guarantees. The lookup path is an in-memory MaxMind `.mmdb` read.
-
-### Update Database
+| Timer | Runs | Schedule |
+|---|---|---|
+| `nftban-core-geoip.timer` | `nftban-core geoip update` (database) | Sunday 02:30, up to 30 min random delay; 30 min after boot; missed runs made up |
+| `nftban-geoban-refresh.timer` | `nftban geoip refresh` (GeoBan country lists) | Monday 03:30, up to 30 min random delay; 30 min after boot |
 
 ```bash
-# Download latest database
-nftban geoip update
+systemctl list-timers nftban-core-geoip.timer nftban-geoban-refresh.timer
+journalctl -u nftban-core-geoip.service -n 50
+journalctl -u nftban-geoban-refresh.service -n 50
 ```
-
-### IP Lookup
-
-```bash
-# Basic lookup
-nftban-core geoip lookup 8.8.8.8
-# Output: US/United States
-
-# JSON format (for scripts)
-nftban-core geoip lookup 8.8.8.8 --json
-# Output: {"ip":"8.8.8.8","country_code":"US","country_name":"United States","database":"dbip-country-lite.mmdb"}
-```
-
----
-
-## Automatic Updates
-
-NFTBan keeps your GeoIP database fresh automatically using a **systemd timer**.
-
-### Update Schedule
-
-- **Weekly:** Every Sunday at 2:00 AM
-- **On boot:** 30 minutes after system startup
-- **Randomization:** Random delay (0-60 minutes) to avoid server overload
-
-### Check Timer Status
-
-```bash
-# See when next update will run
-systemctl list-timers nftban-core-geoip.timer
-
-# Check if timer is active
-systemctl status nftban-core-geoip.timer
-
-# View update logs
-sudo journalctl -u nftban-core-geoip.service -n 50
-```
-
----
-
-## Database Compatibility
-
-NFTBan automatically detects and uses whichever database is available, checking in this order:
-
-1. `dbip-country-lite.mmdb` (DB-IP Lite - default)
-2. `GeoLite2-City.mmdb` (MaxMind City - with city data)
-3. `GeoLite2-Country.mmdb` (MaxMind Country)
-
-This means:
-- You can switch providers anytime
-- Both databases can coexist
-- Lookups use the first available database
 
 ---
 
 ## Troubleshooting
 
-### Database File Missing
+### Database file missing
 
 ```bash
-# Check if database exists
 ls -l /var/lib/nftban/geoip/
-
-# If missing, download it
-nftban geoip update
+sudo nftban geoip update
 ```
 
-### Download Fails
+### Download fails
 
 ```bash
-# Test download connectivity
 nftban geoip config test-download
-
-# Check network
-ping download.db-ip.com
-
-# For MaxMind, verify license key is correct
-nftban geoip config show
+nftban geoip config show      # for MaxMind, check that a key is set
 ```
 
-### Wrong Country Returned
+### Permissions
 
-GeoIP accuracy varies:
-- **Country-level:** ~99% accurate
-- **City-level:** ~70% accurate (MaxMind City only)
+`/var/lib/nftban/geoip` is `0750 nftban:nftban`, set by systemd-tmpfiles from the
+package's FHS specification. To restore it, run `sudo systemd-tmpfiles --create`
+rather than changing ownership by hand.
 
-Solutions:
-- Update database: `nftban geoip update`
-- VPN/proxy IPs show VPN server location, not user location
+### Wrong country returned
 
-### Permission Denied
-
-```bash
-# Fix directory permissions
-sudo chown -R nftban:nftban /var/lib/nftban/geoip/
-sudo chmod 750 /var/lib/nftban/geoip/
-```
+Update the database (`nftban geoip update`). VPN and proxy addresses show the
+location of the VPN or proxy endpoint.
 
 ---
 
-## Quick Reference
+## Limitations
 
-### Common Commands
-
-```bash
-# Check database status
-nftban-core geoip status
-
-# Update database
-nftban geoip update
-
-# Lookup IP address
-nftban-core geoip lookup <IP>
-
-# Lookup with JSON output
-nftban-core geoip lookup <IP> --json
-
-# Show configuration
-nftban geoip config show
-
-# Switch to MaxMind
-nftban geoip config set-source maxmind
-nftban geoip config set-key YOUR_KEY
-
-# Switch back to DB-IP
-nftban geoip config set-source dbip
-```
-
-### File Locations
-
-| File | Description |
-|------|-------------|
-| `/var/lib/nftban/geoip/dbip-country-lite.mmdb` | DB-IP database |
-| `/var/lib/nftban/geoip/GeoLite2-Country.mmdb` | MaxMind Country database |
-| `/var/lib/nftban/geoip/GeoLite2-City.mmdb` | MaxMind City database |
-| `/etc/nftban/conf.d/nftban-go.conf.local` | User configuration |
-
----
-
-## Provider Comparison
-
-| Feature | DB-IP Lite | MaxMind GeoLite2 |
-|---------|-----------|------------------|
-| **Registration** | Not required | Required (free) |
-| **License Key** | Not required | Required |
-| **Database Size** | ~7 MB | ~6 MB (Country) / ~61 MB (City) |
-| **Country Data** | Yes | Yes |
-| **City Data** | No | Yes (City edition) |
-| **Coordinates** | No | Yes (City edition) |
-| **Timezone** | No | Yes (City edition) |
-| **Update Frequency** | Monthly | Weekly |
-| **License** | CC BY 4.0 | GeoLite2 EULA |
+- **Provider switch does not affect lookups while the DB-IP file exists.** Lookups
+  prefer `dbip-country-lite.mmdb`; after switching to MaxMind, the GeoLite2 file is
+  downloaded but not used for lookups until the DB-IP file is removed.
+- **GeoBan is IPv4-only** in v1.237.0 (country lists from ipdeny.com).
+- **Country whitelisting has no firewall effect.** `nftban geoban whitelist <CC>`
+  reports success and writes `/etc/nftban/geoban.d/40-whitelist-<CC>.conf`, but in
+  v1.237.0 the firewall sync loads only `50-ban-*` files. Use `nftban whitelist add`
+  for addresses that must not be blocked.
+- **Shipped config key names differ from the ones the code reads** (see Configuration).
 
 ---
 
 ## Related Documentation
 
-- **[CLI Commands Reference](CLI-Commands-Reference)** - Full command list
-- **[Configuration Reference](Configuration-Reference)** - Central config options
-- **[Security Architecture](Security-Architecture)** - System security design
-
----
-
-**Last verified:** v1.218.7
+- [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence) — shared blacklist set and counter
+- [CLI Commands Reference](CLI-Commands-Reference)
+- [Configuration Reference](Configuration-Reference)
