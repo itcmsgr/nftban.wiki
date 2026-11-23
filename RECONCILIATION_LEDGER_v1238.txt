@@ -596,3 +596,85 @@ Release impact (v1.237.0 published; for v1.238 decision): none of NEW-9..16 is a
 loss of existing enforcement. Operator-visible false success: NEW-13 (country whitelist does
 nothing; could block traffic an operator believes exempt) and NEW-16 (LoginMon changes not
 applied). Privacy-relevant: portal observation, DEB purge backup mode.
+
+===========================================================================
+BATCH 3 (lead GO 2026-11-23; owner wording instruction applied)
+===========================================================================
+
+Method for all remaining pages:
+1. Command sweep: every `nftban <cmd> [<sub>]` in every non-archive page checked against
+   `commands.registry.yml` at v1.237.0 and, where the registry and the dispatcher differ,
+   against the dispatcher (`cmd_*.sh` case arms). Remaining hits are nft object names
+   (`nft list set ip nftban …`, false positives) or registry-missing-but-dispatcher-present
+   subcommands (geoip refresh, zabbix discover/enable, ddos/portscan mode/reload, login run,
+   support-bundle alias, health truth/diagnostics/json, fhs detailed/summary/json/html-report).
+2. Config-key sweep: every backticked UPPER_CASE key in the wiki exists in the v1.237.0 tree;
+   none of the dead-key families from CONFIG_DEAD_KEYS_AUDIT is documented as effective
+   (only `LOGIN_ACTION_MODE`, documented as not applied).
+3. Link check: no broken wiki links in any page; 5 pages added to `_Sidebar.md`.
+4. Wording pass (owner rule): blame/promotional/absolute phrasing scan across all pages.
+
+v1.238 fixes in progress (LoginMon apply, login reload hint, GeoBan whitelist): NOT added to
+any page; the lead will say when they are verified.
+
+| # | Page | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|---|
+| B1 | _Sidebar.md | 5 pages unreachable from the sidebar | added Changing-the-SSH-Port-Safely, Exports-and-Integrations-v190, MAC-Profiles, Known-Limitations, Deprecations-v190 | link scan |
+| B2 | Systemd-Units-Overview.md (W18-W20) | "27 services, 22 timers (v1.220.1)"; retired units listed as current (api, suricata, suricata-stats, suricata-update, rollback); boot units missing; watchdog/health users "root"; feeds "~03:34"; geoip "Weekly" only | 31/21/1 as of v1.237.0; full timer tables with schedule, delay, user; 5 boot units from `Description=`; retired units listed as retired; nftband Requires socket | `install/systemd/*` at the tag (unit dump: OnCalendar/OnUnitActiveSec/OnBootSec/RandomizedDelaySec/User/Description) |
+| B3 | Systemd-Units-Overview.md (wording) | "The old wiki incorrectly stated…" ×3 | factual statements without blame | owner wording rule |
+| B4 | FHS-Compliance.md (W21/W22) | `/var/lib/nftban/feeds/` nftban:nftban | root:nftban; stamp notes the re-check | `build/fhs-spec.yaml:593-598` |
+| B5 | Security-Architecture.md (W26) | polkit rules path `/etc/polkit-1/rules.d/` only | RPM `/etc/…`, DEB `/usr/share/polkit-1/rules.d/` (both rule files, plus check command) | `packaging/build_nftban.sh:704-705, 2615-2626, 2806` |
+| B6 | Security-Architecture.md | `nftban geoban block CN` (batch 2), example IP 1.2.3.4 | `geoban ban`, 192.0.2.10 | cmd_geoban.sh; documentation-range rule |
+| B7 | Suricata-IDS-Integration.md (W15/W16) | 526 lines documenting retired filters/rules/daemon/set-threshold/set-action commands, routing, profiles, host tuning; "Last verified v1.218.7" | rewritten: status/help only (status exits 2, read-only), no units, alert input path, modes that consume it, limitation link, removed-content note | `cli/lib/nftban/cli/cmd_suricata.sh:1-60,91-175`; registry `suricata:`; module mode code (batch 2) |
+| B8 | Logging-Rotation-and-Retention.md (W17) | Suricata "separate logrotate.d/nftban-suricata"; reports `/var/lib/nftban/reports`; metrics textfile `/var/lib/nftban/metrics/*.prom`; permissions audit under /var/lib; heading "be explicit" | not rotated by package (template only); `/var/log/nftban/reports` (v1.228.5); node_exporter textfile / JSON cache; `/var/log/nftban/permissions_audit.log` | `packaging/build_nftban.sh:637,2749`; `install/config/nftban.logrotate:20,329-332`; `cmd_report.sh:114`; `nftban_permissions.sh:64` + `logs_truth_v150_test.sh` note (path corrected v1.228.5) |
+| B9 | Audit-Reports-and-Compliance.md | `nftban fhs report` (no such arm); `nftban fhs repair` in the auditor-denied list (no such command); reports in /var/lib/nftban/reports/{daily,monthly}; permissions audit path | `nftban fhs` / `fhs json` / `fhs html-report`; `nftban health fix`; `/var/log/nftban/reports/`; /var/lib/nftban/reports keeps watchdog/ + auditors/ | `cmd_fhs.sh:160-265`; `cmd_health.sh:69` (`fix|enforce|--fix`); `cmd_report.sh:114` |
+| B10 | Notification-and-Report-Templates.md | `/var/lib/nftban/reports/daily/<file>.html` | `/var/log/nftban/reports/` | as B9 |
+| B11 | Web-Panel-Compatibility.md | `nftban-core sync` ×4 (not on PATH); `nftban health repair` (no such command) for xtables-compat failures; backup path `/var/backups/nftban/firewall-migration/*` | `sudo nftban sync`; `nftban-installer --repair` (switch phase removes stale xtables-compat rules); `/var/lib/nftban/backups/firewall-migration-*` | registry `sync:`; `internal/installer/switchop/enable.go:53-80`; `cli/lib/nftban/lib/service_control.sh:388`; panel commands verified against `cmd_panel.sh` arms |
+| B12 | Configuration-Reference.md | `SURICATA_LAST_*` "auto-populated by `nftban suricata iface`" | command retired v1.228.2; nothing writes or reads the keys | no reader in the tree (grep) |
+| B13 | CLI-Commands-Reference.md | `nftban ban <ip> [duration]`; unban with no usage | full usage from `nftban_cmd_ban_usage` (permanent without --timeout + confirmation, --file, --async/--wait, one address); unban flags | `cmd_ban.sh:55,80,405-440`; `cmd_unban.sh:49-148` |
+| B14 | BotScan.md | config in `/etc/nftban/main.conf(.local)`; `nftban status <ip>`; "gap is acknowledged, not hidden" | `conf.d/botscan/main.conf` → `.local` (readability warning), key defaults incl. ACTION_MODE, endpoint-flood defaults are built-in; timer cadence 5/10 min; `nftban search <ip>`; neutral wording | `nftban_botscan.sh:55-160`; `etc/nftban/conf.d/botscan/main.conf`; timers |
+| B15 | BotGuard.md | precedence "main.conf.local"; CLI 3 subcommands; exact jump-rule text; runtime "running" | main.conf → main.conf.local → nftban.conf.local; shipped key defaults; `HTTP_BOT_SUSPECT_METER` not read; 8 subcommands; "a rule containing jump http_bot_guard"; `RUNNING` | `internal/botguard/config.go:183-190,261-273`; `cmd_botguard.sh` arms; `types.go:292` |
+| B16 | Changing-the-SSH-Port-Safely.md | stamp only | Debian/Ubuntu `ssh` unit / socket-activation note; whitelist flags re-checked | `cmd_whitelist.sh:96-116` |
+| B17 | Watchdog-and-Resource-Profiles.md | `NFTBAN_WATCHDOG_INTERVAL=90` "check interval"; single config file | split-authority note: Go plane reads watchdog.conf but `NFTBAN_DYNAMIC_WATCHDOG_*`; shell plane (timer 120 s) loads conf.d/watchdog/main.conf; `NFTBAN_WATCHDOG_ENABLED/INTERVAL` in watchdog.conf not applied; `watchdog enable/disable` refuse; systemctl procedure | `internal/watchdog/config_loader.go:106,111`; `core/nftban_watchdog.sh:71-82`; `cmd_watchdog.sh:490,618`; `nftban_config_split_authority.sh` (CONFIG-WATCHDOG-DUAL-RUNTIME-AUTHORITY-SPLIT) |
+| B18 | Optimization-and-Tuning.md | `nftban update --setup-cidr-tools` (absent at the tag); `nftban status` "shows CIDR method" (it does not); invented timing/size table | scope note (daemon merges in Go; tools used by shell paths only); manual optional install; `command -v` check; numbers removed | no `setup-cidr-tools` string in `cli/`; `nftban_feeds.sh:793`; `nftban_dataset_cidr.sh:178`; `internal/setsync/cidr.go:180-188` |
+| B19 | Architecture-Overview.md | "NFTBan guarantees the following invariants" | "maintains" | wording rule |
+| B20 | Supported-Platforms.md | "Guarantees compatibility with Ubuntu 26.04" | mechanism wording | wording rule |
+| B21 | Maintenance-and-Scheduled-Operations.md | writer-facing "Do not document a CLI wrapper that does not dispatch" | removed | wording rule |
+| B22 | Security-Operations-Guide.md | example IP 1.2.3.4 | 192.0.2.10 | documentation-range rule |
+
+Correctness tables (batch 3, summary per page):
+
+| Page | Commands | Config/precedence | Defaults | Privilege | Logs | Metrics | Examples traced |
+|---|---|---|---|---|---|---|---|
+| Systemd-Units-Overview | systemctl only | n/a | schedules from units | User= column | journalctl -u per unit | — | yes |
+| Suricata-IDS-Integration | status/help | mode keys per module | — | none (read-only) | alert file path | — | yes |
+| BotScan | status/patterns/blockbot/allowbot/… exist | B14 | B14 | root for writes | `/var/log/nftban/botscan.log` | — | `nftban search` yes |
+| BotGuard | 8 subcommands exist | B15 | shipped main.conf | root | — | sets only | yes (jump wording relaxed) |
+| CLI-Commands-Reference (ban/unban/support/health) | yes | — | permanent without --timeout | root | — | — | yes |
+| Web-Panel-Compatibility | panel/sync/trust/installer exist | — | — | root | — | — | partially (panel internals not re-read) |
+| Audit / Logging / Notification | fhs/health/report exist | — | — | — | paths fixed | — | yes |
+| Watchdog | watchdog subcommands exist (`run`, `status`, `enable`…) | B17 | — | — | — | — | systemctl procedure yes |
+| Optimization | none NFTBan-side | — | — | — | — | — | yes |
+| Changing-the-SSH-Port-Safely | rebuild/port/whitelist exist | — | — | root | — | — | yes |
+
+Pages reviewed only by sweeps 1-4 (bodies not re-verified line by line; their stamps are unchanged
+and remain accurate as stamps): Architecture-Overview, Health-Model, Firewall-Anchor-Architecture,
+NFT-Schema-Validation, Glossary-and-Vocabulary, Protection-and-Monitoring-Modules, DNS-Tunnel-Suspicion
+(tunnel subcommands and --brief/--limit verified), RBL-Monitoring (subcommands verified),
+Communications-and-Notifications, MAC-Profiles-SELinux-and-AppArmor, Project-Statistics,
+Deprecations-v190, License-and-Commercial-Use, Trademark-and-Branding, Security-Architecture (beyond B5/B6).
+Wording: "Forbidden Terms/Interpretations" sections in Glossary and CLI reference are the
+documented vocabulary contract; kept.
+
+### New defects / candidates (batch 3)
+
+| ID | Command / path | Expected | Observed (code at v1.237.0) | Evidence | Existing handle |
+|---|---|---|---|---|---|
+| NEW-17 | `nftban watchdog enable/disable`; `NFTBAN_WATCHDOG_ENABLED`/`_INTERVAL` in `conf.d/watchdog.conf` | operator can switch/tune the watchdog through the shipped file | the commands refuse (split guard), the shipped keys reach neither plane | code-only | CONFIG-WATCHDOG-DUAL-RUNTIME-AUTHORITY-SPLIT (existing; add the dead-key detail) |
+| NEW-18 | `nftban update --setup-cidr-tools` (documented in wiki before this pass) | command exists | not present anywhere in `cli/` at the tag | code-only | docs-only unless the owner wants the command back |
+| NEW-19 | registry vs dispatcher gaps | registry lists every dispatcher verb | dispatcher-only verbs: geoip refresh, zabbix discover/enable/disable/targets, ddos reload/mode, portscan mode/reload, login run, health truth/diagnostics/json/fix, fhs html-report/mail-report/json/summary; registry-only: ddos config, zabbix discovery | code-only | family of BUG-ZABBIX-REGISTRY-TEMPLATE-… / NEW-12; affects generated CLI reference and completion |
+| OBS | `SURICATA_LAST_DETECTION/_CANDIDATES` shipped in `suricata/interfaces.conf` with no writer or reader | — | dead keys after v1.228.2 | code-only | CONFIG-DEAD-KEYS-001 |
+
+Release impact: none affects existing enforcement. NEW-17 is an operator-control gap
+(watchdog cannot be configured through its shipped file); NEW-19 means the registry-generated
+CLI reference/completion under-reports real verbs.

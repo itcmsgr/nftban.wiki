@@ -313,11 +313,25 @@ alone — it is shared with operator bans and portscan bans.
 
 ## Ban / Unban Commands
 
-### `nftban ban <ip> [duration]`
+### `nftban ban <ip> [--timeout SECONDS]`
 
 > Trust Level: KERNEL-BACKED (writes to kernel set)
 
-**What it does:** Adds IP to `blacklist_manual_ipv4/ipv6` with timeout.
+As of v1.237.0 (`cmd_ban.sh`). Requires root.
+
+```bash
+nftban ban <ip> [--reason "TEXT"] [--timeout SECONDS] [--source SOURCE] [--dry-run] [--yes] [--async|--wait] [--json]
+nftban ban --file <path> [--reason "TEXT"] [--timeout SECONDS] [--source SOURCE]
+```
+
+- Without `--timeout` the ban is **permanent** and the command asks for confirmation
+  (`--yes` skips it). With `--timeout SECONDS` it expires.
+- One address per command; a second positional address is rejected. Use `--file` for
+  bulk bans (one address per line, `#` comments allowed).
+- By default the command waits for kernel-set confirmation (`--wait`); `--async`
+  returns after sending the request to the daemon.
+
+**What it does:** Adds the IP to `blacklist_manual_ipv4/ipv6`.
 
 | Action | Evidence |
 |---|---|
@@ -327,6 +341,13 @@ alone — it is shared with operator bans and portscan bans.
 ### `nftban unban <ip>`
 
 > Trust Level: KERNEL-BACKED (removes from kernel set)
+
+```bash
+nftban unban <ip> [--json] [--compact] [--yes]
+```
+
+Removes the address from the kernel sets and from `blacklist.d` files (the supported
+removal path; see [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)).
 
 ---
 

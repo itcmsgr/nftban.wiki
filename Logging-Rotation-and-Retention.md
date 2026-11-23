@@ -1,6 +1,6 @@
 # Logging, Rotation and Retention
 
-> Type: Operator Reference · Last reviewed for terminology: v1.220.1
+> Type: Operator Reference · Last reviewed for terminology: v1.220.1 · Reports, metrics and Suricata rows checked against v1.237.0
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary) · Paths: [FHS Compliance](FHS-Compliance)
 
 NFTBan writes both filesystem logs and journald-only records. The authoritative
@@ -17,23 +17,23 @@ config or it will not be rotated.
 | Main app log | `/var/log/nftban/nftban.log` | daemon + scripts | text | `nftban:nftban` | logrotate (copytruncate, weekly ×4) | IPs, hostnames |
 | Login-monitor log | `/var/log/nftban/login-monitor.log` | loginmon | text | `nftban:nftban` | logrotate (copytruncate) | auth events, IPs |
 | Service alerts | `/var/log/nftban/service-alerts.log` | maintenance/health | text | `nftban:nftban` | logrotate | service state |
-| Permissions audit | `/var/lib/nftban/permissions_audit.log` | FHS/permissions | text | root-owned | logrotate (weekly ×12) | path/owner data |
-| Reports | `/var/lib/nftban/reports/*` | report generators | HTML/JSON/text | `nftban:nftban` (`0750`) | logrotate (monthly ×3) | findings, IPs |
+| Permissions audit | `/var/log/nftban/permissions_audit.log` | FHS/permissions | text | root-owned | logrotate (weekly ×12) | path/owner data |
+| Reports | `/var/log/nftban/reports/*` (`NFTBAN_REPORTS_DIR`; moved from `/var/lib` in v1.228.5) | report generators | HTML/JSON/text | `nftban:nftban` (`0750`) | logrotate (monthly ×3) | findings, IPs |
 | Communication delivery log | `/var/log/nftban/communication/delivery.jsonl` | central mail authority | JSONL | `nftban:nftban` | app-managed bounded (`NFTBAN_MAIL_DELIVERY_LOG_MAX`) | recipient (redacted), reason |
 | Mail emulate sink | `<data>/mail/test-delivery.jsonl` | mail emulate mode | JSONL | `nftban:nftban` | app-managed | recipient (redacted) |
-| Metrics textfile | `/var/lib/nftban/metrics/*.prom` | unified exporter | Prometheus | `nftban:nftban` | overwritten each run | none |
+| Metrics textfile | `/var/lib/node_exporter/textfile_collector/nftban.prom` when `NFTBAN_EXPORT_PROMETHEUS="true"`; JSON cache `/var/cache/nftban/metrics/` | unified exporter | Prometheus / JSON | `nftban:nftban` | overwritten each run | none |
 | Snapshots / rollback | `/var/lib/nftban/snapshots/*` | snapshot timer | text/json | `nftban:nftban` | count-bounded | ruleset state |
 | Update forensic records | per-run update dir | updater | JSONL | root-owned | app/package | version/host metadata |
 | Watchdog flight recorder | `/var/lib/nftban/reports/watchdog/*` | watchdog | json | `nftban:nftban` | bounded | resource metrics |
 | Daemon runtime log | `journald: nftband.service` | daemon | journal | — | journald | IPs, events |
 | Maintenance / feeds / geoip / health / etc. | `journald: nftban-<unit>.service` | each unit | journal | — | journald | varies |
-| Suricata logs | `/var/log/nftban/suricata/*` + `/var/log/suricata/*` | Suricata | text/EVE JSON | — | separate `logrotate.d/nftban-suricata` | alerts, IPs |
+| Suricata alert input | `/var/log/nftban/suricata/eve-alerts.json` (+ Suricata's own `/var/log/suricata/*`) | Suricata (external) | EVE JSON | — | **not rotated by the package** — template at `/etc/nftban/templates/nftban-suricata.logrotate`; see [Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370) | alerts, IPs |
 
 > Values above are the shipped defaults; the generated FHS spec
 > (`build/fhs-spec.yaml`) is authoritative for owner/mode. Confirm on-host with
 > the commands below.
 
-## Rotation authority — be explicit
+## Rotation authority
 
 Every record has a **named** authority: **logrotate** (`/etc/logrotate.d/nftban`,
 `copytruncate` because these files have multiple writers that do not all reopen

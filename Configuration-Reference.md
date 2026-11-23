@@ -385,8 +385,8 @@ For BotScan, alert-versus-ban behaviour is controlled by `BOTSCAN_ACTION_MODE`
 (`alert` | `ban` | `both`), not by `BOTSCAN_ALERT_ENABLED`.
 
 Two keys under `conf.d/suricata/interfaces.conf` — `SURICATA_LAST_DETECTION` and
-`SURICATA_LAST_CANDIDATES` — are **auto-populated** by `nftban suricata iface` and are
-informational; do not set them by hand.
+`SURICATA_LAST_CANDIDATES` — were populated by the `nftban suricata iface` command,
+which was retired in v1.228.2. As of v1.237.0 nothing writes or reads them.
 
 ---
 

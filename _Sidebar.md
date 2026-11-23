@@ -5,6 +5,7 @@
 * [Installation Guide](Installation-Guide)
 * [Supported Platforms](Supported-Platforms)
 * [Web Panel Compatibility](Web-Panel-Compatibility)
+* [Changing the SSH Port Safely](Changing-the-SSH-Port-Safely)
 
 **Architecture**
 * [Architecture Overview](Architecture-Overview)
@@ -13,8 +14,10 @@
 * [Health & Validation](Health-Model)
 * [Startup Lifecycle & Readiness](Startup-Lifecycle-and-Readiness)
 * [Metrics & Evidence Model](Metrics-Architecture)
+* [Exports & Integrations](Exports-and-Integrations-v190)
 * [Watchdog & Resource Profiles](Watchdog-and-Resource-Profiles)
 * [Security Architecture](Security-Architecture)
+* [MAC Profiles (SELinux / AppArmor)](MAC-Profiles-SELinux-and-AppArmor)
 
 **Protection & Monitoring**
 * [Protection & Monitoring Modules](Protection-and-Monitoring-Modules)
@@ -38,6 +41,7 @@
 * [FHS Compliance](FHS-Compliance)
 * [Troubleshooting & Selftest](Troubleshooting-and-Selftest)
 * [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics)
+* [Known Limitations & Validation Scope](Known-Limitations-and-Validation-Scope)
 
 **Operations, Communications & Reporting**
 * [Maintenance & Scheduled Operations](Maintenance-and-Scheduled-Operations)
@@ -52,6 +56,7 @@
 
 **Reference**
 * [Project Statistics](Project-Statistics)
+* [Deprecations (v1.90)](Deprecations-v190)
 
 **Legal**
 * [License & Commercial Use](License-and-Commercial-Use)

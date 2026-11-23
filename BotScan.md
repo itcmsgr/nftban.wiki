@@ -4,7 +4,7 @@ BotScan is a log-driven detector that reads web server access logs and bans sour
 IPs that match web-abuse patterns or cross volume thresholds. It is the owner of
 web-endpoint abuse detection.
 
-> Last verified: v1.218.7.
+> Last verified: configuration file, defaults, schedule and CLI against v1.237.0 (2026-11-23); detection internals v1.218.7.
 
 ---
 
@@ -30,8 +30,9 @@ recorded in the access log, on a timer cadence — it is not in the packet path.
   `CAP_DAC_READ_SEARCH`) into the spool directory `/run/nftban/botscan`. The scanner
   (`nftban-botscan.service`) reads the spool — it does not need elevated read
   capability itself.
-- **Latency:** detection lag equals the collector/scanner timer cadence. BotScan is
-  for sustained abuse, not single-packet response.
+- **Latency:** detection lag equals the collector/scanner timer cadence (as of
+  v1.237.0: collector every 5 min, scanner every 10 min, each with a small random
+  delay). BotScan is for sustained abuse, not single-packet response.
 - **Health:** when no web access log is present or readable, BotScan reports
   `WARN_NO_LOGS` / `NO_LOGS` rather than appearing healthy with no input.
 
@@ -68,7 +69,8 @@ exceeds the threshold.
 - **Volume-based:** a single request never bans, so legitimate XML-RPC traffic
   (Jetpack, pingbacks, mobile apps) below the threshold is unaffected. It is **not** a
   blanket URL-pattern ban.
-- **Defaults** (read from `main.conf`, override in `main.conf.local`):
+- **Defaults** (built-in; these keys are not in the shipped file. Set them in
+  `/etc/nftban/conf.d/botscan/main.conf.local` to change them):
 
 | Setting | Default | Meaning |
 |---------|---------|---------|
@@ -83,13 +85,17 @@ exceeds the threshold.
 
 ## Configuration
 
-BotScan defaults live in `/etc/nftban/main.conf`; override in
-`/etc/nftban/main.conf.local`. Pattern definitions ship under
-`/etc/nftban/patterns.d/botscan/` with a three-tier `override.local` no-clobber model.
+As of v1.237.0, BotScan reads built-in defaults, then
+`/etc/nftban/conf.d/botscan/main.conf`, then `/etc/nftban/conf.d/botscan/main.conf.local`
+(last value wins). The `.local` file must be readable by the scanner (mode `0640`, group
+`nftban`); an unreadable file is ignored with a `[WARN] botscan: … NOT readable` message.
+Pattern definitions ship under `/etc/nftban/patterns.d/botscan/` with a three-tier
+`override.local` no-clobber model.
 
-Key defaults: `BOTSCAN_404_THRESHOLD=50`, `BOTSCAN_404_WINDOW=300`,
-`BOTSCAN_VERIFY_CRAWLERS=true`, `BOTSCAN_LOG_FILE=/var/log/nftban/botscan.log`, plus
-the endpoint-flood knobs above.
+Key defaults: `BOTSCAN_ENABLED="true"`, `BOTSCAN_ACTION_MODE="both"` (`alert` | `ban` |
+`both`), `BOTSCAN_404_THRESHOLD=50`, `BOTSCAN_404_WINDOW=300`, `BOTSCAN_404_BAN=3600`,
+`BOTSCAN_VERIFY_CRAWLERS=true`, `BOTSCAN_LOG_FILE=/var/log/nftban/botscan.log`, plus the
+endpoint-flood settings above.
 
 ---
 
@@ -98,9 +104,9 @@ the endpoint-flood knobs above.
 | Unit | Purpose |
 |------|---------|
 | `nftban-botscan-collector.service` | Collector — reads access logs as `nftban` + `CAP_DAC_READ_SEARCH`, writes the spool `/run/nftban/botscan`. |
-| `nftban-botscan-collector.timer` | Schedules the collector. |
+| `nftban-botscan-collector.timer` | Runs the collector every 5 min (2 min after boot). |
 | `nftban-botscan.service` | Scanner — classifies spooled log lines and emits ban signals. |
-| `nftban-botscan.timer` | Schedules the scanner. |
+| `nftban-botscan.timer` | Runs the scanner every 10 min (5 min after boot). |
 
 ---
 
@@ -121,7 +127,7 @@ existing ban/enforcement path.
 grep -E 'endpoint_flood|404 flood|pattern' /var/log/nftban/botscan.log
 
 # 2. Kernel evidence — the banned IP is in the active ban set
-nftban status <ip>
+nftban search <ip>
 nft list set ip nftban blacklist_manual_ipv4 2>/dev/null | grep <ip>
 
 # 3. Scanner ran and is healthy
@@ -141,8 +147,7 @@ When the ban duration elapses, the entry is removed on the normal expiry path.
 - **Requires readable access logs.** No web log, or an unreadable one, means no
   BotScan coverage (surfaced in health as `WARN_NO_LOGS` / `NO_LOGS`).
 - **Low-and-slow L7 floods** that stay under both the endpoint-flood volume threshold
-  and the BotGuard burst rate are not detected by either module. This gap is
-  acknowledged, not hidden.
+  and the BotGuard burst rate are not detected by either module.
 
 ---
 

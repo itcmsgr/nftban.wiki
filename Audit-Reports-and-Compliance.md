@@ -13,9 +13,9 @@ what each report does and does **not** prove.
 |--------|-------------------|--------|----------|-----------|----------|
 | Four-axis health | `nftban health` / `nftban health --json` | text / JSON | stdout + `health_status.cache` | read | operator/auditor |
 | Kernel/schema validation | `nftban validate` / `nftban validate --json` (impl: `/usr/lib/nftban/bin/nftban-validate`) | text / JSON | stdout | read | operator/auditor |
-| FHS compliance | `nftban fhs report` | text / HTML | `/var/lib/nftban/reports/fhs_report/` | read | auditor |
-| Permissions/ownership audit | (permissions subsystem) | text | `/var/lib/nftban/permissions_audit.log` | read (root-owned) | auditor |
-| Module / stats report | `nftban report` | HTML / text | `/var/lib/nftban/reports/{daily,monthly}/` | read | operator/auditor |
+| FHS compliance | `nftban fhs` (text), `nftban fhs json`, `nftban fhs html-report` | text / JSON / HTML | stdout; HTML report file path is printed by the command | read | auditor |
+| Permissions/ownership audit | (permissions subsystem) | text | `/var/log/nftban/permissions_audit.log` | read (root-owned) | auditor |
+| Module / stats report | `nftban report` | HTML / text | `/var/log/nftban/reports/` (`NFTBAN_REPORTS_DIR`, since v1.228.5) | read | operator/auditor |
 | Feed / GeoIP freshness | `nftban feeds …` / `nftban status` | text | stdout | read | operator |
 | RBL report | `nftban rbl status` / `nftban rbl server check` | text | stdout | read (observe-only) | operator |
 | Watchdog / resource | `nftban health` + `/var/lib/nftban/reports/watchdog/` | json | reports/watchdog | read | operator |
@@ -79,7 +79,7 @@ nftban ban 192.0.2.10
 nftban unban 192.0.2.10
 nftban firewall rebuild
 nftban config set ...
-nftban fhs repair
+nftban health fix
 ```
 
 Do not test auditor access **as root** and infer that the auditor role works —
@@ -95,9 +95,10 @@ validate as the auditor identity (login session or `runuser`).
 
 ## Retention & integrity
 
-Reports live under `/var/lib/nftban/reports/` (`nftban:nftban`, `0750`), with
-`auditors/` writable by the auditor role for audit output. Retention: reports
-rotate **monthly ×3** via logrotate; the permissions audit log **weekly ×12**.
+Generated reports live under `/var/log/nftban/reports/` (since v1.228.5). The
+`/var/lib/nftban/reports/` tree (`nftban:nftban`, `0750`) keeps `watchdog/` and
+`auditors/` (writable by the auditor role). Retention: reports in
+`/var/log/nftban/reports/` rotate **monthly ×3** via logrotate; the permissions audit log **weekly ×12**.
 Records carry host identity, timestamp, and (for update/forensic paths) a run ID.
 Support bundles apply redaction (`nftban_redact.sh`).
 

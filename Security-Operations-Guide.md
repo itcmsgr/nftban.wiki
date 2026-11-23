@@ -192,30 +192,30 @@ nftban feeds update
 
 ```bash
 # Check if IP is in any set
-nftban check 1.2.3.4
+nftban check 192.0.2.10
 
 # Search across all sets
-nftban search 1.2.3.4
+nftban search 192.0.2.10
 ```
 
 ### Resolve
 
 ```bash
 # Remove ban
-nftban unban 1.2.3.4
+nftban unban 192.0.2.10
 
 # Add to whitelist (permanent protection)
-nftban whitelist add 1.2.3.4
+nftban whitelist add 192.0.2.10
 
 # Verify
-nftban check 1.2.3.4
+nftban check 192.0.2.10
 ```
 
 ### Prevent recurrence
 
 ```bash
 # Add to whitelist file (survives rebuild)
-echo "1.2.3.4" >> /etc/nftban/whitelist.d/custom.list
+echo "192.0.2.10" >> /etc/nftban/whitelist.d/custom.list
 nftban firewall rebuild
 ```
 

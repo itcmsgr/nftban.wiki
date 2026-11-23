@@ -219,15 +219,26 @@ Prometheus metrics:
 
 ## Configuration
 
-All watchdog settings are in `/etc/nftban/conf.d/watchdog.conf` (333 lines).
-Override with `/etc/nftban/conf.d/watchdog.conf.local`.
+All watchdog settings ship in `/etc/nftban/conf.d/watchdog.conf`. Override with
+`/etc/nftban/conf.d/watchdog.conf.local`.
+
+> **Two watchdog planes read different keys (as of v1.237.0).** The Go watchdog inside
+> `nftband` reads `watchdog.conf` but is switched by `NFTBAN_DYNAMIC_WATCHDOG_ENABLED` /
+> `NFTBAN_DYNAMIC_WATCHDOG_INTERVAL`. The shell watchdog run by
+> `nftban-watchdog.timer` (every 120 s) loads `conf.d/watchdog/main.conf`, not
+> `watchdog.conf`. As a result `NFTBAN_WATCHDOG_ENABLED` and `NFTBAN_WATCHDOG_INTERVAL`
+> in `watchdog.conf` are not applied by either plane, and `nftban watchdog enable` /
+> `disable` refuse with a split-authority message. To stop or start the timer-driven
+> watchdog, use `systemctl disable --now nftban-watchdog.timer` /
+> `systemctl enable --now nftban-watchdog.timer`; for the daemon plane set
+> `NFTBAN_DYNAMIC_WATCHDOG_ENABLED` in `watchdog.conf.local` and restart `nftband`.
 
 ### Key settings
 
 | Setting | Default | Purpose |
 |---|---|---|
 | `NFTBAN_WATCHDOG_ENABLED` | `true` | Enable watchdog |
-| `NFTBAN_WATCHDOG_INTERVAL` | `90` | Check interval (seconds) |
+| `NFTBAN_WATCHDOG_INTERVAL` | `90` | Not applied (see note above); the timer interval is 120 s |
 | `NFTBAN_MEM_BUDGET_BYTES` | `1073741824` (1 GB) | Memory budget (auto-adjusted by profile) |
 | `NFTBAN_PRESSURE_WARN_ENTER` | `60` | Score to enter WARN |
 | `NFTBAN_PRESSURE_WARN_EXIT` | `50` | Score to exit WARN |

@@ -2,7 +2,7 @@
 
 > Type: Module
 > Layer: L2 — HTTP bot behavior (L7 classification, L3/L4 enforcement)
-> Since: v1.80.x · Last verified: v1.218.7
+> Since: v1.80.x · Last verified: configuration, CLI and examples against v1.237.0 (2026-11-23); scoring internals v1.218.7
 > Config: `conf.d/botguard/main.conf` (`.local` override)
 > Daemon dependency: YES — daemon required for scoring and set population
 
@@ -127,10 +127,16 @@ not counter values:
 |---|---|---|---|
 | `HTTP_BOTGUARD_ENABLED` | `conf.d/botguard/main.conf` | `"false"` | Master enable/disable |
 
-Override via `main.conf.local` (survives upgrades).
+As of v1.237.0 the daemon reads, in order (last value wins): built-in defaults →
+`conf.d/botguard/main.conf` → `conf.d/botguard/main.conf.local` →
+`/etc/nftban/nftban.conf.local`. Put changes in a `.local` file.
 
-Additional tuning parameters are in `conf.d/botguard/` configuration files.
-These control scoring thresholds, verification methods, and timeout durations.
+Other shipped defaults in `main.conf` include `HTTP_BOT_TRIP_CONN="200"`,
+`HTTP_BOT_CLEAR_CONN="150"`, `HTTP_BOT_EMERGENCY_CONN="500"`,
+`HTTP_BOT_SUSPECT_RATE="30/second"`, `HTTP_BOT_SUSPECT_BURST="60"`, and the set TTLs
+`HTTP_BOT_{ALLOW,BAN,GREY,EMERGENCY,PENDING}_TTL`. `HTTP_BOT_SUSPECT_METER` is shipped
+but not read. Crawler lists: `conf.d/botguard/allowed_crawlers.conf`,
+`conf.d/botguard/denied_crawlers.conf`.
 
 ---
 
@@ -201,6 +207,11 @@ after daemon restart indicate a problem (module not registered, scoring failure)
 nftban botguard status       # Show module state and set populations
 nftban botguard enable       # Enable BotGuard
 nftban botguard disable      # Disable BotGuard
+nftban botguard config       # Show configuration
+nftban botguard stats        # Statistics
+nftban botguard list         # List set contents
+nftban botguard verify       # Verify kernel objects
+nftban botguard test         # Test the rules
 ```
 
 ---
@@ -215,7 +226,7 @@ nft list chain ip nftban http_bot_guard
 
 # Check jump rule in input chain
 nft list chain ip nftban input | grep "bot_guard"
-# Expected: "tcp dport { 80, 443 } jump http_bot_guard"
+# Expected: a rule containing "jump http_bot_guard"
 
 # Check all 6 sets exist (structural)
 for s in http_bot_suspect http_bot_pending http_bot_allow \
@@ -230,7 +241,7 @@ nft -j list set ip nftban http_bot_ban | jq '.nftables[].set.elem | length'
 
 # Check module state via validator
 nftban validate --json | jq '.modules.botguard'
-# Expected when idle: {"config":"enabled","structural":"present","runtime":"running","effective":"idle"}
+# Expected when idle: {"config":"enabled","structural":"present","runtime":"RUNNING","effective":"idle"}
 # Expected when enforcing: effective:"enforcing"
 
 # Check daemon is running (runtime axis)

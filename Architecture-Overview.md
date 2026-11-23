@@ -97,7 +97,7 @@ These rules hold at all times and cannot be overridden by userspace components:
 
 ## System Contract (Canonical Invariants)
 
-NFTBan guarantees the following invariants when the system is healthy:
+When the system is healthy, NFTBan maintains the following invariants:
 
 1. **Kernel contains nftables schema:**
    - Tables: `ip nftban`, `ip6 nftban`

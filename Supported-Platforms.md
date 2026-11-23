@@ -85,7 +85,7 @@ Rules:
 | Package | Build Host | Result |
 |---------|------------|--------|
 | **RPM** | Rocky Linux 9 | glibc 2.34 ensures binaries run on Rocky 10+ |
-| **DEB** | Debian 12 or Ubuntu 22.04 | Guarantees compatibility with Ubuntu 26.04 (prevents `GLIBC_x.y not found`) |
+| **DEB** | Debian 12 or Ubuntu 22.04 | Building against the older glibc keeps binaries loadable on newer releases such as Ubuntu 26.04 (avoids `GLIBC_x.y not found`) |
 
 This rule is mandatory for CI and release pipelines.
 

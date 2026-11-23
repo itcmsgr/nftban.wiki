@@ -61,7 +61,7 @@ NFTBAN_MAIL_METHOD=emulate nftban mail test     # writes an ATTEMPT to test-deli
 nftban mail test --dry-run                       # validate config only
 
 # Inspect a rendered report file offline
-xdg-open /var/lib/nftban/reports/daily/<file>.html   # or open in a browser
+ls -lt /var/log/nftban/reports/ | head    # generated reports (as of v1.237.0); open a file in a browser
 ```
 
 When validating rendered output, check for: **unexpanded `{TOKEN}` placeholders**,
@@ -72,8 +72,8 @@ exposure, and reasonable message size (`NFTBAN_MAIL_MAX_FILE_SIZE`).
 ## HTML report properties
 
 Reports are **UTF-8**, **self-contained** (inline styling, no external CDN),
-and safe to open **offline** in a browser. Generated HTML lives under
-`/var/lib/nftban/reports/`. Confirm on-host whether a given generator escapes all
+and safe to open **offline** in a browser. Generated reports live under
+`/var/log/nftban/reports/` (`NFTBAN_REPORTS_DIR`, moved from `/var/lib` in v1.228.5). Confirm on-host whether a given generator escapes all
 user-controlled values before treating a report as attachment-safe.
 
 See [Audit Reports & Compliance](Audit-Reports-and-Compliance) for report

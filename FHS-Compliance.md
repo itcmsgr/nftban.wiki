@@ -1,6 +1,6 @@
 # FHS Compliance
 
-> **Last verified against code:** v1.218.7 (2026-07-08). All tables on this page are cross-checked against `build/fhs-spec.yaml`, `install/systemd/tmpfiles.d/nftban.conf`, `install/systemd/sysusers.d/nftban.conf`, `install/packaging/deb/nftban-dir-attrs.list`, `install/packaging/rpm/nftban-files.inc`, and `packaging/build_nftban.sh` at that HEAD. If you make a packaging change, please update this page in the same review.
+> **Last verified against code:** v1.218.7 (2026-07-08); the `/var/lib/nftban/feeds/` row and the connectors row re-checked against v1.237.0 (`build/fhs-spec.yaml:593-598`). All tables on this page are cross-checked against `build/fhs-spec.yaml`, `install/systemd/tmpfiles.d/nftban.conf`, `install/systemd/sysusers.d/nftban.conf`, `install/packaging/deb/nftban-dir-attrs.list`, `install/packaging/rpm/nftban-files.inc`, and `packaging/build_nftban.sh` at that HEAD. If you make a packaging change, please update this page in the same review.
 
 NFTBan follows the Linux Filesystem Hierarchy Standard (FHS 3.0) for all file placement, ownership, and permissions.
 
@@ -203,7 +203,7 @@ The table below is sourced from [`install/systemd/tmpfiles.d/nftban.conf`](https
 | `/var/lib/nftban/community/` | 0750 | nftban:nftban | package | Community (shared) data |
 | `/var/lib/nftban/banned/` | 0750 | nftban:nftban | tmpfiles | Banned IP state files |
 | `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | tmpfiles | Whitelist state files |
-| `/var/lib/nftban/feeds/` | 0750 | nftban:nftban | tmpfiles | Threat feed data |
+| `/var/lib/nftban/feeds/` | 0750 | root:nftban | tmpfiles | Threat feed data |
 | `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | tmpfiles | GeoIP databases (`.mmdb` files) |
 | `/var/lib/nftban/reports/` | 0750 | nftban:nftban | tmpfiles | Generated reports |
 | `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | tmpfiles | Baseline reports |

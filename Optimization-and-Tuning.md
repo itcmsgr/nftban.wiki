@@ -2,6 +2,8 @@
 
 Optional performance optimizations for NFTBan feed processing and large IP set management.
 
+> Last verified: scope note, setup and verification steps against v1.237.0 (2026-11-23)
+
 ---
 
 ## Table of Contents
@@ -24,7 +26,13 @@ Optional performance optimizations for NFTBan feed processing and large IP set m
 
 NFTBan processes threat intelligence feeds and geographic IP lists that can contain hundreds of thousands of entries. Without optimization, these lists are loaded as-is into nftables interval sets, resulting in larger sets, higher memory usage, and slower kernel operations.
 
-This page documents optional tools that reduce list sizes through CIDR aggregation. These tools are **not required** for normal operation. NFTBan always works without them using safe fallbacks.
+This page documents optional tools that reduce list sizes through CIDR aggregation. These tools are **optional**; NFTBan works without them.
+
+> **Scope as of v1.237.0.** The daemon merges feed and GeoBan CIDRs itself (Go,
+> `internal/setsync`) when it loads them into the interval sets; that path does not use
+> the external tools below. `aggregate6` / `netmask` are used only by shell paths: the
+> shell feed fallback, GeoBan and firewall dataset helpers
+> (`nftban_feeds.sh`, `nftban_geoban.sh`, `nftban_dataset_cidr.sh`).
 
 ---
 
@@ -44,12 +52,9 @@ After:   10.0.0.0/23
 
 ### Why It Matters
 
-| Metric | Without Aggregation | With Aggregation |
-|--------|-------------------|-----------------|
-| Set size (typical feed) | 500K entries | 50K-100K entries |
-| nftables memory | Higher | Lower |
-| Ban operation time (500K set) | ~25 seconds | ~5-10 seconds |
-| Feed update time | Slower | Faster |
+Fewer entries mean a smaller interval set: less kernel memory and less work per set
+update. NFTBan publishes no measured figures for this; the effect depends on the lists
+in use.
 
 The kernel stores interval sets as red-black trees. Fewer entries = smaller tree = faster lookups and insertions.
 
@@ -112,31 +117,15 @@ Built-in fallback. Removes exact duplicates and contained CIDRs. Does not merge 
 
 ## Setup
 
-### Check Current Method
+### Check which tool is available
 
 ```bash
-nftban status
+command -v aggregate6 netmask
 ```
 
-The output includes the active CIDR method.
-
-### Install aggregate6
-
-Run the explicit setup command:
-
-```bash
-nftban update --setup-cidr-tools
-```
-
-This command:
-
-1. Detects the Python version and distro
-2. Installs build prerequisites if needed (Python 3.12+ requires `gcc` and `python3-dev`/`python3-devel`)
-3. Installs aggregate6 via pip3
-4. Verifies the tool works with IPv4 and IPv6 test cases
-5. Falls back to netmask or bash if installation fails
-
-The setup never modifies the firewall or interrupts protection.
+As of v1.237.0, `nftban status` does not report the CIDR method, and there is no NFTBan
+command that installs `aggregate6` (an earlier `nftban update --setup-cidr-tools` is not
+present in v1.237.0). Installation is manual and optional.
 
 ### Manual Install
 
@@ -171,8 +160,8 @@ These are **not installed automatically** by the NFTBan package. They are build-
 After setup, verify the tool works:
 
 ```bash
-# Check which tool is active
-nftban status | grep -i cidr
+# Check which tool is available
+command -v aggregate6 netmask
 
 # Test IPv4 aggregation
 echo -e "10.0.0.0/24\n10.0.1.0/24" | aggregate6 -4
@@ -251,7 +240,7 @@ Missing CIDR tools are reported as **INFO**, not ERROR. NFTBan is fully function
 
 ## Troubleshooting
 
-### `nftban update --setup-cidr-tools` fails
+### Installing aggregate6 fails
 
 **Check prerequisites:**
 

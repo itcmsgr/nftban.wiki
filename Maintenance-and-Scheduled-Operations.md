@@ -9,8 +9,7 @@ rather than hand-editing.
 
 > **There is no `nftban maintenance` CLI command.** Maintenance runs as a systemd
 > timer/service. Use `systemctl` for direct inspection and `nftban services` /
-> `nftban health` / `nftban validate` for state. Do not document a CLI wrapper
-> that does not dispatch.
+> `nftban health` / `nftban validate` for state.
 
 ## Scheduled-operation inventory
 

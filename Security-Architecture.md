@@ -112,10 +112,10 @@ nftban status
 nftban health summary
 nftban stats
 nftban list
-nftban search 1.2.3.4
+nftban search 192.0.2.10
 nftban feeds list
-nftban ban 1.2.3.4
-nftban unban 1.2.3.4
+nftban ban 192.0.2.10
+nftban unban 192.0.2.10
 nftban feeds enable
 nftban geoban ban CN
 nftban whitelist add 10.0.0.1
@@ -223,7 +223,7 @@ NFTBan uses Polkit instead of sudo for privilege separation. No root escalation,
 
 ### Service Management Rules
 
-**File:** `/etc/polkit-1/rules.d/10-nftban-systemd.rules`
+**File:** `/etc/polkit-1/rules.d/10-nftban-systemd.rules` (RPM: EL9/EL10) · `/usr/share/polkit-1/rules.d/10-nftban-systemd.rules` (DEB: Debian/Ubuntu)
 
 Members of the `nftban` group may run a fixed verb set (`start`, `stop`, `restart`, `reload`,
 `enable`, `disable`, `try-restart`, `reload-or-restart`, `try-reload-or-restart`) against an
@@ -297,7 +297,7 @@ for the canonical allowlist.
 
 ### Auditor Rules
 
-**File:** `/etc/polkit-1/rules.d/20-nftban-auditor.rules`
+**File:** `/etc/polkit-1/rules.d/20-nftban-auditor.rules` (RPM) · `/usr/share/polkit-1/rules.d/20-nftban-auditor.rules` (DEB)
 
 Read-only systemd queries for `nftban-auditor` group members.
 
@@ -823,7 +823,7 @@ sudo usermod -aG nftban username
 newgrp nftban
 
 # 4. Verify polkit rule exists
-ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules
+ls -la /etc/polkit-1/rules.d/10-nftban-systemd.rules /usr/share/polkit-1/rules.d/10-nftban-systemd.rules 2>/dev/null
 ```
 
 

@@ -1,6 +1,11 @@
 # Changing the SSH Port Safely
 
-> Last verified: v1.218.7
+> Last verified: v1.218.7; commands and whitelist flags re-checked against v1.237.0 (2026-11-23)
+
+> **Service name.** The commands below use `sshd`. On Debian and Ubuntu the unit is
+> `ssh` (`systemctl restart ssh`), and recent Ubuntu releases start SSH through
+> `ssh.socket`. Follow your distribution's procedure for changing the listening port,
+> then continue with the NFTBan steps on this page.
 
 This page is for the common case: **you changed your SSH port** in
 `/etc/ssh/sshd_config` and restarted `sshd`, and you want to make sure NFTBan

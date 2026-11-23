@@ -106,7 +106,7 @@ fi
 When a panel is detected:
 
 1. The panel is marked as enabled in `/var/lib/nftban/panels/enabled.conf`
-2. Panel-specific ports are loaded during `nftban-core sync`
+2. Panel-specific ports are loaded during the daemon sync (`sudo nftban sync`)
 3. The panel name is shown in the installation summary
 
 ### State File
@@ -455,7 +455,7 @@ NFTBAN_CPANEL_CUSTOM_TCP_IN="3306,5432"
 
 Then sync:
 ```bash
-nftban-core sync
+sudo nftban sync
 ```
 
 ### nftables Isolation
@@ -670,7 +670,7 @@ nftban panel cpanel status
 **Fix:**
 ```bash
 nftban panel cpanel enable
-nftban-core sync
+sudo nftban sync
 ```
 
 ### Panel Detection Failed
@@ -681,7 +681,7 @@ nftban-core sync
 ```bash
 # Write state file manually
 echo "cpanel=enabled" > /var/lib/nftban/panels/enabled.conf
-nftban-core sync
+sudo nftban sync
 ```
 
 ### Licensing Failures
@@ -706,12 +706,11 @@ Error: unsupported xtables compat expression
 
 **Fix:**
 ```bash
-# Re-run xtables fix
-nftban health repair
+# The installer's switch phase removes stale xtables-compat rules; re-run it
+sudo /usr/lib/nftban/bin/nftban-installer --repair
 
-# Or restore backup and retry install
-cp /var/backups/nftban/firewall-migration/*/nftables.conf.backup \
-   /etc/sysconfig/nftables.conf
+# Firewall-migration backups (as of v1.237.0) are kept under
+ls -d /var/lib/nftban/backups/firewall-migration-*
 ```
 
 ### Port Conflicts
