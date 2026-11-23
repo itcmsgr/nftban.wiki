@@ -174,7 +174,7 @@ All configuration is under `/etc/nftban/`. Owned by `root:nftban` with mode `075
 | `/etc/nftban/rules.d/` | 0750 | root:nftban | Custom nftables rules |
 | `/etc/nftban/patterns.d/` | 0750 | root:nftban | Detection pattern files |
 | `/etc/nftban/patterns.d/botscan/` | 0750 | root:nftban | Bot scanner patterns |
-| `/etc/nftban/connectors/` | 0750 | root:nftban | Connector configs (Zabbix, Elasticsearch, Kafka) |
+| `/etc/nftban/connectors/` | 0750 | root:nftban | Connector configs, one `<name>.conf` per connector (`nftban connector`) |
 | `/etc/nftban/distros/` | 0750 | root:nftban | Distribution-specific configuration |
 | `/etc/nftban/access.d/` | 0750 | root:nftban | Access-control entries |
 | `/etc/nftban/templates/` | 0750 | root:nftban | Operator-facing templates (logrotate, etc.) |

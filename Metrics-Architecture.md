@@ -4,6 +4,7 @@
 > Scope: Counter catalog, evidence classes, metric interpretation, export
 > Since: v1.81.0 (vocabulary + catalog freeze)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> Last verified: daemon endpoint, exporter paths and counter list against v1.237.0 (2026-11-23)
 
 ---
 
@@ -79,7 +80,12 @@ operator bans — cannot attribute.
 
 ---
 
-## Kernel Counter Catalog (IPv4 — 31 counters)
+## Kernel Counter Catalog
+
+The authoritative list on a host is `nft list counters ip nftban` / `ip6 nftban`. The
+tables below cover the input-path counters; the schema also defines output counters
+(`output_loopback_accept`, `output_established_accept`, `output_tcp_accept`,
+`output_udp_accept`, `output_egress_audit`).
 
 ### Enforcement counters (PRIMARY)
 
@@ -128,10 +134,10 @@ pipeline is structurally broken between those phases.
 | `total_input_accept` | Sum of all input accept paths | Cannot be used for module claims |
 | `total_input_drop` | Sum of all input drop paths | Cannot be used for protection claims |
 
-### IPv6 additional counter
+### Family-specific counters
 
-`input_syn_prefix_drop` — IPv6 /64 prefix SYN rate exceeded (anti-rotation).
-IPv6 total: 32 counters.
+- `input_syn_prefix_drop` (IPv6 only) — /64 prefix SYN rate exceeded (anti-rotation).
+- `input_campaign_prefix_drop` (IPv4 only) — drops from the /24 campaign set.
 
 ---
 
@@ -154,10 +160,16 @@ How each module's effective state is derived from kernel evidence:
 
 The Go daemon (`nftband`) exposes a Prometheus-compatible endpoint at
 `http://127.0.0.1:9580/metrics`, registered via `promauto` on the default
-registry. It is **loopback-restricted** (`127.0.0.1`/`::1`), so Prometheus,
-VictoriaMetrics, or vmagent must run on the same host or reach it over an SSH
-tunnel. (Note: the `:9580` listener also serves `/health` and `/api/v1/*`, which
-are **not** loopback-restricted — firewall `:9580` to trusted sources.)
+registry. As of v1.237.0 (since v1.218.0) the listener binds `127.0.0.1:9580` by
+default, and `/metrics` itself answers only requests from `127.0.0.1`/`::1`, so
+Prometheus, VictoriaMetrics, or vmagent must run on the same host or reach it over
+an SSH tunnel.
+
+The same listener serves `/health` and `/api/v1/*` without authentication. A
+non-loopback `NFTBAN_API_ADDR` is refused (the daemon logs `[SECURITY][ERROR]` and
+binds loopback) unless the daemon's environment sets
+`NFTBAN_API_ALLOW_INSECURE_BIND=YES`; if you do that, restrict `:9580` to trusted
+sources.
 
 The exact set of emitted metric names is defined by the daemon registrants
 (`internal/metrics/`, `internal/watchdog/metrics.go`) — treat any published
@@ -187,7 +199,7 @@ Kernel counters → nft list counters → exporter script → textfile/JSON
                                           ┌─────────────────┴──────────────┐
                                           ▼                                 ▼
                                     Prometheus                         JSON cache
-                                    (textfile)                         (/run/nftban/)
+                                    (textfile)                 (/var/cache/nftban/metrics/)
 ```
 
 ### Exporter service
@@ -196,12 +208,14 @@ Kernel counters → nft list counters → exporter script → textfile/JSON
 |---|---|
 | Service | `nftban-unified-exporter.service` |
 | Timer | `nftban-unified-exporter.timer` |
-| Output | Prometheus textfile format + JSON cache |
-| Location | `/var/lib/nftban/metrics/` (textfile), `/run/nftban/` (cache) |
+| Output | JSON cache (on by default); Prometheus textfile when `NFTBAN_EXPORT_PROMETHEUS="true"` |
+| Location | `/var/cache/nftban/metrics/` (`NFTBAN_JSON_CACHE_DIR`), `/var/lib/node_exporter/textfile_collector/nftban.prom` (`NFTBAN_PROMETHEUS_TEXTFILE_DIR`) |
+
+Details and enablement: [Exports & Integrations](Exports-and-Integrations-v190).
 
 ### What is exported
 
-- All named counter values (31 IPv4, 32 IPv6)
+- Named counter values
 - Set element counts
 - Service states
 - Module health states (from validator)
@@ -234,8 +248,9 @@ for a in anchor_hygiene anchor_trusted anchor_ban anchor_established \
 done
 # Decreasing values through pipeline is normal (traffic resolved at each phase)
 
-# Check exporter output
-cat /var/lib/nftban/metrics/nftban.prom 2>/dev/null | head -10
+# Check exporter output (textfile only if NFTBAN_EXPORT_PROMETHEUS="true")
+head -10 /var/lib/node_exporter/textfile_collector/nftban.prom 2>/dev/null
+ls -la /var/cache/nftban/metrics/
 
 # Check via validator
 nftban validate --json | jq '.modules.ddos.effective'

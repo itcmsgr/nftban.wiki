@@ -4,6 +4,7 @@
 > Scope: Prometheus, VictoriaMetrics, Zabbix, Grafana, connectors
 > Since: v1.39.0 (unified exporter), v1.78.0 (daemon /metrics)
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary)
+> Last verified: v1.237.0 (2026-11-23), except the Grafana dashboard contents
 
 ---
 
@@ -12,8 +13,9 @@
 > See also: [Metrics Architecture](Metrics-Architecture) | [Watchdog & Profiles](Watchdog-and-Resource-Profiles)
 
 This page describes how NFTBan metrics reach external monitoring systems.
-All export paths are adapters — they relay metrics produced by the daemon.
-Exporters do not define truth, compute health, or query the kernel independently.
+Export paths do not define truth or compute health. The daemon serves its own
+metrics; the shell unified exporter collects its own set (kernel counters, local
+files, daemon state) and pushes it to the enabled targets.
 
 ---
 
@@ -31,10 +33,8 @@ nftband daemon (Go)
             |
             +-- Textfile (.prom) --> node_exporter --> Prometheus/VM --> Grafana
             +-- Zabbix trapper (ZBXD protocol)
-            +-- Elasticsearch connector
-            +-- Kafka connector
-            +-- File connector
-            +-- Portal (pro.nftban.com)
+            +-- Connectors (Elasticsearch, Kafka, File)
+            +-- Portal (pro.nftban.com, opt-in)
 ```
 
 Two independent export paths exist. The Go daemon `/metrics` endpoint serves
@@ -51,8 +51,9 @@ path for Prometheus-compatible systems.
 | Property | Value |
 |---|---|
 | Protocol | HTTP GET, Prometheus exposition format |
-| Metrics | 108 unique names (promauto registration) |
-| ACL | Localhost only (127.0.0.1, ::1) |
+| Bind | `127.0.0.1:9580` by default (`NFTBAN_API_ADDR` in `nftban.conf`) |
+| ACL | `/metrics` answers only requests from `127.0.0.1` / `::1` (403 otherwise) |
+| Metrics | names registered in `internal/metrics/` and `internal/watchdog/`; no fixed count is published |
 | Latency | Negligible (in-process registry) |
 | Dependencies | Daemon must be running |
 
@@ -88,12 +89,15 @@ to all configured targets.
 | Service | `nftban-unified-exporter.service` |
 | Timer | `nftban-unified-exporter.timer` (`OnUnitActiveSec=60s`, `RandomizedDelaySec=30s`) |
 | Entry point | `/usr/lib/nftban/exporters/nftban_unified_exporter.sh` (as of v1.237.0) |
-| Metrics | ~137 unique names across live/extended/inventory groups |
+| Config | `conf.d/metrics.conf` (+ `.local`), `conf.d/zabbix.conf`, `conf.d/connectors.conf`, `conf.d/portal.conf` (each + `.local`) |
 | User | `nftban` (least privilege, CAP_NET_ADMIN) |
 | Resources | 15% CPU, 128 MB memory, 32 tasks max, 120s timeout |
 
 
 ### Collection groups
+
+Group frequency comes from `NFTBAN_COLLECT_EXTENDED_MULT` (5) and
+`NFTBAN_COLLECT_INVENTORY_MULT` (60) in `metrics.conf`.
 
 | Group | Frequency | Contents |
 |---|---|---|
@@ -110,10 +114,23 @@ node_exporter serves.
 
 | Property | Value |
 |---|---|
-| Output file | `/var/lib/node_exporter/textfile_collector/nftban.prom` |
-| Format | Prometheus text (HELP/TYPE annotations) |
-| Concurrency | flock-protected atomic writes |
-| Auto-detect | Enabled automatically if node_exporter textfile directory exists |
+| Switch | `NFTBAN_EXPORT_PROMETHEUS` in `conf.d/metrics.conf` — ships `"false"` |
+| Output file | `NFTBAN_PROMETHEUS_TEXTFILE_DIR`/`NFTBAN_PROMETHEUS_OUTPUT_FILE` (default `/var/lib/node_exporter/textfile_collector/nftban.prom`) |
+| Format | Prometheus text (HELP/TYPE annotations, no client timestamps) |
+| Concurrency | `flock` on `nftban.prom.lock`, temp file + rename |
+
+**Enable it explicitly.** The exporter has an auto-enable path for hosts where the
+node_exporter textfile directory exists, but it applies only when
+`NFTBAN_EXPORT_PROMETHEUS` is unset, and the shipped `metrics.conf` sets it to `"false"`.
+As of v1.237.0, set it in `conf.d/metrics.conf.local`:
+
+```bash
+# /etc/nftban/conf.d/metrics.conf.local
+NFTBAN_EXPORT_PROMETHEUS="true"
+```
+
+If the textfile directory does not exist, the export is skipped and recorded as
+`directory_not_found`.
 
 **Flow:**
 ```
@@ -270,38 +287,71 @@ a TLS/PSK prompt. The transport itself is unchanged.
 
 ## Connectors (Elasticsearch, Kafka, File)
 
-The shell exporter includes optional connectors for additional targets.
-All are shell-only, configured in `/etc/nftban/conf.d/connectors.conf`.
+As of v1.237.0. Connectors are defined one per file in `/etc/nftban/connectors/<name>.conf`
+(`CONNECTOR_NAME`, `CONNECTOR_TYPE`, `CONNECTOR_ENABLED`, type-specific keys). Manage
+them with `nftban connector`:
 
-| Connector | Transport | Config Keys |
+```bash
+nftban connector add es-prod --type elasticsearch --url https://es.example:9200
+nftban connector list | show NAME | test NAME | push NAME
+nftban connector enable NAME | disable NAME | remove NAME
+```
+
+The exporter timer sends to connectors only when `NFTBAN_EXPORT_CONNECTORS="true"`
+in `conf.d/metrics.conf[.local]` (ships `"false"`). It then sends one JSON document
+(timestamp, host, unlabelled numeric metrics) per run to each enabled connector:
+
+| Type | Timer exporter (every run) | Keys used by the timer |
 |---|---|---|
-| **Elasticsearch** | HTTP POST `/_doc` | `CONNECTOR_ES_URL`, `CONNECTOR_ES_INDEX` |
-| **Kafka** | `kafkacat` producer | `CONNECTOR_KAFKA_BROKERS`, `CONNECTOR_KAFKA_TOPIC` |
-| **File** | JSON append | `CONNECTOR_FILE_PATH` |
+| `elasticsearch` | HTTP POST `<url>/<index>/_doc` | `CONNECTOR_ES_URL`, `CONNECTOR_ES_INDEX` (default `nftban-metrics`) |
+| `kafka` | `kafkacat` producer (skipped if `kafkacat` is missing) | `CONNECTOR_KAFKA_BROKERS`, `CONNECTOR_KAFKA_TOPIC` |
+| `file` | JSON line appended | `CONNECTOR_FILE_PATH` (default `/var/log/nftban/metrics.json`) |
+| `syslog`, `webhook` | **not sent by the timer** | — (`nftban connector push NAME` sends one event) |
 
-Enable with `NFTBAN_EXPORT_CONNECTORS=true`.
+Limitations as of v1.237.0:
+- The timer does not use `CONNECTOR_ES_USER` / `CONNECTOR_ES_PASS`; an Elasticsearch
+  endpoint that requires authentication rejects the timer's posts. `nftban connector push`
+  does use them.
+- `conf.d/connectors.conf` is **not** the connector configuration. The exporter sources
+  it but reads none of its keys (`NFTBAN_CONNECTOR_*`, ES/Kafka/Syslog/Webhook settings);
+  a few are read only by health, status and repair checks.
 
 ---
 
 ## Portal (pro.nftban.com)
 
-The shell exporter pushes metrics to the NFTBan portal for centralized
-fleet monitoring.
+As of v1.237.0. Opt-in; off unless configured.
 
 | Property | Value |
 |---|---|
-| Endpoint | `https://pro.nftban.com/api/v1/ingest` |
-| Auth | Bearer token + host key |
-| Payload | Inventory (hardware, OS, network) + module status + metrics |
-| Config | `NFTBAN_PORTAL_ENABLED=true`, `NFTBAN_PORTAL_API_KEY=<key>` |
+| Config | `/etc/nftban/conf.d/portal.conf` (template shipped at `/usr/lib/nftban/setup/portal.conf`; copy it and set the key) |
+| Switch | `NFTBAN_PORTAL_ENABLED="true"` and `NFTBAN_PORTAL_API_KEY="<key>"` |
+| Endpoint | `NFTBAN_PORTAL_URL` (default `https://pro.nftban.com/api/v1/ingest`), timeout `NFTBAN_PORTAL_TIMEOUT` (30 s) |
+| Auth | `Authorization: Bearer <API key>` + `X-NFTBan-Host-Key` |
+| Success | HTTP 2xx |
+
+**What is sent, every exporter run (about once a minute) while enabled:**
+- host key (`/etc/machine-id`, or SHA-256 of MAC + hostname), short hostname, FQDN,
+  primary IPv4 address;
+- inventory: MAC address, CPU model and cores, memory and disk size, physical/VM,
+  DMI vendor, model and serial number, OS name and release, kernel, architecture,
+  NFTBan version, panel, the addresses of every UP interface, subnet mask, and
+  `NFTBAN_SERVER_LOCATION` if set;
+- a per-module status list;
+- every numeric metric from the exporter cache.
+
+Enable it only if sending this host data to that endpoint is acceptable.
+
+Known issue (v1.237.0): the per-module status list reads `/etc/nftban/modules/<module>.conf`,
+a path that does not exist, so every module is reported as `0`.
 
 ---
 
 ## Important Rules
 
-1. **Exporters do not define truth.** They relay what the daemon produces.
-   If an exporter shows a metric and the daemon `/metrics` does not, the
-   exporter is either reading a different source or is stale.
+1. **Exporters do not define truth.** The shell exporter is not a pure relay of
+   the daemon: it also reads kernel counters and local files itself. If a value
+   differs between the exporter and daemon `/metrics`, compare their sources.
 
 2. **Single writer for textfile.** Only one process should write `nftban.prom`
    at a time. As of v1.237.0 the exporter timer runs only the shell unified

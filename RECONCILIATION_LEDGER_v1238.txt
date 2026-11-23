@@ -317,3 +317,64 @@ wrong file); observation on DEB purge backup mode.
 
 Nothing was pushed. Wiki publication needs a separate owner GO; remove this ledger file from the
 branch (or move it to NFTBAN_ROADMAP/) before publishing.
+
+===========================================================================
+BATCH 2 (lead GO 2026-11-23, owner: keep public instructions = v1.237 until
+v1.238 publishes; labelled v1.238 notes alongside; update against the final
+accepted release before publication)
+===========================================================================
+
+Ledger handling: renamed RECONCILIATION_LEDGER_v1238.md -> .txt so GitHub wiki does
+not render it as a page. Still remove it from the branch before publication (lead
+copies it to NFTBAN_ROADMAP).
+
+v1.238 PR state when batch 2 was written (gh pr view, 2026-11-23): #1497 OPEN,
+#1498 OPEN, #1499 OPEN -> every mention is labelled "pending merge".
+
+---
+
+## B2 Module 1: Metrics, Connectors, Portal
+
+### Exports-and-Integrations-v190.md
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| M1 | Purpose: "relay metrics produced by the daemon … do not query the kernel independently" | exporter collects its own set (kernel counters, files, daemon state) | contradicted by Metrics-Architecture "two surfaces"; exporter collect script reads kernel counters (`nftban_unified_exporter_collect.sh`) |
+| M2 | Path 1 "108 unique names"; ACL localhost | bind default 127.0.0.1:9580 (`NFTBAN_API_ADDR`); `/metrics` 403 for non-loopback; no fixed count | `cmd/nftband/daemon_http.go:121-129` (ACL), `:75-88` (bind guard); `daemon_types.go:56,110-115` |
+| M3 | Path 2 "~137 unique names" | config files row instead of a count | `nftban_unified_exporter.sh:12-36,86-87` |
+| M4 | Collection group frequency (stated) | tied to `NFTBAN_COLLECT_EXTENDED_MULT` (5) / `_INVENTORY_MULT` (60) | `nftban_unified_exporter.sh:107-108` |
+| M5 | Textfile "Enabled automatically if node_exporter textfile directory exists" | ships `NFTBAN_EXPORT_PROMETHEUS="false"`, auto path applies only when unset → set `true` in metrics.conf.local; directory_not_found behaviour | `etc/nftban/conf.d/metrics.conf` (`NFTBAN_EXPORT_PROMETHEUS="false"`); `nftban_unified_exporter.sh:134-141`; `nftban_unified_exporter_export.sh:131-160` (flock, mktemp, missing dir) |
+| M6 | Connectors "configured in conf.d/connectors.conf"; ES/Kafka/File | `/etc/nftban/connectors/<name>.conf` via `nftban connector`; gated by `NFTBAN_EXPORT_CONNECTORS`; per-type table; syslog/webhook not sent by timer; ES auth not used by timer; connectors.conf keys not read by exporter | `nftban_unified_exporter_export.sh:366-436`; `cli/lib/nftban/cli/cmd_connector.sh:38,51,225-330,608-720`; dead-keys audit "Entire connectors.conf"; `NFTBAN_METRICS_TEXTFILE_DIR` read only by `nftban_health_fixes.sh:704` |
+| M7 | Portal table (endpoint, auth, payload "Inventory + module status + metrics", config keys) | config file + template location, switch, endpoint/timeout, auth headers, success = 2xx, explicit list of host data sent, consent sentence, module-status known issue | `nftban_unified_exporter_export.sh:443-567`; `cli/lib/nftban/setup/portal.conf`; packaging `/usr/lib/nftban/setup/*` (`build_nftban.sh:2217`) |
+| M8 | Rule 1 "They relay what the daemon produces" | exporter is not a pure relay; compare sources | as M1 |
+
+### Metrics-Architecture.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| M9 | W23: "/health and /api/v1/* not loopback-restricted — firewall :9580" (implying all-interface bind) | loopback bind by default since v1.218.0; non-loopback refused without `NFTBAN_API_ALLOW_INSECURE_BIND=YES` (daemon env) | `daemon_http.go:63-88`; `install/config/nftban.conf:198`; inventory R3 (commit cdc78723 first in v1.218.0) |
+| M10 | "Kernel Counter Catalog (IPv4 — 31 counters)", "IPv6 total: 32" | no totals; authoritative = `nft list counters`; output counters named; `input_syn_prefix_drop` (ip6), `input_campaign_prefix_drop` (ip) | `cli/lib/nftban/lib/nft_schema.sh:1330-1381` (22 common expected + family-specific); `internal/validator/health_output.go:60-76` (anchor counters) |
+| M11 | Exporter location `/var/lib/nftban/metrics/` (textfile), `/run/nftban/` (cache) | `/var/cache/nftban/metrics/` (JSON), node_exporter textfile dir (Prometheus, opt-in) | `metrics.conf` `NFTBAN_JSON_CACHE_DIR`, `NFTBAN_PROMETHEUS_TEXTFILE_DIR`; `nftban_unified_exporter_collect.sh:1629-1636` |
+| M12 | verification `cat /var/lib/nftban/metrics/nftban.prom` | the real paths | M11 |
+
+### FHS-Compliance.md
+| M13 | `/etc/nftban/connectors/` "Connector configs (Zabbix, Elasticsearch, Kafka)" | one `<name>.conf` per connector; Zabbix is not there | `cmd_connector.sh:38`; Zabbix uses `conf.d/zabbix.conf` |
+
+Left: Grafana dashboard panel names/metric names (file exists, 15 panels + 4 rows; contents not
+re-verified); the Evidence Classes / interpretation rules (design model); BotGuard/Portscan
+"no counter" limitation lines (BotGuard and Portscan are module pages, see B2 module 3).
+
+### New defects (B2 module 1)
+- NEW-9: Prometheus textfile auto-enable is dead on packaged installs: shipped
+  `metrics.conf` sets `NFTBAN_EXPORT_PROMETHEUS="false"`, so `nftban_unified_exporter.sh:134-141`
+  (auto-enable only when unset) never fires, while the first-run log line at `:229-232` reads
+  "auto-enabled". Minor.
+- NEW-10: timer connector export ignores `syslog`/`webhook` connectors and Elasticsearch
+  credentials (`nftban_unified_exporter_export.sh:403-432`), while `nftban connector add`
+  creates them and `nftban connector push` honours them (`cmd_connector.sh:647-708`). Kafka is
+  skipped silently when `kafkacat` is absent (no log, no export result).
+- NEW-11: portal per-module status reads `/etc/nftban/modules/<module>.conf`
+  (`nftban_unified_exporter_export.sh:519-528`), a path that does not exist, so all modules
+  report 0. Same defect class fixed for Zabbix LLD in v1.229.11 (cmd_zabbix.sh:909-935 comment).
+- Observation (privacy): the portal payload includes DMI serial number, MAC, all UP interface
+  addresses and machine-id every minute; the page now lists it. Owner may want a data-minimisation review.
