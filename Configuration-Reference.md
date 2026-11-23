@@ -147,8 +147,8 @@ These master switches control the config axis for each module.
 |---|---|
 | **File** | `conf.d/ddos/main.conf` (`.local` override) |
 | **Default** | `"auto"` |
-| **Values** | `"auto"` / `"classic"` / `"hybrid"` |
-| **Axis effect** | None (mode selection, not enable/disable) |
+| **Values** | `"auto"` / `"classic"` / `"suricata"` (`"hybrid"` is legacy and refused since v1.229.7) |
+| **Failure mode** | An unknown or legacy value (e.g. `hybrid`) resolves to `unknown`: no mode-specific config is loaded and the mode change is refused (as of v1.237.0) |
 | **Failure mode** | Invalid mode → falls back to classic |
 
 ### `PORTSCAN_ENABLED`
@@ -169,7 +169,7 @@ These master switches control the config axis for each module.
 |---|---|
 | **File** | `conf.d/portscan/main.conf` (`.local` override) |
 | **Default** | `"auto"` |
-| **Values** | `"auto"` / `"classic"` / `"suricata"` / `"hybrid"` |
+| **Values** | `"auto"` / `"classic"` / `"suricata"` (`"hybrid"` is legacy and refused since v1.229.7) |
 | **Axis effect** | None (mode selection) |
 
 ### `LOGIN_ENABLED`
@@ -292,18 +292,19 @@ Feeds are configured in **one file**, and there **is** a master switch — it sh
 
 ## Connection Limit Configuration
 
-DDoS connection limits are **NOT in config files**. They are hardcoded in the
-nftables schema generator (`nft_schema.sh`).
+As of v1.237.0 the per-IP connection limits of the base schema are read from
+`conf.d/ddos/classic.conf` (and its `.local`) when the firewall is rendered, whether or
+not DDoS is enabled. The service-port SYN meter is fixed in the ruleset template.
 
-| Limit | Value | Location |
+| Limit | Default | Key / location |
 |---|---|---|
-| SSH concurrent per IP | 15 | nftables schema (not configurable via conf.d) |
-| HTTP concurrent per IP | 200 | nftables schema |
-| Mail concurrent per IP | 30 | nftables schema |
-| SYN rate (service ports) | 25/second burst 50 | nftables schema |
+| SSH concurrent per IP | 15 | `DDOS_CLASSIC_SSH_CONN_LIMIT` |
+| HTTP/HTTPS (80, 443) concurrent per IP | 200 | `DDOS_CLASSIC_HTTP_CONN_LIMIT` |
+| Mail (25, 465, 587) concurrent per IP | 30 | `DDOS_CLASSIC_SMTP_CONN_LIMIT` |
+| SYN rate (service ports) | 25/second burst 50 | ruleset template (not configurable) |
 
-Changing these requires editing the schema generator and running
-`nftban firewall rebuild`.
+Apply changes with `nftban firewall rebuild`. See
+[DDoS Protection](DDoS-Protection#connection-limits-and-syn-rate-base-schema).
 
 ---
 
@@ -439,8 +440,8 @@ nftban validate --json | jq '.modules.ddos.config'
   rebuild the firewall.
 - **Config changes require action to take effect.** Most changes need a module
   reload, firewall rebuild, or daemon restart.
-- **DDoS connection limits are not in config.** They are in the nftables schema
-  generator. Changing them requires schema modification + rebuild.
+- **DDoS connection limits apply at render time.** They come from
+  `conf.d/ddos/classic.conf[.local]` and take effect at the next `nftban firewall rebuild`.
 - **Feeds have a master switch and it is off by default.** `NFTBAN_FEEDS_ENABLED`
   ships `"false"` in both `/etc/nftban/conf.d/feeds.conf` and `/etc/nftban/nftban.conf`.
   Feed sources are variables in `conf.d/feeds.conf`, not files in a directory. See

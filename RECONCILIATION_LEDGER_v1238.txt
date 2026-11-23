@@ -395,3 +395,68 @@ Left: bodies of Troubleshooting (W32 stamp v1.218.7), Support-Bundle file-by-fil
 Startup-Lifecycle phases not re-verified line by line (stamps say so). No remaining
 "unpublished/upcoming/current published release" wording outside archive/ (grep after edit).
 New defects: none.
+
+---
+
+## B2 Module 3: DDoS + PortScan
+
+### DDoS-Protection.md
+
+| # | Before | After | Evidence at v1.237.0 |
+|---|---|---|---|
+| D1 | `DDOS_MODE`: auto, classic, hybrid | auto/classic/suricata; hybrid legacy → unknown, refused (v1.229.7) | `internal/nftbanconf/modeplan.go:64-115`; `internal/ddos/module.go:185-200`; `cli/lib/nftban/core/nftban_ddos.sh:24-27,1233,1260` |
+| D2 | "Connection limits (in nftables rules, not config)"; SYN 25/50 | SSH/HTTP/SMTP limits from `DDOS_CLASSIC_{SSH,HTTP,SMTP}_CONN_LIMIT` in classic.conf(.local) at render, even when DDoS disabled; SYN 25/50 fixed in template; HTTPS key unused; check command | `install/nftables/nftables.conf.tpl:517-529` (placeholders, SYN meter); `cli/lib/nftban/cli/cmd_firewall.sh:267-309` (defaults 15/200/30, sources classic.conf + .local, sed); `etc/nftban/conf.d/ddos/classic.conf` |
+| D3 | (missing) inert keys | table (BAN_REQUIRE_*, MAX_*, WHITELIST_*, NOTIFY_*, HYBRID multiplier, NFT_JUMP_POSITION, trip/clear, PORT_METER, LOG_DROPS, suricata.conf detect keys) | dead-keys audit rows 74-80, 83 (subject main 35d2ac46; same files unchanged in diff v1.237.0..main for ddos conf — `git diff --stat` shows no ddos conf change) |
+| D4 | CLI incl. `nftban ddos show` | status/enable/disable/reload/stats/test/mode; no `show` | `cli/lib/nftban/cli/cmd_ddos.sh:385-455` |
+| D5 | (missing) | Suricata alert-input limitation link | new Known-Limitations section |
+
+Correctness check (owner rule 1):
+
+| Item | Result | Evidence |
+|---|---|---|
+| Commands | 7 documented subcommands exist; `show` removed; registry lists `config`, which the dispatcher lacks (see NEW-12) | cmd_ddos.sh:385-455; registry `ddos.subcommands` |
+| Privilege | root (`requires_root: true`) | registry |
+| Config sources/precedence | `conf.d/ddos/main.conf` → `main.conf.local`; mode file `classic.conf`/`suricata.conf` (+ `.local`); base-schema limits from classic.conf → classic.conf.local, last wins | module.go:185-210; cmd_firewall.sh:274-286 |
+| Defaults | DDOS_ENABLED false, DDOS_MODE auto, 15/200/30, SYN 25/50, prefix 100/s burst 200 | shipped conf, template |
+| Logs | page shows none; `DDOS_CLASSIC_LOG_FILE` reader not verified → not documented | — |
+| Metrics/counters | `input_ct_ssh_drop`, `input_ct_http_drop`, `input_ct_mail_drop`, `input_syn_rate_exceeded`, `input_syn_prefix_drop` (ip6) | template :358-383,517-529; module_health.go:333 |
+| Examples traced | `nft list chain ip nftban input \| grep "concurrent PER SOURCE"` matches template comments; `nftban validate --json \| jq '.modules.ddos'` key exists (types.go:281) | |
+| Not re-verified | chain rule counts, penalty ladder internals, mermaid flow order (stamp says v1.218.7) | |
+
+### Portscan-Detection.md
+
+| # | Before | After | Evidence |
+|---|---|---|---|
+| S1 | classic detector "via maintenance timer" | nftband `portscan` module runs `nftban_portscan_run` every 60 s | `internal/portscan/module.go:44,441-457`; `constants/timeouts.go:165` |
+| S2 | modes incl. hybrid "Maximum coverage" (W29) | hybrid legacy refused; suricata input path; link to Suricata limitation | `nftban_portscan.sh:797,1351,1377`; `nftban_portscan_suricata.sh:72` |
+| S3 | VERTICAL_WINDOW / HORIZONTAL_WINDOW as thresholds | single TIME_WINDOW; strobe 10 s fixed; per-class windows + MIN_TARGETS not applied; BLOCK_RANGE/STROBE_PORTS/GENERIC_CORROBORATE added | dead-keys audit row 81 (`nftban_portscan_classic.sh:1316,1340-1351,1440-1449`) |
+| S4 | ban durations only as numbers | keys + progressive keys | `nftban_portscan_classic.sh:104,1612-1623` |
+| S5 | (missing) inert keys | list | audit rows 76,77,79,81,82,84 |
+| S6 | CLI 6 subcommands | 11 incl. stats/config/test/mode/reload | `cmd_portscan.sh:438-619` |
+| S7 | log rate fixed | `PORTSCAN_CLASSIC_LOG_RATE/_BURST` | `nft_fragment.sh:120-151` |
+| S8 | "masscan at 10K packets/sec", "300K+ log lines", "Suricata mode provides better accuracy" | removed (no measurement; comparative claim) | writing rules |
+
+Correctness check:
+
+| Item | Result | Evidence |
+|---|---|---|
+| Commands | all 11 exist in dispatcher | cmd_portscan.sh:438-619 |
+| Privilege | root | registry |
+| Config precedence | `portscan/main.conf` → `.local`; mode file classic.conf/suricata.conf | modeplan.go; nftban_portscan.sh |
+| Defaults | ENABLED false, MODE auto, MIN_PORTS 5, TIME_WINDOW 60, VERTICAL 10, HORIZONTAL 5, BLOCK 20, STROBE 5 | shipped conf |
+| Logs | kernel log prefix `NFTBAN_PORTSCAN:SYN `/`UDP `; grep `NFTBAN_PORTSCAN` valid | nft_fragment.sh:141-151 |
+| Metrics | no dedicated counter (unchanged) | template |
+| Examples traced | `nft list chain ip nftban input \| grep portscan` → jump rule (`nft_schema.sh:395`); `nftban portscan history` exists | |
+
+### Configuration-Reference.md
+| D6 | "Connection Limit Configuration: NOT in config files … hardcoded" | keys + render-time note | as D2 |
+| D7 | DDOS_MODE values auto/classic/hybrid; PORTSCAN_MODE incl. hybrid; "Invalid mode → falls back to classic" | auto/classic/suricata, hybrid legacy refused; unknown → no mode config, refused | as D1 |
+
+### Known-Limitations-and-Validation-Scope.md
+| D8 | (missing; inventory W8 not applied in batch 1, but batch-1 pages linked to it) | new section "Suricata alert input (as of v1.237.0)": path, existing bans stay, new detections stop if input missing, package does not create/rotate (template only), copytruncate unverified, repair "planned" (no version promised) | `internal/suricata/reader.go:15`; `nftban_ddos_suricata.sh:81`; `nftban_portscan_suricata.sh:72`; `internal/loginmon/module.go:79`; `packaging/build_nftban.sh:637,2749` (template only). Owner's v1.239 target not stated publicly. |
+
+### New defects (B2 module 3)
+- NEW-12: registry `ddos.subcommands.config` ("Show DDoS configuration") has no dispatcher arm
+  (`cmd_ddos.sh:385-455` → "Unknown command"); code-only. Same family as BUG-ZABBIX-REGISTRY-TEMPLATE-….
+- Observation: `DDOS_CLASSIC_HTTPS_CONN_LIMIT` is shipped but the base rule uses one HTTP limit for
+  {80,443} (template :518; cmd_firewall.sh:284-286). Doc-level; register only if the owner wants a separate HTTPS limit.

@@ -5,7 +5,7 @@
 > Since: v1.80.x
 > Config: `conf.d/ddos/main.conf` (`.local` override)
 > Runtime: kernel-enforced (nftables meters/limits/penalty rules); the daemon proxies penalty set-writes and provides management/telemetry — packet-level enforcement does not require the daemon
-> Last verified: v1.218.7
+> Last verified: modes, connection-limit source, configuration keys and CLI against v1.237.0 (2026-11-23); chain and penalty internals v1.218.7
 
 ---
 
@@ -178,21 +178,48 @@ from the associated drop counters (e.g., `input_syn_rate_exceeded`).
 | Key | File | Default | Meaning |
 |---|---|---|---|
 | `DDOS_ENABLED` | `conf.d/ddos/main.conf` | `"false"` | Master enable/disable |
-| `DDOS_MODE` | `conf.d/ddos/main.conf` | `"auto"` | Mode: `auto`, `classic`, `hybrid` |
+| `DDOS_MODE` | `conf.d/ddos/main.conf` | `"auto"` | `auto`, `classic` or `suricata`. `auto` resolves to `suricata` when Suricata is available, else `classic`. `hybrid` is a legacy value: since v1.229.7 it resolves to unknown and is refused. |
 
-Override via `main.conf.local` (survives upgrades).
+Override via `main.conf.local` (survives upgrades). Mode-specific tuning is in
+`conf.d/ddos/classic.conf` and `conf.d/ddos/suricata.conf` (each with a `.local`).
 
-### Connection limits (in nftables rules, not config)
+### Connection limits and SYN rate (base schema)
 
-| Service | Limit | Counter |
-|---|---|---|
-| SSH (port 22) | 15 concurrent per IP | `input_ct_ssh_drop` |
-| HTTP/HTTPS (ports 80, 443) | 200 concurrent per IP | `input_ct_http_drop` |
-| Mail (ports 25, 465, 587) | 30 concurrent per IP | `input_ct_mail_drop` |
-| SYN rate (service ports) | 25/second burst 50 | `input_syn_rate_exceeded` |
+As of v1.237.0:
 
-These limits are set in the nftables schema at rebuild time. Changing them
-requires a schema rebuild (`nftban firewall rebuild`).
+| Service | Default | Key (`conf.d/ddos/classic.conf[.local]`) | Counter |
+|---|---|---|---|
+| SSH (the detected SSH ports, set `ssh_ports`) | 15 concurrent per IP | `DDOS_CLASSIC_SSH_CONN_LIMIT` | `input_ct_ssh_drop` |
+| HTTP/HTTPS (ports 80, 443) | 200 concurrent per IP | `DDOS_CLASSIC_HTTP_CONN_LIMIT` (one limit for both ports) | `input_ct_http_drop` |
+| Mail (ports 25, 465, 587) | 30 concurrent per IP | `DDOS_CLASSIC_SMTP_CONN_LIMIT` | `input_ct_mail_drop` |
+| SYN rate to service ports | 25/second burst 50 per IP | none (fixed in the template) | `input_syn_rate_exceeded` |
+
+The three connection limits are written into the ruleset when the firewall is
+rendered (`nftban firewall rebuild`, reload, install). The values come from
+`classic.conf` and its `.local` even when `DDOS_ENABLED="false"`, because these rules
+belong to the always-on base schema. `DDOS_CLASSIC_HTTPS_CONN_LIMIT` is not used by
+this rule. Apply a change with `nftban firewall rebuild`, then check:
+
+```bash
+nft list chain ip nftban input | grep -E "concurrent PER SOURCE"
+```
+
+`DDOS_CLASSIC_SYN_RATE`/`_BURST` (100/second, 200) and the `DDOS_PREFIX_*` keys tune the
+DDoS module's own chains, not the base service-port SYN meter above.
+
+### Shipped keys that are not applied
+
+As of v1.237.0 these keys have no reader; changing them has no effect:
+
+| Key(s) | File |
+|---|---|
+| `DDOS_BAN_REQUIRE_HANDSHAKE`, `DDOS_BAN_REQUIRE_MULTI_SIGNAL`, `DDOS_BAN_MIN_HITS`, `DDOS_BAN_WINDOW` | `classic.conf` |
+| `DDOS_MAX_BLOCKED_IPS`, `DDOS_MAX_BAN_DURATION`, `DDOS_MIN_REBLOCK_INTERVAL` | `main.conf` |
+| `DDOS_WHITELIST_LOCALHOST`, `_PRIVATE`, `_CLOUDFLARE` (use the central whitelist) | `main.conf` |
+| `DDOS_NOTIFY_EMAIL`, `_EMAIL_TO`, `_WEBHOOK`, `_WEBHOOK_URL`, `_THRESHOLD` (no DDoS alerts are sent) | `main.conf` |
+| `DDOS_HYBRID_CLASSIC_MULTIPLIER`, `DDOS_NFT_JUMP_POSITION` | `main.conf` |
+| `DDOS_CLASSIC_LOAD_TRIP_MULTIPLIER`, `_LOAD_CLEAR_MULTIPLIER`, `_CONNTRACK_TRIP_PERCENT`, `_CONNTRACK_CLEAR_PERCENT`, `_PORT_METER`, `_LOG_DROPS` | `classic.conf` |
+| `DDOS_SURICATA_DETECT_*` (8), `_SIG_IDS`, `_RATE_GATE_THRESHOLD`, `_RATE_GATE_WINDOW`, `_SCORE_HTTP_FLOOD`, `_MAX_ALERTS_PER_SEC`, `_LOG_ALL_ALERTS` | `suricata.conf` |
 
 ---
 
@@ -231,10 +258,13 @@ without DDoS chains when DISABLED).
 ## CLI Commands
 
 ```bash
-nftban ddos status          # Show DDoS module state
-nftban ddos enable          # Enable DDoS protection
-nftban ddos disable         # Disable DDoS protection
-nftban ddos show            # Show current rules and counters
+nftban ddos status [--json]   # Show DDoS module state
+nftban ddos enable            # Enable DDoS protection
+nftban ddos disable           # Disable DDoS protection
+nftban ddos reload            # Re-apply the DDoS rules for the current config
+nftban ddos stats [--json]    # DDoS statistics
+nftban ddos test              # Test the DDoS rules
+nftban ddos mode [show|...]   # Show or set DDOS_MODE
 ```
 
 ---
@@ -304,9 +334,11 @@ will increment when limits are exceeded.
 - **No per-chain packet counter.** Individual chain traversal (how many packets
   entered `ddos_sanity` vs `ddos_protection`) is not measurable. Only the
   named enforcement counters are queryable.
-- **Connection limits are in the schema, not config.** Changing SSH/HTTP/Mail
-  connection limits requires editing the schema generator and rebuilding.
-  There is no runtime config variable for these limits.
+- **Connection limits apply at render time.** Changing
+  `DDOS_CLASSIC_{SSH,HTTP,SMTP}_CONN_LIMIT` has no kernel effect until the firewall is
+  rebuilt. The service-port SYN meter (25/second burst 50) is not configurable.
+- **Suricata mode depends on Suricata alert input.** See
+  [Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 - **New penalty escalations pause without the write path.** The penalty ladder
   is scored by the shell maintenance timer (`nftban_ddos_classic.sh`), but the
   resulting set-write is proxied through the daemon's single nftables-write

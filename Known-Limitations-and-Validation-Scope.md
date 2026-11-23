@@ -257,6 +257,26 @@ an error — it is neutral.
 
 ---
 
+## Suricata alert input (as of v1.237.0)
+
+On hosts where DDoS, PortScan or LoginMon run in Suricata mode, NFTBan reads Suricata
+alerts from `/var/log/nftban/suricata/eve-alerts.json`. Suricata is an external IDS;
+NFTBan does not install or configure it.
+
+- Bans already in the kernel sets stay enforced until their timeout.
+- If the alert file is missing or stops being written, new Suricata-driven
+  detections stop.
+- The package does not create or rotate this file. A logrotate template ships at
+  `/etc/nftban/templates/nftban-suricata.logrotate` but is not installed into
+  `/etc/logrotate.d/`.
+- Do not assume that rotating the file by hand with `copytruncate` keeps detection
+  working; this has not been verified.
+
+A repair of the alert reader, writer and rotation is planned for a later release
+(planned, not released).
+
+---
+
 ## Lifecycle and Installer Boundaries
 
 These are boundaries of the install/update/rebuild lifecycle rather than of the

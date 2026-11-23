@@ -5,6 +5,7 @@
 > Since: v1.80.x
 > Config: `conf.d/portscan/main.conf` (`.local` override)
 > Runtime: multiple modes — a Go daemon (`portscan`) module plus a classic kernel-logging + userspace-analysis path (and a Suricata-fed path where configured). Enforcement is centralized. Kernel logging emits **detection evidence** (LOG), not bans; a ban is issued through the daemon-owned path.
+> Last verified: modes, detector schedule, thresholds, ban durations, configuration keys and CLI against v1.237.0 (2026-11-23)
 
 ---
 
@@ -36,12 +37,16 @@ portscan_detection chain:
   UDP to non-{53,123,443} → LOG "NFTBAN_PORTSCAN:UDP" (rate-limited 10/sec burst 50)
 ```
 
+The log rate is `PORTSCAN_CLASSIC_LOG_RATE` / `PORTSCAN_CLASSIC_LOG_BURST` in
+`conf.d/portscan/classic.conf` (defaults above), applied when the chain is rendered.
+
 The chain **logs only — it does not drop traffic**. Detection and enforcement
 happen in stage 2.
 
 ### Stage 2: Userspace analysis (requires classic detector or Suricata)
 
-The classic detector runs periodically (via maintenance timer) and:
+As of v1.237.0 the `portscan` module in `nftband` runs the classic detector
+(`nftban_portscan_run` in `nftban_portscan.sh`) every 60 seconds. It:
 
 1. Reads kernel log entries matching `NFTBAN_PORTSCAN:` prefix
 2. Aggregates per source IP: ports contacted, time window, pattern type
@@ -58,9 +63,12 @@ and are enforced at pipeline Phase 2 (BAN) by the
 | Mode | Source | Availability |
 |---|---|---|
 | `classic` | Kernel log parsing (`NFTBAN_PORTSCAN:` prefix) | Always available |
-| `suricata` | Suricata EVE JSON alerts (portscan signatures) | Requires Suricata installed |
-| `hybrid` | Both classic and Suricata together | Maximum coverage |
+| `suricata` | Suricata alerts from `/var/log/nftban/suricata/eve-alerts.json` | Requires Suricata and its alert input |
 | `auto` | Suricata if available, otherwise classic | Default |
+| `hybrid` | Legacy value | Since v1.229.7 it resolves to unknown and is refused; set `classic` or `suricata` |
+
+Suricata mode depends on Suricata alert input; see
+[Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 
 ---
 
@@ -109,20 +117,42 @@ It cannot attribute drops to portscan specifically.
 | `PORTSCAN_CLASSIC_MIN_PORTS` | 5 | Minimum unique ports to begin tracking |
 | `PORTSCAN_CLASSIC_TIME_WINDOW` | 60s | Detection aggregation window |
 | `PORTSCAN_CLASSIC_VERTICAL_PORTS` | 10 | Ports on one host to trigger vertical scan detection |
-| `PORTSCAN_CLASSIC_VERTICAL_WINDOW` | 60s | Time window for vertical scan |
 | `PORTSCAN_CLASSIC_HORIZONTAL_TARGETS` | 5 | Hosts probed on one port to trigger horizontal detection |
-| `PORTSCAN_CLASSIC_HORIZONTAL_WINDOW` | 30s | Time window for horizontal scan |
+| `PORTSCAN_CLASSIC_BLOCK_RANGE` | 20 | Sequential port range for block-scan detection |
+| `PORTSCAN_CLASSIC_STROBE_PORTS` | 5 | Ports for strobe detection |
+| `PORTSCAN_CLASSIC_GENERIC_CORROBORATE` | `"true"` | Generic-pattern corroboration (with `_GENERIC_CORROBORATE_PORTS`) |
+
+All classes are evaluated over the single `PORTSCAN_CLASSIC_TIME_WINDOW`; strobe uses
+a fixed 10-second window. The per-class window keys `PORTSCAN_CLASSIC_VERTICAL_WINDOW`,
+`_HORIZONTAL_WINDOW`, `_BLOCK_WINDOW`, `_STROBE_WINDOW` and `PORTSCAN_CLASSIC_MIN_TARGETS`
+are shipped but not applied (v1.237.0).
 
 ### Ban durations
 
-| Scan type | Duration |
-|---|---|
-| Vertical (many ports, one host) | 1800s (30 min) |
-| Horizontal (one port, many hosts) | 3600s (1 hour) |
-| Block (sequential port range) | 7200s (2 hours) |
-| Strobe (rapid burst) | 600s (10 min) |
+| Scan type | Default | Key (`classic.conf`) |
+|---|---|---|
+| Vertical (many ports, one host) | 1800s (30 min) | `PORTSCAN_CLASSIC_BAN_VERTICAL` |
+| Horizontal (one port, many hosts) | 3600s (1 hour) | `PORTSCAN_CLASSIC_BAN_HORIZONTAL` |
+| Block (sequential port range) | 7200s (2 hours) | `PORTSCAN_CLASSIC_BAN_BLOCK` |
+| Strobe (rapid burst) | 600s (10 min) | `PORTSCAN_CLASSIC_BAN_STROBE` |
+| Other | 1800s | `PORTSCAN_CLASSIC_BAN_DEFAULT` |
 
-Progressive banning: repeat offenders get 2x duration, up to 86400s (24h).
+Progressive banning (`PORTSCAN_CLASSIC_PROGRESSIVE_BAN="true"`): repeat offenders get
+`PORTSCAN_CLASSIC_PROGRESSIVE_MULTIPLIER` (2) times the duration, up to
+`PORTSCAN_CLASSIC_PROGRESSIVE_MAX` (86400s, 24h).
+
+### Shipped keys that are not applied
+
+As of v1.237.0 these keys have no reader: `PORTSCAN_MAX_BLOCKED_IPS`,
+`PORTSCAN_MAX_BAN_DURATION`, `PORTSCAN_MIN_REBLOCK_INTERVAL`,
+`PORTSCAN_WHITELIST_MONITORING`, `PORTSCAN_HYBRID_CLASSIC_LOGGING`,
+`PORTSCAN_HYBRID_SURICATA_DETECT` (`main.conf`); the per-class window keys above; the
+`PORTSCAN_CLASSIC_LOG_PORTS_*`, `_LOG_CLOSED_PORTS`, `_LOG_ALL_NEW`, `_CLEANUP_INTERVAL`,
+`_STATE_TTL`, `_USE_METERS`, `_METER_SYN`, `_METER_NEW`, `_AUTO_TUNE`, `_AUTO_TUNE_PERIOD`,
+`_BASELINE_RATE`, `_LOG_LEVEL`, `_LOG_ALL_DETECTIONS`, `_LOG_PORT_DETAILS` keys
+(`classic.conf`); and most of `portscan/suricata.conf` (detection toggles, signature IDs,
+patterns, poll interval, alert rate). Use the central whitelist
+(`nftban whitelist add`) to exempt addresses.
 
 ---
 
@@ -162,12 +192,17 @@ ENFORCING, the system is PROTECTED regardless of portscan's evidence gap.
 ## CLI Commands
 
 ```bash
-nftban portscan status       # Show module state and recent activity
+nftban portscan status       # Show module state and configuration
 nftban portscan enable       # Enable portscan detection
 nftban portscan disable      # Disable portscan detection
-nftban portscan check        # Run manual detection now
+nftban portscan check        # Run manual detection now (parse logs)
 nftban portscan history      # View detected port scans (last 24h)
+nftban portscan stats        # Portscan statistics
+nftban portscan config       # Show detection configuration
+nftban portscan test         # Test the detection rules
 nftban portscan sync         # Sync logs from journalctl
+nftban portscan mode [MODE]  # Show or set PORTSCAN_MODE (auto|classic|suricata)
+nftban portscan reload       # Re-apply rules for the current config
 ```
 
 ---
@@ -252,10 +287,9 @@ residual state — informational, not DEGRADED.
   bans (`nftban ban`) and LoginMon bans. Per-source attribution requires
   daemon journal evidence (ban log CLASS field).
 - **Rate-limited logging.** The kernel chain logs at 10/second burst 50.
-  Under a fast portscan (e.g., masscan at 10K packets/sec), most packets
+  Under a fast portscan, most packets
   are NOT logged. The classic detector sees a sample, not the full scan.
   This is by design — logging every packet would overwhelm the journal.
 - **Classic detector is shell-based.** The log parsing and aggregation runs
-  in bash. On high-volume hosts (300K+ log lines), performance is bounded
-  by the v1.82 Step 5 fix (tail -5000 input cap). Suricata mode provides
-  better accuracy for high-volume environments.
+  in bash. On high-volume hosts, the input is bounded
+  by the v1.82 Step 5 fix (tail -5000 input cap).

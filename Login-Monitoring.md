@@ -78,7 +78,7 @@ written in the last 60 seconds.
 The file watchers (mail, panels, web, Roundcube, FTP files) run in every mode. In
 `suricata` mode, and in `auto` mode on a host where Suricata is detected, the journal
 watcher does **not** run: SSH failures are then seen only through Suricata alerts. See
-[Known Limitations](Known-Limitations-and-Validation-Scope) for the Suricata alert-input
+[Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370) for the Suricata alert-input
 limitation.
 
 ### Scoring and ban decision
