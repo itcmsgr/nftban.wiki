@@ -124,6 +124,23 @@ nft list set ip nftban blacklist_ipv4 | head
 journalctl -u nftband | grep -E "SYNC.*Geoban" | tail -3
 ```
 
+
+### GeoBan health (what M81-3 checks today)
+
+As of v1.237.0, `nftban health` and the validator (contract M81-3) report the GeoBan
+state from the GeoIP lookup database (`/var/lib/nftban/geoip/dbip-country-lite.mmdb`),
+not from the country files GeoBan blocks from (`/etc/nftban/geoban.d/50-ban-<CC>.conf`).
+
+- A missing or failed country file is not reported there. Check the configured countries
+  with `nftban geoban list` and the loaded ranges with the kernel commands above.
+- A GeoIP database warning (VAL-GEOBAN-001) does not by itself mean that GeoBan blocking
+  stopped; the country files and the kernel set are the evidence for blocking.
+- Country coverage is IPv4 only. IPv6 traffic from a banned country is not blocked by
+  GeoBan.
+
+Planned for v1.239 (not released): health checks the country files per country and
+address family, and the GeoIP database gets its own result.
+
 ---
 
 ## Automatic updates

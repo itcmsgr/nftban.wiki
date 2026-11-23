@@ -344,6 +344,13 @@ Blacklist does not follow the standard 4-axis model. It is split by source.
 | ENABLED | Stale (> 45 days) | STALE |
 | DISABLED | — | DISABLED |
 
+As of v1.237.0 the "Database" column is the GeoIP lookup database
+(`dbip-country-lite.mmdb`), not the GeoBan country files. A missing country file is not
+reported here (check `nftban geoban list`), and a database warning does not by itself
+mean GeoBan blocking stopped. Country coverage is IPv4 only. Planned for v1.239 (not
+released): per-country, per-family checks of the country files, with a separate result
+for the GeoIP database. See [GeoIP Database Guide › GeoBan health](GeoIP-Database-Guide#geoban-health-what-m81-3-checks-today).
+
 **Shared counter rule:** `input_blacklist_drop` is shared between feeds and
 geoban. It proves "blacklist-family enforcement is happening" but cannot
 attribute enforcement to feeds or geoban individually.
@@ -365,7 +372,7 @@ The validator emits findings with stable codes for automation.
 | VAL-SET-001 | warn | Required set missing |
 | VAL-SERVICE-001 | error | nftband daemon not running |
 | VAL-CONS-001 | error | Config/kernel mismatch |
-| VAL-GEOBAN-001 | warn | GeoIP database missing/empty |
+| VAL-GEOBAN-001 | warn | GeoIP lookup database missing, empty or older than 45 days (not a check of the GeoBan country files) |
 | VAL-SYSTEM-001 | critical | nft command failed |
 
 Findings map to status: any CRITICAL finding → DOWN. Any ERROR finding → DEGRADED.

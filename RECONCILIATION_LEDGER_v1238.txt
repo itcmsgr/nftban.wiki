@@ -705,3 +705,14 @@ DEB behaviour of #1500 is not claimed (untested on a DEB package host).
 
 Not claimed: DEB-package verification (#1502 and the MaxMind path of #1501 were verified on
 RPM lab builds; the evidence notes the Go code is distro-independent).
+
+---
+
+## Addition: what M81-3 checks for GeoBan (owner 2026-11-23), current v1.237.0 behaviour
+
+| Page | Change | Evidence at v1.237.0 |
+|---|---|---|
+| GeoIP-Database-Guide.md | New subsection "GeoBan health (what M81-3 checks today)": state comes from `dbip-country-lite.mmdb`, not from `geoban.d/50-ban-<CC>.conf`; missing country file not reported (use `nftban geoban list`); a DB warning does not by itself mean blocking stopped; IPv4-only coverage; one-line "Planned for v1.239 (not released)" | `internal/validator/module_health.go:729-767` (comment "Per M81-3 contract", path `geoip/dbip-country-lite.mmdb`); `nftban_geoban.sh:613` (ipv6_count 0) |
+| Health-Model.md | Same explanation under the GeoBan state table; VAL-GEOBAN-001 row now says DB missing/empty/older than 45 days and that it is not a country-file check | as above (`:744-763`) |
+
+Lab confirmation of the behaviour (lead's batch 1) not awaited; the text is code-derived.
