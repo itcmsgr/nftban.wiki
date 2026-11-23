@@ -228,12 +228,14 @@ honours. Do not use `conf.d/feeds.conf.local`: in v1.237.0 the Go readers (daemo
 sync, `nftban-core feeds update`, validator) read it, but the shell listing and
 downloader do not, so the two can disagree.
 
-**Where the master switch is read.** The CLI reads `NFTBAN_FEEDS_ENABLED` from
-`conf.d/feeds.conf`, then `nftban.conf.local`. The daemon reads it from
-`/etc/nftban/nftban.conf`, then `nftban.conf.local`. Both ship `"false"`. Set the switch
-with `nftban feeds enable` / `nftban feeds disable`, or in `nftban.conf.local`, so that
-both read the same value. The master switch accepts `true`, `yes`, `1`, `on` or
-`enabled` (case-insensitive); anything else, including an empty value, is false.
+**Switch feeds with the commands, not by editing files.** Use `nftban feeds enable` /
+`nftban feeds disable` (no feed name). They write `NFTBAN_FEEDS_ENABLED` to
+`/etc/nftban/nftban.conf.local`, which both the CLI and the daemon honour. Do **not**
+edit `NFTBAN_FEEDS_ENABLED` by hand in `conf.d/feeds.conf` or `nftban.conf`: in v1.237.0
+the CLI reads the switch from `conf.d/feeds.conf` then `nftban.conf.local`, while the
+daemon reads it from `nftban.conf` then `nftban.conf.local`, so a hand edit of either
+base file is seen by one side only. The master switch accepts `true`, `yes`, `1`, `on`
+or `enabled` (case-insensitive); anything else, including an empty value, is false.
 
 ### State model
 
@@ -501,7 +503,10 @@ the set as part of the rebuild process.
 - **The daemon may keep the master-switch value it read at start.** The daemon
   loads `nftban.conf` once per process, and the full sync uses that value. After
   changing the master switch, verify the kernel set with
-  `nft list set ip nftban blacklist_ipv4` rather than relying on CLI output.
+  `nft list set ip nftban blacklist_ipv4` rather than relying on CLI output; if the
+  set does not follow, `sudo systemctl restart nftband`.
+- **The CLI and the daemon read the master switch from different base files** (see
+  "Switch feeds with the commands").
 
 ### Unreleased (v1.238, not yet published)
 
@@ -515,3 +520,13 @@ version. This page describes v1.237.0 until v1.238 is published.
   off; `nftban feeds update <feed>` refreshes only that feed; every update ends with
   the daemon full sync; the update exits non-zero when a download or the sync fails;
   the shell reader honours `conf.d/feeds.conf.local`.
+
+Pending merge (#1499), not yet in v1.238 main:
+- The daemon reads the master switch at each sync, so `nftban feeds enable/disable`
+  takes effect without a daemon restart. An unreadable configuration refuses the sync
+  and keeps the current protection.
+- One effective-config contract: `NFTBAN_FEEDS_ENABLED` is read only from `nftban.conf`,
+  then `nftban.conf.local`, by both the CLI and the daemon; the line in
+  `conf.d/feeds.conf` is no longer a master-switch source.
+- `/var/lib/nftban/feeds/` becomes setgid (`2750`) so the `full-sync.status` record is
+  written.

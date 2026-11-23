@@ -521,3 +521,78 @@ Correctness check:
   `nftban geoban help` says "Update all active countries" (`cmd_geoban.sh` help vs `:149`).
 - Known (audit row 91; lead said to verify): shipped `GEOIP_PROVIDER`/`GEOIP_MAXMIND_KEY` vs read
   `GEOIP_DB_SOURCE`/`GEOIP_MAXMIND_LICENSE_KEY` — confirmed at the tag (`cmd_geoip.go:129-136`).
+
+---
+
+## Batch-1 re-check pass (owner rules 2026-11-23)
+
+Changes made in this pass:
+
+| # | Page | Change | Evidence |
+|---|---|---|---|
+| R1 | Blacklist-and-Threat-Intelligence | Master switch: operators switch with `nftban feeds enable/disable` only; do not hand-edit `NFTBAN_FEEDS_ENABLED` in `conf.d/feeds.conf` or `nftban.conf` (two readers, BUG-FEEDS-MASTER-SWITCH-TWO-READERS-CLI-FEEDS-CONF-VS-DAEMON-NFTBAN-CONF); restart hint when the kernel set does not follow | `module_authority.sh:67-77`; `nftbanconf/loader.go:204-219`; `cmd_feeds.sh` `_nftban_feeds_master_resolve` → `nftban_config_set_global` (`nftban_config.sh:545-575`, writes nftban.conf.local) |
+| R2 | Blacklist-and-Threat-Intelligence | v1.238 note: #1499 items labelled "pending merge" (D-1 per-sync switch read, unreadable config refuses sync, single contract nftban.conf → .local, feeds dir 2750 + full-sync.status) | `gh pr view 1499` → OPEN (2026-11-23) |
+| R3 | Configuration-Reference | Master switch row: commands only, no hand edit | R1 |
+| R4 | Login-Monitoring | "Apply with the printed reload‖restart" → **restart**; reload (SIGHUP) does not reconfigure running components, and because it succeeds the `|| restart` never runs | `install/systemd/nftband.service` (`ExecReload=/bin/kill -HUP $MAINPID`); `cmd/nftband/daemon_lifecycle.go:52-75` (log: "Running components are not automatically reconfigured; some changes may require nftband restart") |
+| R5 | Login-Monitoring | `login disable` known issue marked reproduced (lead lab4) with the working procedure (create main.conf.local root:nftban 0640, `LOGIN_ENABLED="false"`, restart, journal check `LOGINMON.*disabled in config`) | BUG-LOGIN-DISABLE-REPORTS-SUCCESS-WITHOUT-LOCAL-FILE; v1238_release/evidence/LAB4_LOGIN_DISABLE_REPRO_2026_11_23.md; `module.go:449` log string |
+| R6 | Login-Monitoring | "base files are replaced on upgrade" (unverified) → "daemon reads at start; restart to apply" | `module.go:190-197` (loadConfig in Init) + R4 |
+| R7 | Login-Monitoring | validator `runtime: "stopped"` → `"STOPPED"` (value spelling) | `internal/validator/types.go:292-294` |
+| R8 | Login-Monitoring | #1497 labelled "pending merge" | `gh pr view 1497` OPEN |
+
+#1498 (root locks → /run/nftban-writers, pending merge): no batch-1/2 page documents lock
+paths, so no note was added. Add one to the FHS / Startup pages in a later batch if wanted.
+
+### Correctness check tables (batch-1 pages)
+
+**Blacklist-and-Threat-Intelligence (feeds part)**
+
+| Item | Result | Evidence |
+|---|---|---|
+| Commands | `feeds list/status/enable/disable/enable-category/select/update/config/stats/test` all in dispatcher; `ban --timeout` real | `cmd_feeds.sh:745-889`; `cmd_ban.sh:55,419` |
+| Privilege | root (`requires_root: true`); enable/update also check CAP_NET_ADMIN | registry; `cmd_feeds.sh:746-858` |
+| Config precedence | per-feed: Go `feeds.conf → feeds.conf.local → nftban.conf.local` (last wins); shell `nftban.conf.local` first then `feeds.conf`; master: R1 | authority.go:62-66; nftban_feeds.sh:176-196 |
+| Defaults | master false; all 14 feeds false; timer daily 03:20 | feeds.conf; timer |
+| Logs | `/var/log/nftban/feeds.log`; `journalctl -t nftban-feeds`; `journalctl -u nftband` + `[SYNC] Feeds IPv4: … queued for unified replace`, `[SYNC] Unified blacklist_ipv4 replace: … durable elements …` | service file; daemon_handlers_sync.go:427,584 |
+| Metrics | `nftban_feed_last_success_timestamp{feed}`, `nftban_feed_stale{feed}` | metrics/nftban.go:139-150 |
+| Examples traced | all CLI lines; `nftban validate --json \| jq '.modules.blacklist'` (types.go:284); `systemctl list-timers nftban-core-feeds.timer` | |
+
+**Login-Monitoring**
+
+| Item | Result | Evidence |
+|---|---|---|
+| Commands | status/stats/config/logs/enable/disable/restart/test/mode/digest exist | cmd_login.sh:1389-1431 |
+| Privilege | root for enable/disable/restart (EUID check) | cmd_login.sh:333-336,1007 |
+| Config precedence | login/main.conf → scorer.conf → main.conf.local → scorer.conf.local → nftban.conf.local; read at daemon start | module.go:695-733 |
+| Defaults | LOGIN_ENABLED true, LOGIN_MODE auto, 45/65/100, 15m, decay 5/5 min, 24h | shipped conf, types.go:246 |
+| Logs | `[LOGINMON] … resolved_by=…`, `loginmon_source_binding_heartbeat`, `[EVENT] ban: loginmon`, `[EVENT] login_failed: loginmon`, `[BAN] BLOCKED`, `Module disabled in config` | module.go:404-449,1251-1291; daemon_init.go:167-180 |
+| Metrics | none named on the page (RecordLoginmonBan exists; not documented) | — |
+| Examples traced | all journal greps match format strings; `jq '.modules.loginmon'` key exists (types.go:283) | |
+
+**Exports-and-Integrations (Zabbix part)** — commands from dispatcher (`cmd_zabbix.sh:1404-1440`); registry `requires_root: false` but `setup/enable/disable/config set` write `/etc/nftban/conf.d/zabbix.conf.local` (root:nftban 0640), so they need root in practice; keys and precedence `zabbix.conf → zabbix.conf.local` (exporter `:86-87`); exporter runs as `nftban`; examples traced. Not documented: exporter log destination (unverified).
+
+**Installation-Guide / Supported-Platforms / Home** — installer commands and flags traced (`flags.go:122-163`, `main.go:785-842`); state file `/var/lib/nftban/state/install_state` (`verify_mode.go:11`); exit codes `state.ExitCode()` + 75; package names and asset names from `gh release view v1.237.0`; `tcp_ports_in` set exists (nft_schema.sh); `apt update &&` pattern matches README. No metrics on these pages.
+
+**Systemd-Units-Overview (feeds row)**, **CLI-Commands-Reference (feeds/login/zabbix rows)**, **Known-Limitations (feeds/login rows)**: re-read; consistent with the tables above.
+
+---
+
+## New defects / candidates, batch 2 (for registration)
+
+| ID | Command / path | Expected | Observed (code at v1.237.0) | Evidence level | Existing handle |
+|---|---|---|---|---|---|
+| NEW-9 | `metrics.conf` `NFTBAN_EXPORT_PROMETHEUS="false"` + `nftban_unified_exporter.sh:134-141` | textfile auto-enables where node_exporter dir exists (code intent, log line) | shipped "false" defeats auto path | code-only | — |
+| NEW-10 | timer connector export `nftban_unified_exporter_export.sh:366-436` | all `nftban connector` types, ES auth | syslog/webhook ignored, ES user/pass unused, Kafka silently skipped without kafkacat | code-only | — |
+| NEW-11 | portal module status `…_export.sh:519-528` | real module state | reads `/etc/nftban/modules/<m>.conf` (absent) → all 0 | code-only | same class as fixed Zabbix LLD defect |
+| NEW-12 | `nftban ddos config` | registry subcommand works | no dispatcher arm → "Unknown command" | code-only | family of BUG-ZABBIX-REGISTRY-TEMPLATE-… |
+| NEW-13 | `nftban geoban whitelist <CC>` | country exempt in firewall | file `40-whitelist-<CC>.conf` written, no loader | code-only — **lab repro recommended** | — |
+| NEW-14 | `nftban geoip config set-source maxmind` + `update` | lookups use GeoLite2 | lookups/status prefer existing `dbip-country-lite.mmdb` | code-only | — |
+| NEW-15 | VAL-GEOBAN-001 | remediation names a real command; state reflects GeoBan data | "Run: nftban geoban sync" (no such subcommand); state from DB-IP file only | code-only | — |
+| NEW-16 | `nftban login enable/disable` printed hint `systemctl reload nftband \|\| systemctl restart nftband` | applies the change | reload succeeds without reconfiguring LoginMon, so restart never runs | code-only | related to BUG-LOGIN-DISABLE-REPORTS-SUCCESS-WITHOUT-LOCAL-FILE |
+| OBS-DEB-PURGE | `apt purge nftban-core` → `/var/tmp/nftban-config-backup-<ts>` (`packaging/deb/postrm:786-797`) | backup dir created with an explicit restrictive mode | `mkdir -p` with no mode under default umask; copies /etc/nftban (mail credentials, address lists); RPM path removed its copy for this reason (`build_nftban.sh:2061-2068`) | code-only | registered by lead as candidate |
+| OBS | GeoBan IPv4-only since v1.228.7; `geoban update` maps to DB update while help says "Update all active countries" | — | — | code-only | — |
+| OBS | portal payload sends DMI serial, MAC, all UP interface addresses, machine-id each minute | data-minimisation review | — | code-only | — |
+
+Release impact (v1.237.0 published; for v1.238 decision): none of NEW-9..16 is a protection
+loss of existing enforcement. Operator-visible false success: NEW-13 (country whitelist does
+nothing; could block traffic an operator believes exempt) and NEW-16 (LoginMon changes not
+applied). Privacy-relevant: portal observation, DEB purge backup mode.

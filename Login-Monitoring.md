@@ -149,7 +149,8 @@ The kernel counter alone **cannot attribute drops to LoginMon specifically**.
 As of v1.237.0. The daemon reads, in order (last value wins):
 `conf.d/login/main.conf` → `conf.d/login/scorer.conf` → `conf.d/login/main.conf.local`
 → `conf.d/login/scorer.conf.local` → `/etc/nftban/nftban.conf.local`.
-Put changes in a `.local` file; the base files are replaced on upgrade.
+Put changes in a `.local` file. The daemon reads these files when it starts; apply
+changes with `sudo systemctl restart nftband` (a reload does not reconfigure LoginMon).
 
 ### Keys the daemon applies
 
@@ -265,11 +266,16 @@ nftban login digest            # Manage digest reports
 
 `nftban login enable` and `disable` write `LOGIN_ENABLED` to
 `conf.d/login/main.conf.local` and the alert keys to `conf.d/login_alert.conf.local`.
-They do not signal the daemon. Apply the change with the command they print:
+They do not signal the daemon. Apply the change with a **restart**:
 
 ```bash
-systemctl reload nftband 2>/dev/null || systemctl restart nftband
+sudo systemctl restart nftband
 ```
+
+The commands print `systemctl reload nftband 2>/dev/null || systemctl restart nftband`.
+As of v1.237.0 a reload (SIGHUP) refreshes the daemon's configuration view only and
+logs that running components are not reconfigured; the reload succeeds, so the restart
+in that line never runs and LoginMon keeps its old settings. Use the restart.
 
 `nftban login enable ssh|su|sudo|console|all` (and the same for `disable`) change only
 the matching alert keys, except `all`, which also sets `LOGIN_ENABLED`.
@@ -279,10 +285,11 @@ Two cases to check after `enable`/`disable`:
 - If `/etc/nftban/nftban.conf.local` sets `LOGIN_ENABLED`, both commands refuse and
   change nothing (the shell and the daemon resolve that file in opposite order). Set
   the key in one place by hand.
-- `nftban login disable` writes `LOGIN_ENABLED="false"` only when
-  `conf.d/login/main.conf.local` already exists. The package does not ship that file,
-  so on a host where `nftban login enable` was never run the command reports success
-  but LoginMon stays enabled. Check for the line after running it, or set it yourself:
+- **Known issue (v1.237.0, reproduced):** `nftban login disable` writes
+  `LOGIN_ENABLED="false"` only when `conf.d/login/main.conf.local` already exists. The
+  package does not ship that file, so on a fresh install the command prints
+  `✅ Login monitoring disabled`, exits 0, and `LOGIN_ENABLED` stays `"true"`. To
+  disable LoginMon, create the file yourself and restart the daemon:
 
 ```bash
 f=/etc/nftban/conf.d/login/main.conf.local
@@ -342,7 +349,7 @@ nftban validate --json | jq '.modules.loginmon'
 
 ### DEGRADED: Daemon STOPPED
 
-**Symptom:** Validator reports `runtime: "stopped"`.
+**Symptom:** Validator reports `runtime: "STOPPED"`.
 **Impact:** No new auth failure detection or banning. Existing bans persist.
 **Fix:** `systemctl start nftband`
 
@@ -412,5 +419,5 @@ The following change is merged for v1.238 and is **not** part of any released ve
   similar actions do not. A confirmed successful login (WordPress, SSH, DirectAdmin,
   Roundcube, Dovecot) clears the IP's score; it does not lift or shorten an existing ban.
 
-Planned (not merged): help text and config schema that state which login keys the
-daemon applies.
+Pending merge (#1497): help text, config schema and shipped config comments that state
+which login keys the daemon applies.
