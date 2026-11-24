@@ -322,7 +322,7 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftband.service` | Main daemon (single nftables writer; socket-activated by `nftband.socket`) |
 | `nftban-core-feeds.service` | Threat feed updater |
 | `nftban-core-geoip.service` | GeoIP database updater |
-| `nftban-health.service` | Periodic health check with auto-heal |
+| `nftban-health.service` | Periodic health check (runs `health check --auto-heal`; as of v1.237.0 `check` does not repair, see below) |
 | `nftban-health-fix.service` | On-demand privileged health fix (root, manual) |
 | `nftban-maintenance.service` | Maintenance tasks |
 | `nftban-watchdog.service` | Runtime monitoring |
@@ -470,9 +470,14 @@ nftban health fix permissions
 # Fix all detected issues (requires elevated privileges; members of the nftban group are authorized via PolicyKit/polkit)
 nftban health fix all
 
-# Run health check with auto-heal (as nftban user or root)
-nftban health check --auto-heal
+# Check, then repair what the diagnostics find
+nftban health check
+nftban health diagnostics --auto-heal
 ```
+
+As of v1.237.0 (unchanged on main for v1.238), `nftban health check` is the read-only
+protection report: it does not act on `--auto-heal`. Repairs run with
+`nftban health fix ...` or `nftban health diagnostics --auto-heal`.
 
 ---
 

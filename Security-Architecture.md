@@ -401,6 +401,11 @@ ExecStart=/usr/bin/flock -n /var/cache/nftban/health.lock \
     /usr/sbin/nftban health check --auto-heal --cache-status
 ```
 
+As of v1.237.0 (unchanged on main for v1.238), `nftban health check` does not act on
+`--auto-heal`: this unit reports and does not repair. Repairs run with
+`nftban health fix ...` (`nftban-health-fix.service` runs `nftban health fix all`, as root,
+on demand) or `nftban health diagnostics --auto-heal`.
+
 ```bash
 # View heal logs
 journalctl -u nftban-health.service -n 50
