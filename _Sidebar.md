@@ -27,6 +27,7 @@
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
 * [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence)
+* [AbuseIPDB Integration (v1.238, unreleased)](AbuseIPDB-Integration)
 * [Suricata IDS Integration](Suricata-IDS-Integration)
 * [RBL Monitoring](RBL-Monitoring)
 * [DNS Tunnel Detection](DNS-Tunnel-Suspicion)
