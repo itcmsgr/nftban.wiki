@@ -855,7 +855,7 @@ getent group nftban-auditor
 - [Security Operations Guide](./Security-Operations-Guide) — Hardening, monitoring, emergency procedures
 - [CLI Commands Reference](./CLI-Commands-Reference) — All CLI commands
 - [Configuration Reference](./Configuration-Reference) — Full configuration options
-- [Timer Schedule](./Timer-Schedule) — Timer architecture
+- [Timer Schedule](Systemd-Units-Overview) — Timer architecture
 - [SECURITY.md](https://github.com/itcmsgr/nftban/blob/main/SECURITY.md) — Vulnerability reporting policy
 
 > See also: [Audit Reports & Compliance](Audit-Reports-and-Compliance) (auditor access + report integrity), [Communications & Notifications](Communications-and-Notifications) (secret handling), [Logging, Rotation & Retention](Logging-Rotation-and-Retention) (log confidentiality).
