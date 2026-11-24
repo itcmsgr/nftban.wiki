@@ -316,6 +316,14 @@ Limitations as of v1.237.0:
   it but reads none of its keys (`NFTBAN_CONNECTOR_*`, ES/Kafka/Syslog/Webhook settings);
   a few are read only by health, status and repair checks.
 
+**Unreleased (v1.238, #1503).** `nftban connector add` saves the file as `root:nftban`
+`0640`, so the exporter (which runs as `nftban`) can read it; an unreadable connector
+file is reported and fails the export cycle instead of counting as sent. Package
+upgrades change existing `root:root` connector files to `root:nftban` `0640`. The timer
+sends Elasticsearch user and password (through a temporary `0600` netrc file) and
+counts only a `2xx` answer as delivered; a Kafka failure is recorded; `syslog` and
+`webhook` connectors are reported as `not_supported_by_timer`.
+
 ---
 
 ## Portal (pro.nftban.com)
@@ -342,13 +350,16 @@ As of v1.237.0. Opt-in; off unless configured.
 
 Enable it only if sending this host data to that endpoint is acceptable.
 
-**Unreleased (v1.238, pending merge of #1501).** The portal API key is no longer visible
-in process arguments, and the portal refuses non-`https` URLs. For affected releases and
-key rotation, see
-[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v1238-pending-merge-credential-exposure-in-earlier-releases).
+**Unreleased (v1.238, #1504).** The portal API key is no longer visible in process
+arguments, and the portal refuses non-`https` URLs. For affected releases and key
+rotation, see
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v1238-credential-exposure-in-earlier-releases).
 
 Known issue (v1.237.0): the per-module status list reads `/etc/nftban/modules/<module>.conf`,
-a path that does not exist, so every module is reported as `0`.
+a path that does not exist, so every module is reported as `0`. **Unreleased (v1.238,
+#1505):** the list uses the same enable decision as the CLI, health and the Zabbix module
+list (`1`/`0`, `null` when the decision cannot be made), and the portal payload is
+built as valid JSON.
 
 ---
 

@@ -277,10 +277,10 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
-## Unreleased (v1.238, pending merge): credential exposure in earlier releases
+## Unreleased (v1.238): credential exposure in earlier releases
 
-> Wording pending owner approval. Pending merge of #1501; not part of any released
-> version. Verified with test credentials only.
+> Wording pending owner approval. Merged on main for v1.238 (#1504, which supersedes
+> #1501); not part of any released version. Verified with test credentials only.
 
 In the releases listed below, a credential could become visible to other users of the
 host or to anyone reading its logs, when the related feature is in use:
@@ -291,7 +291,7 @@ host or to anyone reading its logs, when the related feature is in use:
 | Portal API key | visible in the process arguments of each export request | v1.15.0 through v1.237.0 | portal export enabled (off by default) |
 | Pro token | visible in the process arguments of enrolment, licence-check and inventory requests | v1.0.28 through v1.237.0 | host enrolled in Pro |
 
-With #1501: the MaxMind key is no longer printed when a download fails; the portal API key
+With #1504: the MaxMind key is no longer printed when a download fails; the portal API key
 and the Pro token are no longer visible in process arguments; the portal refuses
 non-`https` URLs.
 

@@ -299,9 +299,9 @@ The country lists are re-downloaded weekly by `nftban-geoban-refresh.timer`
 Countries are selected with `nftban geoban ban|unban <CC>`; the selection is the set of
 files in `/etc/nftban/geoban.d/`. `nftban geoban whitelist <CC>` writes
 `40-whitelist-<CC>.conf`, which the firewall sync does not load in v1.237.0 (see
-[GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)). A pending
-v1.238 change turns this into a GeoBan-only exception; see
-[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v1238-pending-merge).
+[GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)). An
+unreleased v1.238 change turns this into a GeoBan-only exception; see
+[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v1238).
 
 ### State model
 
@@ -511,10 +511,10 @@ the set as part of the rebuild process.
 - **The CLI and the daemon read the master switch from different base files** (see
   "Switch feeds with the commands").
 
-### Unreleased (v1.238, not yet published)
+### Unreleased (v1.238)
 
-The following changes are merged for v1.238 and are **not** part of any released
-version. This page describes v1.237.0 until v1.238 is published.
+The following changes are merged on main for v1.238 and are **not** part of any
+released version. This page describes v1.237.0 until v1.238 is published.
 
 - Optional AbuseIPDB feed provider and `nftban feeds abuseipdb`.
 - Opt-in per-feed expiry (`FEED_<NAME>_MAX_AGE`).
@@ -524,7 +524,7 @@ version. This page describes v1.237.0 until v1.238 is published.
   the daemon full sync; the update exits non-zero when a download or the sync fails;
   the shell reader honours `conf.d/feeds.conf.local`.
 
-Pending merge (#1499), not yet in v1.238 main:
+Also merged for v1.238 (#1499):
 - The daemon reads the master switch at each sync, so `nftban feeds enable/disable`
   takes effect without a daemon restart. An unreadable configuration refuses the sync
   and keeps the current protection.
@@ -533,3 +533,8 @@ Pending merge (#1499), not yet in v1.238 main:
   `conf.d/feeds.conf` is no longer a master-switch source.
 - `/var/lib/nftban/feeds/` becomes setgid (`2750`) so the `full-sync.status` record is
   written.
+
+Pending merge (v1.238 group G1, #1524 integrating #1509); to be re-checked on the final
+release commit:
+- `nftban feeds status`, `nftban feeds list`, `nftban feeds --help` and their JSON output
+  show the master switch, the feed selection and kernel enforcement as separate facts.
