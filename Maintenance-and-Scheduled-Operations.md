@@ -34,7 +34,8 @@ rather than hand-editing.
 | Daily report | `nftban-report-daily.timer` | daily 06:00 | yes | no daily report generated |
 | Update check | `nftban-update-check.timer` | daily 03:30 | yes | update availability not refreshed |
 | Update apply (if enabled) | `nftban-update-apply.timer` | Sun 04:00 | yes | auto-update deferred |
-| Pro: license / inventory / community-stats | `nftban-pro-*.timer` | 6-hourly / 04:00 / daily | yes | Pro telemetry only |
+| Pro: license / inventory | `nftban-pro-license.timer`, `nftban-pro-inventory.timer` | 6-hourly / 04:00 | yes | Pro hosts only |
+| Community stats | `nftban-community-stats.timer` (`nftban pro community submit`) | daily (up to 30 min delay) | yes | sends only after opt-in (`COMMUNITY_STATS_ENABLED=yes`) |
 
 All timers carry `RandomizedDelaySec` (jitter) to avoid thundering-herd. `Persistent=true` means missed runs execute after a reboot; `nftban-rebuild-recovery` is `Persistent=false` (no catch-up — it is a boot-only recovery).
 
