@@ -30,7 +30,7 @@ nftban tunnel scan
 nftban tunnel top
 
 # Get signal breakdown for an IP
-nftban tunnel explain 192.168.1.100
+nftban tunnel explain 192.0.2.100
 ```
 
 ---
@@ -159,8 +159,8 @@ nftban tunnel top --json        # JSON array
 ### tunnel explain
 
 ```bash
-nftban tunnel explain 192.168.1.1        # Signal breakdown table
-nftban tunnel explain 192.168.1.1 --json # JSON with per-signal details
+nftban tunnel explain 192.0.2.1        # Signal breakdown table
+nftban tunnel explain 192.0.2.1 --json # JSON with per-signal details
 ```
 
 ### tunnel config
@@ -241,7 +241,7 @@ State is stored per-IP in `/var/lib/nftban/tunnel/`:
 
 ```
 /var/lib/nftban/tunnel/
-  192.168.1.100.state     # IPv4
+  192.0.2.100.state     # IPv4
   2001_db8__1.state       # IPv6 (colons replaced with underscores)
   .last_alert             # Alert cooldown timestamp
 ```
@@ -260,7 +260,7 @@ State files expire after `NFTBAN_TUNNEL_STATE_TTL` hours (default: 24).
 Log format:
 
 ```
-2026-03-21 14:30:00|HIGH|ip=192.168.1.100 score=87 signals=4.21:0.35:6:450:0.12
+2026-03-21 14:30:00|HIGH|ip=192.0.2.100 score=87 signals=4.21:0.35:6:450:0.12
 2026-03-21 14:30:00|INFO|Scan complete — 1523 queries, 12 IPs scored, HIGH=1 MED=2 LOW=3
 ```
 

@@ -118,7 +118,7 @@ nftban ban 192.0.2.10
 nftban unban 192.0.2.10
 nftban feeds enable
 nftban geoban ban CN
-nftban whitelist add 10.0.0.1
+nftban whitelist add 192.0.2.10
 ```
 
 > **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also exposed a Web GUI (`https://SERVER:3940`, PAM-authenticated) for `nftban` group members — dashboard, ban/unban, whitelist, module configuration, reports. The GUI was retired in v1.100.1b.A and removed entirely by v1.100.1b.D; current releases provide CLI access only. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
@@ -595,9 +595,9 @@ All validation uses strict character whitelists:
 
 | Type | Allowed Characters | Example |
 |------|-------------------|---------|
-| IPv4 | `0-9.` | `192.168.1.1` |
+| IPv4 | `0-9.` | `192.0.2.1` |
 | IPv6 | `0-9a-fA-F:` | `2001:db8::1` |
-| CIDR | IPv4/IPv6 + `/0-9` | `10.0.0.0/8` |
+| CIDR | IPv4/IPv6 + `/0-9` | `198.51.100.0/24` |
 | Port | `0-9` | `8080` |
 
 **Rejected characters:** `` ` $ " \ ; | & > < ( ) { } `` — prevents shell injection
@@ -620,7 +620,7 @@ All validation uses strict character whitelists:
 # Test CLI validation
 nftban ban '; rm -rf /'           # Expected: "Invalid IP address"
 nftban ban '$(whoami)'            # Expected: "Invalid IP address"
-nftban ban '192.168.1.1; echo x'  # Expected: "Invalid IP address"
+nftban ban '192.0.2.1; echo x'  # Expected: "Invalid IP address"
 
 # Test IPC validation (Go daemon logs)
 journalctl -u nftband -f
@@ -637,8 +637,8 @@ grep "invalid IP" /var/log/nftban/daemon.log
 To avoid rejecting legitimate IPs:
 
 1. **IPv6 compressed notation** — `::1`, `fe80::1` are valid
-2. **CIDR notation** — `10.0.0.0/8` includes the slash
-3. **IPv4-mapped IPv6** — `::ffff:192.168.1.1` is handled
+2. **CIDR notation** — `198.51.100.0/24` includes the slash
+3. **IPv4-mapped IPv6** — `::ffff:192.0.2.1` is handled
 
 Validation functions are tested against RFC 5321 (IPv4) and RFC 4291 (IPv6) formats.
 

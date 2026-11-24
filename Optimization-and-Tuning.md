@@ -43,11 +43,11 @@ This page documents optional tools that reduce list sizes through CIDR aggregati
 CIDR aggregation merges overlapping and adjacent IP entries into compact CIDR blocks.
 
 ```
-Before:  192.168.1.0/24, 192.168.1.128/25, 192.168.2.0/24
-After:   192.168.1.0/24, 192.168.2.0/24
+Before:  192.0.2.0/24, 192.0.2.128/25, 198.51.100.0/24
+After:   192.0.2.0/24, 198.51.100.0/24
 
-Before:  10.0.0.0/24, 10.0.1.0/24
-After:   10.0.0.0/23
+Before:  192.0.2.0/25, 192.0.2.128/25
+After:   192.0.2.0/24
 ```
 
 ### Why It Matters
@@ -70,8 +70,8 @@ Full CIDR aggregation for both IPv4 and IPv6. Handles merging, normalization, an
 
 ```bash
 # IPv4 example
-echo -e "10.0.0.0/24\n10.0.1.0/24" | aggregate6 -4
-# Output: 10.0.0.0/23
+echo -e "192.0.2.0/25\n192.0.2.128/25" | aggregate6 -4
+# Output: 192.0.2.0/24
 
 # IPv6 example
 echo -e "2001:db8::/48\n2001:db8:1::/48\n2001:db8:2::/48\n2001:db8:3::/48" | aggregate6 -6
@@ -108,7 +108,7 @@ Built-in fallback. Removes exact duplicates and contained CIDRs. Does not merge 
 |-----------|-----------|---------|------|
 | IPv4 merge | Yes | Partial | No |
 | IPv6 merge | Yes | No | No |
-| Adjacent merge (10.0.0.0/24 + 10.0.1.0/24 = /23) | Yes | No | No |
+| Adjacent merge (192.0.2.0/25 + 192.0.2.128/25 = /24) | Yes | No | No |
 | Overlap absorption | Yes | Partial | No |
 | Duplicate removal | Yes | Yes | Yes |
 | External dependency | Yes (pip3) | Yes (package) | None |
@@ -164,8 +164,8 @@ After setup, verify the tool works:
 command -v aggregate6 netmask
 
 # Test IPv4 aggregation
-echo -e "10.0.0.0/24\n10.0.1.0/24" | aggregate6 -4
-# Expected: 10.0.0.0/23
+echo -e "192.0.2.0/25\n192.0.2.128/25" | aggregate6 -4
+# Expected: 192.0.2.0/24
 
 # Test IPv6 aggregation
 echo -e "2001:db8::/48\n2001:db8:1::/48" | aggregate6 -6
