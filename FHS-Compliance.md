@@ -329,9 +329,6 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-queue.service` | Queue processor |
 | `nftban-unified-exporter.service` | Unified metrics exporter |
 | `nftban-snapshot.service` | Stats snapshot |
-| `nftban-rollback.service` | Rollback service |
-| `nftban-suricata.service` | Suricata integration wrapper |
-| `nftban-suricata-update.service` | Suricata rule updater |
 | `nftban-firewall-init.service` | Firewall initialization |
 | `nftban-rebuild-recovery.service` | Rebuild recovery (post-failure) |
 | `nftban-soak.service` | Post-install soak validation |
@@ -344,7 +341,6 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-update-apply.service` | Update apply |
 | `nftban-pro-inventory.service` | Pro-tier inventory (where applicable) |
 | `nftban-pro-license.service` | Pro-tier license validator |
-| `nftban-suricata-stats.service` | Suricata stats |
 | `nftban-alert@.service` | Alert dispatch (templated) |
 
 ### Timer Units
@@ -357,10 +353,8 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-queue.timer` | Queue processing |
 | `nftban-unified-exporter.timer` | Metrics export |
 | `nftban-snapshot.timer` | Stats snapshot |
-| `nftban-rollback.timer` | Rollback cleanup |
 | `nftban-core-feeds.timer` | Threat feed update |
 | `nftban-core-geoip.timer` | GeoIP update |
-| `nftban-suricata-update.timer` | Suricata rule update |
 | `nftban-rebuild-recovery.timer` | Rebuild recovery |
 | `nftban-soak.timer` | Soak validation |
 | `nftban-report-daily.timer` | Daily report |
@@ -374,6 +368,8 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftban-pro-license.timer` | Pro license |
 
 (Specific schedules, calendars, and deltas live in [Systemd Units Overview](./Systemd-Units-Overview) and the unit files themselves; this page does not duplicate them to avoid drift.)
+
+The rollback and NFTBan Suricata wrapper units are not shipped (checked against `install/systemd/` at v1.237.0 and main `235af0fe`); see [Systemd Units Overview](Systemd-Units-Overview) for retired units.
 
 ---
 
@@ -436,7 +432,7 @@ Both locations are picked up by polkitd at runtime; the difference is purely pac
 | `20-nftban-auditor.rules` | `nftban-auditor` | Read-only status queries |
 | `30-nftban-panel.rules` _(retired v1.137)_ | — | **Not shipped.** Only `10-nftban-systemd.rules` + `20-nftban-auditor.rules` are installed |
 
-The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting** only. No wildcards or prefix matching. See [Polkit](./Polkit) for the full allowlist.
+The operator rule (`10-nftban-systemd.rules`) uses **explicit unit whitelisting** only. No wildcards or prefix matching. See [Security Architecture › Polkit Integration](Security-Architecture#polkit-integration) for the full allowlist.
 
 ---
 
@@ -524,9 +520,9 @@ Auto-heal (`nftban-health.service`) handles non-root operations automatically. R
 - [install/systemd/tmpfiles.d/nftban.conf](https://github.com/itcmsgr/nftban/blob/main/install/systemd/tmpfiles.d/nftban.conf) — Directory creation (generated)
 - [install/systemd/sysusers.d/nftban.conf](https://github.com/itcmsgr/nftban/blob/main/install/systemd/sysusers.d/nftban.conf) — User/group creation (generated)
 - [Linux FHS 3.0 Specification](https://refspecs.linuxfoundation.org/FHS_3.0/fhs-3.0.html)
-- [Configuration](./Configuration)
+- [Configuration Reference](Configuration-Reference)
 - [Security Architecture](./Security-Architecture#access-control-model)
-- [Polkit](./Polkit)
-- [Health Checks](./Health-Checks)
+- [Security Architecture › Polkit Integration](Security-Architecture#polkit-integration)
+- [Health Model](Health-Model)
 
 > See also: [Logging, Rotation & Retention](Logging-Rotation-and-Retention) and [Audit Reports & Compliance](Audit-Reports-and-Compliance) for path-specific operational detail.

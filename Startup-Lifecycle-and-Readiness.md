@@ -198,7 +198,7 @@ systemctl show nftband.service \
 **2. Read the lifecycle phases from the journal:**
 
 ```
-journalctl -u nftban.service \
+journalctl -u nftband.service \
   --since "-10 minutes" \
   --no-pager | grep -E 'event=startup_phase|event=startup_pending'
 ```

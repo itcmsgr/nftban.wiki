@@ -221,8 +221,8 @@ commands that report health must read from this binary's output. Since v1.83.0
 
 | Code | Severity | Meaning |
 |---|---|---|
-| VAL-TIMER-001 | warn | Zero nftban timers active |
-| VAL-TIMER-002 | error | Critical timers missing (maintenance, watchdog) |
+| VAL-TIMER-001 | error | Zero nftban timers active |
+| VAL-TIMER-002 | warn | Timer query failed |
 
 ---
 

@@ -177,7 +177,7 @@ Retired units no longer shipped in v1.237.0: `nftban-api.service`,
 ships no Suricata service, rule-management or update timer (Suricata units retired in
 v1.228.2).
 
-> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also shipped `nftban-ui.service`, `nftban-ui-auth.service`, and `nftban-ui-auth.socket` (Web GUI + PAM auth). All three were retired in v1.100.1b.A and removed entirely by v1.100.1b.D. On upgrade from a pre-v1.100.1b.A install, package `prerm` / `%pre` hooks stop, disable, mask, and remove the orphaned units. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
+> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also shipped `nftban-ui.service`, `nftban-ui-auth.service`, and `nftban-ui-auth.socket` (Web GUI + PAM auth). All three were retired in v1.100.1b.A and removed entirely by v1.100.1b.D. On upgrade from a pre-v1.100.1b.A install, package `prerm` / `%pre` hooks stop, disable, mask, and remove the orphaned units. See [archive/Web-GUI-and-nftban-ui-retired](Web-GUI-and-nftban-ui-retired).
 
 ---
 
@@ -187,8 +187,8 @@ Since v1.83.0, the Go validator checks timer liveness:
 
 | Finding | Severity | Meaning |
 |---|---|---|
-| VAL-TIMER-001 | warn | Zero nftban timers active |
-| VAL-TIMER-002 | error | Timer query failed |
+| VAL-TIMER-001 | error | Zero nftban timers active |
+| VAL-TIMER-002 | warn | Timer query failed |
 
 If no timers are active, maintenance, feed sync, and metrics export do not
 run. The system may function structurally but operational health degrades

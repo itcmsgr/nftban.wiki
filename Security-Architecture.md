@@ -1,6 +1,7 @@
 # Security Architecture
 
-> Last verified: v1.218.7
+> Last verified: v1.218.7. Polkit unit lists, service examples and the daily health run
+> re-checked against v1.237.0 and main `235af0fe` (rule file identical in both).
 
 NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group access-control model (`nftban` operator, `nftban-auditor` read-only). Approved service actions are mediated by Polkit, so routine service management does not require blanket sudo — but root retains full privilege, and repair, ownership, and trusted-manifest operations remain root-only. sudo is not cryptographically prevented from reaching root-owned commands; the boundary is authorization policy, not an absolute block.
 
@@ -10,7 +11,7 @@ NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group ac
 
 - [Reporting Vulnerabilities](#reporting-vulnerabilities)
 - [Access Control Model](#access-control-model)
-  - [nftban Group](#nftban-group-operators)
+  - [nftban Group](#nftban-group-service)
   - [nftban-auditor Group](#nftban-auditor-group-read-only)
   - [Permission Matrix](#permission-matrix)
   - [Adding Users](#adding-users)
@@ -22,7 +23,7 @@ NFTBan uses Polkit-based privilege separation, FHS auto-heal, and a two-group ac
 - [FHS Auto-Heal](#fhs-auto-heal)
   - [How It Works](#how-it-works)
   - [Commands](#commands)
-  - [Automatic Daily Heal](#automatic-daily-heal)
+  - [Daily health run](#daily-health-run)
   - [FHS Compliance Reporting](#fhs-compliance-reporting)
 - [FHS Directory Specification](#fhs-directory-specification)
 - [Security Testing](#security-testing)
@@ -87,23 +88,28 @@ System group for daemon operations and Polkit-based service management.
 **Service management (no sudo via Polkit):**
 
 ```bash
-systemctl start nftban-core.service
-systemctl stop nftban-login-monitor.service
+systemctl restart nftband.service
 systemctl restart nftban-core-feeds.service
 systemctl enable nftban-core-geoip.timer
 systemctl restart suricata.service
 systemctl daemon-reload
 ```
 
-**Allowed units (whitelist in Polkit rule):**
+**Allowed units (whitelist in Polkit rule, `packaging/polkit-1/rules.d/10-nftban-systemd.rules:86-143`):**
 
-- `nftband.service`, `nftban-core.service`, `nftban-core-feeds.service/.timer`
-- `nftban-core-geoip.service/.timer`, `nftban-login-monitor.service`
+- `nftband.service`
+- `nftban-core-feeds.service/.timer`, `nftban-core-geoip.service/.timer`
 - `nftban-health.service/.timer`, `nftban-health-fix.service`
 - `nftban-maintenance.service/.timer`, `nftban-watchdog.service/.timer`
 - `nftban-queue.service/.timer`, `nftban-unified-exporter.service/.timer`
-- `nftban-snapshot.service/.timer`, `nftban-rollback.service/.timer`
-- `suricata.service`, `suricata-update.service/.timer`
+- `nftban-snapshot.service/.timer`, `nftban-rebuild-recovery.service/.timer`
+- `nftban-firewall-validate.service`
+- `nftban-login-monitor.service` (listed in the rule, but no such unit ships: LoginMon runs
+  inside `nftband`)
+- native `suricata.service`, `suricata-update.service/.timer`
+
+The NFTBan Suricata wrapper units were removed from the rule in v1.228.2 when they stopped
+shipping.
 
 **CLI commands:**
 
@@ -121,7 +127,7 @@ nftban geoban ban CN
 nftban whitelist add 192.0.2.10
 ```
 
-> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also exposed a Web GUI (`https://SERVER:3940`, PAM-authenticated) for `nftban` group members — dashboard, ban/unban, whitelist, module configuration, reports. The GUI was retired in v1.100.1b.A and removed entirely by v1.100.1b.D; current releases provide CLI access only. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
+> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also exposed a Web GUI (`https://SERVER:3940`, PAM-authenticated) for `nftban` group members — dashboard, ban/unban, whitelist, module configuration, reports. The GUI was retired in v1.100.1b.A and removed entirely by v1.100.1b.D; current releases provide CLI access only. See [archive/Web-GUI-and-nftban-ui-retired](Web-GUI-and-nftban-ui-retired).
 
 ### `nftban-auditor` Group (Read-Only)
 
@@ -139,8 +145,8 @@ Security auditors and compliance officers with read-only access.
 **Allowed systemd actions (via Polkit):**
 
 ```bash
-systemctl status nftban-core.service    # service status
-systemctl show nftban-core.service      # service properties
+systemctl status nftband.service        # service status
+systemctl show nftband.service          # service properties
 systemctl is-active nftban-*.service    # check if running
 systemctl is-enabled nftban-*.service   # check if enabled
 systemctl is-failed nftban-*.service    # check if failed
@@ -228,7 +234,7 @@ NFTBan uses Polkit instead of sudo for privilege separation. No root escalation,
 Members of the `nftban` group may run a fixed verb set (`start`, `stop`, `restart`, `reload`,
 `enable`, `disable`, `try-restart`, `reload-or-restart`, `try-reload-or-restart`) against an
 **explicit allowlist of unit names only** — no wildcard or prefix matching. The allowlist is the
-canonical NFTBan and wrapper units plus native `suricata.service` / `suricata-update.*`; any
+canonical NFTBan units plus native `suricata.service` / `suricata-update.*`; any
 other unit (for example `nftban-backdoor.service`) is rejected. `daemon-reload` is permitted for
 the group. There is no polkit authorization for `nft` and no `pkexec`.
 
@@ -266,11 +272,8 @@ polkit.addRule(function (action, subject) {
             "nftban-queue.service", "nftban-queue.timer",
             "nftban-unified-exporter.service", "nftban-unified-exporter.timer",
             "nftban-snapshot.service", "nftban-snapshot.timer",
-            "nftban-rollback.service", "nftban-rollback.timer",
             "nftban-rebuild-recovery.service", "nftban-rebuild-recovery.timer",
             "nftban-firewall-validate.service",
-            "nftban-suricata.service",
-            "nftban-suricata-update.service", "nftban-suricata-update.timer",
             "nftban-login-monitor.service",
             "suricata.service",
             "suricata-update.service", "suricata-update.timer"
@@ -502,7 +505,7 @@ nftban health fix all
 
 ```bash
 # As user in nftban group
-systemctl restart nftban-core.service
+systemctl restart nftband.service
 # Expected: Succeeds without password prompt
 ```
 

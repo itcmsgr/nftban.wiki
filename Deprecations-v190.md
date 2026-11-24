@@ -40,7 +40,7 @@ the canonical metrics or architecture surface.
 | Transitional handling | Package upgrade hooks (DEB `prerm`, RPM `%pre`) stop, disable, mask, and remove orphaned units + binaries on existing installs |
 | CLI surface | `nftban gui` and `nftban health gui` subcommands removed in v1.100.1b.C2 |
 
-See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired) for the full historical record.
+See [archive/Web-GUI-and-nftban-ui-retired](Web-GUI-and-nftban-ui-retired) for the full historical record.
 
 ### Sampler (`internal/metrics/sampler.go`)
 

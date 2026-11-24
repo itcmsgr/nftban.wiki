@@ -24,12 +24,10 @@ rather than hand-editing.
 | Watchdog (pressure) | `nftban-watchdog.timer` | 120 s | yes | no adaptive resource control |
 | Unified metrics export | `nftban-unified-exporter.timer` | 60 s active (45 s boot) | yes | Prometheus textfile goes stale |
 | Snapshot | `nftban-snapshot.timer` | hourly | yes | fewer restore points |
-| Rollback monitoring | `nftban-rollback.timer` | event-driven (30 s jitter) | — | rollback deadline handling |
 | Rebuild recovery | `nftban-rebuild-recovery.timer` | 60 s after boot (no catch-up) | **no** | boot-time rebuild recovery only |
 | BotScan collection | `nftban-botscan-collector.timer` | 5 min active (2 min boot) | yes | access-log spool not collected |
 | BotScan scanning | `nftban-botscan.timer` | 10 min active (5 min boot) | yes | exploit scan delayed; no new BotScan bans |
 | RBL check | `nftban-rbl-check.timer` | 02:00 + 14:00 | yes | reputation not re-checked (observe-only) |
-| Suricata rule update | `nftban-suricata-update.timer` | Sun 03:40 | yes | Suricata rules age |
 | DNS tunnel scan | `nftban-tunnel.timer` | every 5 min (`*:0/5`) | yes | advisory only; no enforcement change |
 | Daily report | `nftban-report-daily.timer` | daily 06:00 | yes | no daily report generated |
 | Update check | `nftban-update-check.timer` | daily 03:30 | yes | update availability not refreshed |

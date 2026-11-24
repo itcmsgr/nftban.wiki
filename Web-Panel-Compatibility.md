@@ -21,7 +21,7 @@ NFTBan integration with web hosting control panels -- auto-detection, firewall r
   - [Port Management](#port-management)
   - [nftables Isolation](#nftables-isolation)
   - [xtables Compatibility](#xtables-compatibility)
-- [Panel Service Accounts](#panel-service-accounts)
+- [Panel Service Accounts (retired)](#panel-service-accounts-retired-v1137--historical)
   - [Security Model](#security-model)
   - [Service Accounts](#service-accounts)
   - [Creating Service Accounts](#creating-service-accounts)
@@ -561,14 +561,17 @@ For the full permission matrix, see [Security Architecture - Permission Matrix](
 
 ## Login Monitoring
 
-NFTBan monitors panel login attempts using the `nftban-login-monitor` daemon.
+As of v1.237.0, panel login failures are read by the LoginMon module inside `nftband`
+(there is no separate login-monitor daemon). The panel detector
+(`internal/loginmon/detector/panel.go`) adds 20 to the source address's score for each
+failed panel login (`ScoreDelta: 20`, `panel.go:194,237,257`); when the score reaches the
+ban threshold the address is banned.
 
-### Detection Patterns
+Which panel logs are read, and from which path, is listed in
+[Login Monitoring › How It Works](Login-Monitoring#how-it-works) (DirectAdmin `login.log`/`security.log`,
+cPanel `/usr/local/cpanel/logs/access_log`, Plesk `/var/log/plesk/panel.log`).
 
-The panel detector (`pkg/loginmon/detector/panel.go`) uses signal-based detection:
-
-| Panel | Log Pattern |
-|-------|-------------|
+-------|-------------|
 | DirectAdmin | `FAILED LOGIN ... IP=<ip>` |
 | cPanel | `FAILED LOGIN ... ip=<ip>` or `failed/invalid/blocked ... from <ip>` |
 | Plesk | `Authentication failed ... from <ip>` |
@@ -759,7 +762,7 @@ Tests verify:
 ## Related Documentation
 
 - [Installation Guide](Installation-Guide) - Full installation guide
-- [Installation Guide - Firewall Conflicts](Installation-Guide#firewall-conflict-detection) - Firewall conflict resolution
+- [Installation Guide - Conflict detection](Installation-Guide#conflict-detection) - Firewall conflict resolution
 - [CLI Commands Reference](CLI-Commands-Reference) - Complete CLI reference
 - [Configuration Reference](Configuration-Reference) - All configuration options
 - [Security Architecture](Security-Architecture) - Security model

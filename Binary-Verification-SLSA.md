@@ -55,7 +55,7 @@ NFTBan distributes the pre-built Go binary `nftban-core` with **SLSA Level 3** p
   `nftban-core-linux-amd64` and its provenance `nftban-core-linux-amd64.intoto.jsonl`;
   no ARM64 binary is published.
 
-> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also shipped `nftban-ui` (Web GUI server, port 3940) and `nftban-ui-auth` (PAM authentication daemon). Both were retired in v1.100.1b.A and removed entirely by v1.100.1b.D. SLSA build coverage now applies only to `nftban-core`. See [archive/Web-GUI-and-nftban-ui-retired](archive/Web-GUI-and-nftban-ui-retired).
+> **Historical note (≤ v1.100.0).** Releases up to v1.100.0 also shipped `nftban-ui` (Web GUI server, port 3940) and `nftban-ui-auth` (PAM authentication daemon). Both were retired in v1.100.1b.A and removed entirely by v1.100.1b.D. SLSA build coverage now applies only to `nftban-core`. See [archive/Web-GUI-and-nftban-ui-retired](Web-GUI-and-nftban-ui-retired).
 
 ---
 
