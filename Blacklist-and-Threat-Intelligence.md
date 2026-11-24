@@ -516,9 +516,9 @@ the set as part of the rebuild process.
 The following changes are merged on main for v1.238 and are **not** part of any
 released version. This page describes v1.237.0 until v1.238 is published.
 
-- NFTBan v1.238 adds the optional AbuseIPDB blacklist feed (`nftban feeds abuseipdb`); see
-  [AbuseIPDB Integration](AbuseIPDB-Integration). Manual incident reporting and IP reputation
-  lookup are planned for v1.239.
+- NFTBan v1.238 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
+  reputation lookup are planned for v1.239. Commands and setup: `nftban feeds abuseipdb`, see
+  [AbuseIPDB Integration](AbuseIPDB-Integration).
 - Opt-in per-feed expiry (`FEED_<NAME>_MAX_AGE`).
 - `nftban feeds status` and `nftban feeds list` show the last and next update per feed.
 - One downloader for every path; nothing is downloaded while the master switch is
