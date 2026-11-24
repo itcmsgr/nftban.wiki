@@ -297,6 +297,19 @@ See [Configuration Reference](Configuration-Reference) for all config keys.
 
 ---
 
+### Installation result report (Unreleased, v1.238)
+
+NFTBan sends the installation result only with explicit consent.
+
+Consent is `COMMUNITY_STATS_ENABLED=yes` in `/etc/nftban/conf.d/community_stats.conf`; without
+it nothing is sent and nothing is written. With consent, the report is sent once, over HTTPS,
+by DEB and RPM installs, and a failure does not fail the installation. It contains: `event`
+(`install_result`), `version`, `distro`, `arch`, `package_type` (`deb` or `rpm`),
+`health_state` (the protection verdict) and `timestamp`. No identifier is sent by default;
+with `COMMUNITY_STATS_ANONYMIZE=no` it also contains `node_id`, the random community
+participant id created when you opted in. The receiving server sees the connection's source
+IP address, which is not part of the report.
+
 ## Updating / Upgrading NFTBan
 
 There are two supported paths. Use the package path when you manage NFTBan with your
