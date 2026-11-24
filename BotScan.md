@@ -118,6 +118,30 @@ to the nftables ban set. Both IPv4 and IPv6 sources are handled. No new nftables
 rules or schema fields are introduced by the access-log detectors — they feed the
 existing ban/enforcement path.
 
+### Known issues (v1.237.0)
+
+Measured on lab hosts running v1.237.0, with BotGuard enabled (the normal path, where
+BotScan signals go through BotGuard):
+- **The requested ban duration is not kept.** BotScan's per-rule duration (for example
+  `BOTSCAN_404_BAN`, `BOTSCAN_ENDPOINT_FLOOD_BAN`) travels with the signal, but the ban
+  that reaches the blacklist carries none, so the daemon's 1-hour default applies and the
+  ban is escalated (`bans.log` shows `3600` for these bans).
+- **A short request becomes a blacklist ban as well as a throttle.** A signal asking for
+  1800 s or less becomes BotGuard "grey" (throttle); BotGuard then also publishes a ban
+  event for that change, so the address is additionally banned for 1 hour.
+- **`bans.log` records BotScan bans as `ddos`** (or as `manual` when BotScan runs outside
+  the processor and calls `nftban ban --source botscan`). Use `botscan.log` to see that
+  BotScan made the decision; `src_ddos` counters include these bans.
+
+**Unreleased (v1.238, pending merge of #1520 and #1517; to be re-checked on the final
+release commit):**
+- a grey decision stays a throttle in `http_bot_grey` with no blacklist entry;
+- a BotScan ban lasts the requested duration, capped at BotGuard's ban TTL;
+- `bans.log` records these bans as `botscan`; class, duration and kernel set are
+  unchanged by the label. There is no separate `src_botscan` counter.
+
+The BotGuard-disabled path keeps its fixed mapping (grey 3600 s, ban 86400 s).
+
 ---
 
 ## Verification

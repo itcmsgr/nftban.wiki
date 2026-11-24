@@ -259,7 +259,13 @@ systemctl is-active nftband
 **Cause:** Module enabled but kernel objects not loaded (failed enable, or
 objects lost after rebuild without BotGuard enabled — the BOTGUARD-REBUILD-UX
 bug fixed in v1.79.4).
-**Fix:** `nftban botguard enable` or `nftban firewall rebuild`
+**Fix:** `nftban botguard enable` or `nftban firewall rebuild`. As of v1.237.0
+`botguard enable` also writes `HTTP_BOTGUARD_ENABLED=true`; use it when you want the
+module on.
+
+**Unreleased (v1.238, pending merge of #1513; to be re-checked on the final release
+commit):** `nftban botguard apply` re-applies the rules without changing the operator's
+setting; the firewall rebuild uses it instead of `botguard enable`.
 
 ### DEGRADED: ENABLED + PRESENT but daemon STOPPED
 
@@ -298,6 +304,13 @@ until they expire. Not DEGRADED.
 
 ## Limitations
 
+- **State changes also publish a ban event (v1.237.0, from code reading).** BotGuard
+  publishes a ban event when an address changes state, not only for a ban decision, and
+  that event carries no duration, so the daemon adds a 1-hour blacklist ban. For the
+  grey (throttle) state this was measured with BotScan signals (see
+  [BotScan › Known issues](BotScan#known-issues-v12370)); for other states it is not
+  verified at run time. Unreleased (v1.238, pending merge of #1520; to be re-checked on
+  the final release commit): the event is published only for a ban decision.
 - **No dedicated named counter.** BotGuard enforcement evidence comes from set
   population, not from a `botguard_drop` counter. The chain uses inline
   counters referencing `total_input_drop` which is a shared aggregate —
