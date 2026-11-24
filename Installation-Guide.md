@@ -445,6 +445,28 @@ DEB purge copies `/etc/nftban` (and `/var/lib/nftban/state`) to
 `/var/tmp/nftban-config-backup-<timestamp>` before it removes `/etc/nftban`. RPM
 removal leaves `/etc/nftban` in place.
 
+**Unreleased (v1.238, #1508; DEB only).** The backup is a private directory created
+with `mktemp -d /var/tmp/nftban-config-backup-XXXXXXXX` (`root:root 0700`) holding
+`0600` tar archives:
+- `apt remove` takes the copy, because it is the last step that still sees the shipped
+  config files (dpkg deletes them right after);
+- `apt purge` reuses that copy only if it is still valid (`root:root 0700`, not a
+  symlink, archive present), adds `etc-nftban-at-purge.tar`, and deletes `/etc/nftban`
+  and `/var/lib/nftban` only when a backup exists;
+- the purge prints where the backup is, what it contains, how to remove it, and a
+  restore command that checks ownership and mode before it extracts.
+
+Edits made to shipped config files after `apt remove` are deleted by dpkg before the
+purge runs; the remove step says so. The backup is kept until you delete it.
+
+**Unreleased (v1.238, pending merge of #1523; to be re-checked on the final release
+commit).** Package removal deletes the `nftban` tables only while it holds the firewall
+write lock (`/run/nftban-writers/nft_writers.lock`, waiting at most 60 s). If another
+writer keeps the lock, the tables are left in place, the existing nftban rules stay
+active, and removal prints a command for root that removes them later under the same
+lock:
+`flock -w 60 /run/nftban-writers/nft_writers.lock sh -c 'nft delete table ip nftban; nft delete table ip6 nftban'`.
+
 **Firewall restoration:** uninstalling NFTBan does not re-arm a firewall it took over
 (CSF, firewalld, UFW). The reverse of takeover is `nftban firewall restore <target>`
 (for example `nftban firewall restore csf`), or
