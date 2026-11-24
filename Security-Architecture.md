@@ -387,9 +387,10 @@ Summary: Fixed 5 items | Needs root: 3 items
 → nftban health fix all
 ```
 
-### Automatic Daily Heal
+### Daily health run
 
-**Timer:** `nftban-health.timer` — runs daily at 03:00 with 30m jitter.
+**Timer:** `nftban-health.timer` — runs daily at 03:00 (up to 10 min random delay) and
+15 min after boot.
 
 ```ini
 # /etc/systemd/system/nftban-health.service
