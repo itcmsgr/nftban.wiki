@@ -115,10 +115,10 @@ the safe place for operator customization.
 
 ## Wizard and profiles
 
-As of v1.237.0, `nftban wizard` (and applying a profile through it) writes
+As of v1.237.0, `nftban wizard` writes
 `/etc/nftban/nftban.conf.local` as a whole new file (no merge, no backup): settings already in that file, such as `SSH_PORT`,
 `TCP_PORTS_IN` or the feeds master switch, are lost. Copy the file before you run the
-wizard or apply a profile.
+wizard.
 
 **Unreleased (v1.238, pending merge of #1511 in group G1, #1524; to be re-checked on the
 final release commit):** the wizard and `nftban profile` update only their own keys in
