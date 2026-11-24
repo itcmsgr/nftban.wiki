@@ -5,6 +5,9 @@
 > commit: the pending feeds change #1509 (group G1, #1524) changes `nftban feeds status`,
 > `list`, `--help` and their JSON.
 
+NFTBan v1.238 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
+reputation lookup are planned for v1.239.
+
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
 with your own AbuseIPDB API key and adds it to NFTBan's threat-feed blocking, like any
 other feed. It is **off by default** and needs a key.
@@ -145,9 +148,10 @@ snapshot stays on disk (`install/config/feeds.conf:168-171`).
 
 ## What it does not do
 
-- **No lookup** of single addresses against AbuseIPDB, and **no reporting** of attacks to
-  AbuseIPDB. Both are proposals, not implemented ("Remote lookup and reporting: not
-  available", `cmd_feeds.sh:1070,1082`).
+- **No incident reporting and no IP reputation lookup in v1.238.** Manual incident
+  reporting and IP reputation lookup are planned for v1.239. No such command exists in
+  v1.238 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
+  `cmd_feeds.sh:1070,1082`).
 - No per-address confidence score in the firewall: the configured minimum filters the
   download; the kernel sets hold addresses only.
 - No refresh more often than `MIN_INTERVAL` or the provider allows.
