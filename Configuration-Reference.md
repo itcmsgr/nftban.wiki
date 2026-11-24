@@ -113,9 +113,36 @@ the safe place for operator customization.
 
 ---
 
+## Wizard and profiles
+
+As of v1.237.0, `nftban wizard` (and applying a profile through it) writes
+`/etc/nftban/nftban.conf.local` as a whole new file (no merge, no backup): settings already in that file, such as `SSH_PORT`,
+`TCP_PORTS_IN` or the feeds master switch, are lost. Copy the file before you run the
+wizard or apply a profile.
+
+**Unreleased (v1.238, pending merge of #1511 in group G1, #1524; to be re-checked on the
+final release commit):** the wizard and `nftban profile` update only their own keys in
+`nftban.conf.local`.
+
 ## Module Enable/Disable Keys
 
 These master switches control the config axis for each module.
+
+As of v1.237.0 the readers of these switches do not agree on every file and value: the
+firewall rebuild gate ignores the central `nftban.conf.local` and accepts
+`true|yes|1|on|enabled`, while the DDoS and PortScan daemon readers read the central file
+last and accept only `true` (the BotGuard daemon reader looks for the central file in
+`/etc/nftban/conf.d/` and so never finds it). Keep each switch in one place, as `"true"` or `"false"`, and use
+`nftban <module> enable|disable` rather than editing files.
+
+**Unreleased (v1.238, pending merge of #1513; to be re-checked on the final release
+commit):** one rule for DDoS, PortScan and BotGuard in every reader:
+`conf.d/<module>/main.conf` < `main.conf.local` < central `nftban.conf.local` (an
+explicit central value wins); true values are `true|yes|1|on|enabled`, any other value
+is off and reported as invalid with its file. `enable`/`disable` write only to an
+operator file and print the effective value and its file. An upgrade from an earlier
+release stops before any change when the new rule would change a module's decision on
+the host, and names the module, key and files.
 
 ### `HTTP_BOTGUARD_ENABLED`
 
