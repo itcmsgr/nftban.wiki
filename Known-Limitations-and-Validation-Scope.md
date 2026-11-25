@@ -282,18 +282,23 @@ A repair of the alert reader, writer and rotation is planned for a later release
 > Wording pending owner approval. Merged on main for v1.238 (#1504, which supersedes
 > #1501); not part of any released version. Verified with test credentials only.
 
-In the releases listed below, a credential could become visible to other users of the
-host or to anyone reading its logs, when the related feature is in use:
+In the releases listed below, a credential could become readable by other local users of the
+host, or by anyone who reads its logs, when the related feature is in use. v1.238 removes
+these paths.
 
-| Credential | How it could be seen | Affected releases | Condition |
-|---|---|---|---|
-| MaxMind licence key | printed in the error text of a failed GeoIP database download, which the weekly `nftban-core-geoip.service` writes to its journal | v1.0.27 through v1.237.0 | MaxMind configured and a download fails |
-| Portal API key | visible in the process arguments of each export request | v1.15.0 through v1.237.0 | portal export enabled (off by default) |
-| Pro token | visible in the process arguments of enrolment, licence-check and inventory requests | v1.0.28 through v1.237.0 | host enrolled in Pro |
+| Credential | Where it was exposed | Releases affected (from the code) | Exposure observed at run time | Condition |
+|---|---|---|---|---|
+| MaxMind licence key | In the error message of a failed GeoIP database download: the full download address, including `license_key=…`, was printed to the terminal and, for the weekly update, to the journal of `nftban-core-geoip.service`. | v1.0.27 through v1.237.0 | v1.237.0: written to the journal (the released binary, with a test key) | MaxMind is the GeoIP source and a download fails |
+| Portal API key | On the command line of the `curl` process that sends each portal export (`Authorization: Bearer …`): local users with permission to inspect that process's arguments could read the credential while the request was running. | v1.15.0 through v1.237.0 | v1.237.0: the `curl` arguments, recorded in a test of the scripts with test credentials | Portal export is enabled (off by default) |
+| Pro token | On the command line of the `curl` processes for Pro enrolment, licence checks and inventory submission: local users with permission to inspect that process's arguments could read the credential while the request was running. | v1.0.28 through v1.237.0 | v1.237.0: the `curl` arguments of the licence check, recorded in a test of the scripts with test credentials; enrolment and inventory submission were not tested end to end | The host is enrolled in NFTBan Pro |
 
-With #1504: the MaxMind key is no longer printed when a download fails; the portal API key
-and the Pro token are no longer visible in process arguments; the portal refuses
-non-`https` URLs.
+"Releases affected (from the code)" starts at the first release whose code puts the
+credential in that place. Run-time exposure was observed for v1.237.0 only, with test
+credentials; for earlier releases it is not confirmed at run time.
+
+v1.238: the MaxMind key is removed from download error messages; the portal API key and the
+Pro token are passed to `curl` in a temporary file readable only by its owner, never on the
+command line; the portal export refuses non-`https` addresses (#1504).
 
 **Recommended after upgrading.** Rotate a credential if the host ran an affected release
 with that feature in use, and either untrusted local users had access or the journal or

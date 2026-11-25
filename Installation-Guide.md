@@ -301,14 +301,26 @@ See [Configuration Reference](Configuration-Reference) for all config keys.
 
 NFTBan sends the installation result only with explicit consent.
 
-Consent is `COMMUNITY_STATS_ENABLED=yes` in `/etc/nftban/conf.d/community_stats.conf`; without
-it nothing is sent and nothing is written. With consent, the report is sent once, over HTTPS,
-by DEB and RPM installs, and a failure does not fail the installation. It contains: `event`
-(`install_result`), `version`, `distro`, `arch`, `package_type` (`deb` or `rpm`),
-`health_state` (the protection verdict) and `timestamp`. No identifier is sent by default;
-with `COMMUNITY_STATS_ANONYMIZE=no` it also contains `node_id`, the random community
-participant id created when you opted in. The receiving server sees the connection's source
-IP address, which is not part of the report.
+**When a report is sent.** Only if `COMMUNITY_STATS_ENABLED=yes` is set in
+`/etc/nftban/conf.d/community_stats.conf`. When COMMUNITY_STATS_ENABLED is not set to yes, the
+installer neither writes nor sends an installation result report. With it, DEB and RPM
+installations send the report once, over HTTPS. A failed send does not fail the installation.
+
+**What the report contains.** The payload fields are `event` (`install_result`), `version`,
+`distro`, `arch`, `package_type` (`deb` or `rpm`), `health_state` (the firewall protection
+verdict) and `timestamp`.
+
+**Two settings with different roles.**
+- `COMMUNITY_STATS_ENABLED` decides **whether** anything is sent.
+- `COMMUNITY_STATS_ANONYMIZE` decides **whether the payload carries an identifier**. With the
+  default (`yes`) the payload contains no identifier field. With `no` it adds `node_id`: the
+  random participant id created when you opted in, not derived from the machine.
+
+The receiving server sees the source IP address of the connection; that address is not a
+field of the payload.
+
+Details, including the daily statistics submission: [Community Statistics and
+Consent](Community-Statistics-and-Consent).
 
 ## Updating / Upgrading NFTBan
 
