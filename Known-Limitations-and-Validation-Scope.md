@@ -279,9 +279,6 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ## Unreleased (v1.238): credential exposure in earlier releases
 
-> Wording pending owner approval. Merged on main for v1.238 (#1504, which supersedes
-> #1501); not part of any released version. Verified with test credentials only.
-
 In the releases listed below, a credential could become readable by other local users of the
 host, or by anyone who reads its logs, when the related feature is in use. v1.238 removes
 these paths.

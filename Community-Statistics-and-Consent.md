@@ -10,7 +10,7 @@ controlled by the same consent setting.
 |---|---|---|
 | When | once: by the first DEB or RPM installation or upgrade that runs with consent (a marker file prevents repeats) | once a day, by `nftban-community-stats.timer` (daily, up to 30 min random delay) |
 | Sent only if | `COMMUNITY_STATS_ENABLED=yes` | `COMMUNITY_STATS_ENABLED=yes` |
-| Identifier | none by default; `node_id` only if `COMMUNITY_STATS_ANONYMIZE=no` | `anonymous_install_id` (random, created at opt-in) |
+| Identifier | none by default; `node_id` only if `COMMUNITY_STATS_ANONYMIZE=no` and a participant ID is configured | `anonymous_install_id` (random, created at opt-in), always, regardless of `COMMUNITY_STATS_ANONYMIZE` |
 | Destination | `https://pro.nftban.com/api/v1/install-result` | `https://stats.nftban.com/api/v1/community` |
 
 All settings live in `/etc/nftban/conf.d/community_stats.conf`.
@@ -40,9 +40,11 @@ Sent once, with consent only: the first installation or upgrade that runs with c
 **Fields:** `event` (`install_result`), `version`, `distro`, `arch`, `package_type` (`deb` or `rpm`),
 `health_state` (the firewall protection verdict) and `timestamp`.
 
-**Identifier:** `COMMUNITY_STATS_ANONYMIZE` decides whether the payload carries one. With the default
-(`yes`) there is no identifier field. With `no` the payload adds `node_id`, the random participant id
-from opt-in (`nftban_pro.sh:1160-1231`).
+**Fields, value of `package_type`:** `deb`, `rpm`, or `unknown` (`nftban_pro.sh:1186-1190`).
+
+**Identifier:** by default the report contains no installation identifier. If
+`COMMUNITY_STATS_ANONYMIZE=no` and a community participant ID is configured, the report includes that
+ID as `node_id` (`nftban_pro.sh:1173-1174,1204`).
 
 See also [Installation Guide › Installation result report](Installation-Guide#installation-result-report-unreleased-v1238).
 
@@ -64,9 +66,11 @@ Sent by `nftban-community-stats.timer` (`nftban pro community submit`), with con
   and the age bucket of the last validation;
 - whether alerting, the API, metrics, RBL monitoring and Suricata are configured (classes, not values).
 
-**Identifier:** `anonymous_install_id`, the random participant id created at opt-in. It is not derived
-from the machine. Successive reports remain linkable while the same id is reused.
-`COMMUNITY_STATS_ANONYMIZE` does not change the daily report.
+**Identifier:** the daily submission uses the schema 3 field `anonymous_install_id`: the random
+participant ID created at opt-in (`COMMUNITY_STATS_ID`), not derived from the machine
+(`nftban_pro.sh:950,1043`). It is sent **regardless of `COMMUNITY_STATS_ANONYMIZE`**, which applies only
+to the installation result report. Successive daily submissions with the same ID can therefore be linked
+to each other.
 
 **Not sent:** addresses, host names, bans, configuration values, credentials.
 

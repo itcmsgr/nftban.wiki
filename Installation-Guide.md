@@ -307,17 +307,17 @@ installer neither writes nor sends an installation result report. With it, DEB a
 installations send the report once, over HTTPS. A failed send does not fail the installation.
 
 **What the report contains.** The payload fields are `event` (`install_result`), `version`,
-`distro`, `arch`, `package_type` (`deb` or `rpm`), `health_state` (the firewall protection
-verdict) and `timestamp`.
+`distro`, `arch`, `package_type` (`deb`, `rpm`, or `unknown`), `health_state` (the firewall
+protection verdict) and `timestamp`.
 
 **Two settings with different roles.**
-- `COMMUNITY_STATS_ENABLED` decides **whether** anything is sent.
-- `COMMUNITY_STATS_ANONYMIZE` decides **whether the payload carries an identifier**. With the
-  default (`yes`) the payload contains no identifier field. With `no` it adds `node_id`: the
-  random participant id created when you opted in, not derived from the machine.
+- `COMMUNITY_STATS_ENABLED` controls whether the installer sends an installation result report.
+- By default, the report contains no installation identifier. If `COMMUNITY_STATS_ANONYMIZE=no`
+  and a community participant ID is configured, the report includes that ID as `node_id`. The
+  participant ID is random, created when you opted in, and not derived from the machine.
 
-The receiving server sees the source IP address of the connection; that address is not a
-field of the payload.
+The receiving server can see the connection's source IP address. The report itself contains no
+source IP field.
 
 Details, including the daily statistics submission: [Community Statistics and
 Consent](Community-Statistics-and-Consent).
