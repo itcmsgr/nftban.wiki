@@ -1,5 +1,7 @@
 # Large Set Management
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [Optimization & Tuning](Optimization-and-Tuning).
+
 **Added in:** v1.32.0
 **Scope:** Adaptive counting, cached metrics, global nft operation lock
 

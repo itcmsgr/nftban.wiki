@@ -1,5 +1,7 @@
 # Security CI/CD Pipeline
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. There is no current wiki guide for this topic; developer material lives in the repository (`docs/`, `CONTRIBUTING.md`).
+
 NFTBan employs a **defense-in-depth security strategy** with **20 automated workflows** and **16 dedicated security tools** that scan every commit, pull request, and release.
 
 ---

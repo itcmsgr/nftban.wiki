@@ -1,5 +1,7 @@
 # Performance Benchmarks
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [Optimization & Tuning](Optimization-and-Tuning).
+
 Performance analysis of NFTBan from v1.18.0 transport benchmarks through v1.32.0 cache-first architecture, with real kernel-level measurements across 5 lab servers and 3 kernel families.
 
 ---

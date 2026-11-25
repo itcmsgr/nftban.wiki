@@ -1,5 +1,7 @@
 # API Handlers Map
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. There is no current wiki guide for this topic; developer material lives in the repository (`docs/`, `CONTRIBUTING.md`).
+
 Documentation of NFTBan REST API endpoints, routing, and security middleware.
 
 ## Table of Contents

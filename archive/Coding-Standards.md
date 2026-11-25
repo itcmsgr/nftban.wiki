@@ -1,5 +1,7 @@
 # Coding Standards
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. There is no current wiki guide for this topic; developer material lives in the repository (`docs/`, `CONTRIBUTING.md`).
+
 Mandatory coding standards for all NFTBan bash scripts. Security is built-in from day one, not added later. Every script must follow strict safety standards to prevent bugs from hiding and ensure production reliability.
 
 ---

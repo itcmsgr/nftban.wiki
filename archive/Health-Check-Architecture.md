@@ -1,5 +1,7 @@
 # Health Check Architecture
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [Health & Validation](Health-Model).
+
 NFTBan's health check and auto-heal system for maintaining firewall reliability.
 
 ## Table of Contents

@@ -1,5 +1,7 @@
 # Web GUI and nftban-ui retired
 
+> **Archived.** Retirement record for the Web GUI (`nftban-ui`), kept for reference; it is not maintained. Current guide: [Deprecations (v1.90)](Deprecations-v190).
+
 > Type: Archive / Historical record
 > Scope: Web GUI (`nftban-ui`) and PAM auth daemon (`nftban-ui-auth`)
 > Status: **Retired in v1.100.1b.A**

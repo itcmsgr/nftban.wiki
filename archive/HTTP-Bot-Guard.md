@@ -1,5 +1,7 @@
 # HTTP Bot Guard
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [BotGuard](BotGuard).
+
 Intelligent HTTP/HTTPS crawler detection and protection using kernel-native suspect marking.
 
 **Version:** v1.20.0

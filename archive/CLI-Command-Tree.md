@@ -1,5 +1,7 @@
 # CLI Command Tree
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [CLI Commands Reference](CLI-Commands-Reference).
+
 Complete reference for the NFTBan command-line interface.
 
 ## Table of Contents

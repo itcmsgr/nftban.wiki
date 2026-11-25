@@ -1,5 +1,7 @@
 # Registry Architecture
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. There is no current wiki guide for this topic; developer material lives in the repository (`docs/`, `CONTRIBUTING.md`).
+
 NFTBan uses a unified registry system to maintain single sources of truth for commands, configuration, and reporting metadata.
 
 ## Overview

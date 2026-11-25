@@ -1,5 +1,7 @@
 # Queue and Mail Contract
 
+> **Archived.** This page describes an earlier NFTBan design and is kept for reference only; it is not maintained and may not match the current release. Current guide: [Communications & Notifications](Communications-and-Notifications).
+
 Interface contract for the task queue and mail delivery systems. All modules that interact with these systems MUST follow this contract.
 
 For all tunable variables, see [Configuration Reference](Configuration-Reference#task-queue-configuration).
