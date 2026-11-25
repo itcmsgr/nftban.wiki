@@ -2,7 +2,7 @@
 
 NFTBan integration with web hosting control panels -- auto-detection, firewall rules, and management.
 
-> **Retired (v1.137):** The `nftban-panel` privilege group, the `nftban-panelctl` wrapper, and `30-nftban-panel.rules` (described under "Panel Service Accounts" below) are **retired**. Current packages create only two groups — `nftban` (operator) and `nftban-auditor` (read-only). Panel **firewall** integration (port auto-detection/opening for cPanel / DirectAdmin / Plesk) is current and unaffected; the panel-group RBAC content below is kept for historical reference only.
+> **Retired (v1.137):** the `nftban-panel` privilege group, the `nftban-panelctl` wrapper and `30-nftban-panel.rules`. Current packages create only `nftban` (operator) and `nftban-auditor` (read-only); see [Panel access to NFTBan](#panel-access-to-nftban). Panel **firewall** integration (port auto-detection/opening for cPanel / DirectAdmin / Plesk) is current and unaffected.
 
 ---
 
@@ -21,11 +21,7 @@ NFTBan integration with web hosting control panels -- auto-detection, firewall r
   - [Port Management](#port-management)
   - [nftables Isolation](#nftables-isolation)
   - [xtables Compatibility](#xtables-compatibility)
-- [Panel Service Accounts (retired)](#panel-service-accounts-retired-v1137--historical)
-  - [Security Model](#security-model)
-  - [Service Accounts](#service-accounts)
-  - [Creating Service Accounts](#creating-service-accounts)
-  - [Allowed Operations](#allowed-operations)
+- [Panel access to NFTBan](#panel-access-to-nftban)
 - [Login Monitoring](#login-monitoring)
 - [Configuration Files](#configuration-files)
 - [Troubleshooting](#troubleshooting)
@@ -505,57 +501,15 @@ NFTBAN_SKIP_XTABLES_FIX=1 ./install.sh
 
 ---
 
-## Panel Service Accounts (RETIRED v1.137 — historical)
+## Panel access to NFTBan
 
-> **This entire section is historical.** The `nftban-panel` group, the `nftban-panelctl` wrapper, and `30-nftban-panel.rules` were **retired in v1.137**. Current packages create only `nftban` and `nftban-auditor`. The content below is preserved for historical reference and does **not** describe current behavior.
+Panel automation and administrators use the same two groups as every other operator:
+`nftban` (service management through the shipped Polkit rule, and the operator CLI) and
+`nftban-auditor` (read-only status and logs). See
+[Security Architecture › Access Control Model](Security-Architecture#access-control-model).
 
-NFTBan provided a secure integration model for hosting panels using dedicated service accounts and the `nftban-panel` group.
-
-### Security Model
-
-```
-Panel UI → nftban-panelctl wrapper → Polkit checks → systemctl reload
-```
-
-**Layers:**
-1. **Unix group membership** — Service account must be in `nftban-panel` group
-2. **Polkit authorization** — `30-nftban-panel.rules` grants limited systemd access
-3. **nftban-panelctl wrapper** — Validates commands against registry RBAC (`panel_expose=true`)
-
-### Service Accounts
-
-| Panel | Account Name | Group |
-|-------|--------------|-------|
-| DirectAdmin | `nftban-da` | `nftban-panel` |
-| cPanel/WHM | `nftban-cp` | `nftban-panel` |
-| Plesk | `nftban-pl` | `nftban-panel` |
-
-### Creating Service Accounts
-
-```bash
-# DirectAdmin
-sudo useradd -r -s /sbin/nologin -c "DirectAdmin NFTBan Integration" nftban-da
-sudo usermod -aG nftban-panel nftban-da
-
-# cPanel/WHM
-sudo useradd -r -s /sbin/nologin -c "cPanel NFTBan Integration" nftban-cp
-sudo usermod -aG nftban-panel nftban-cp
-```
-
-### Allowed Operations
-
-Panel service accounts can:
-- Query service status (`systemctl status nftban-core.service`)
-- Reload services (`systemctl reload nftban-core.service`)
-- Run read-only CLI commands via `nftban-panelctl` (status, health, list, stats)
-
-Panel service accounts **cannot**:
-- Start/stop/restart services
-- Enable/disable services
-- Modify configuration
-- Ban/unban IPs directly (must use wrapper)
-
-For the full permission matrix, see [Security Architecture - Permission Matrix](./Security-Architecture#permission-matrix).
+The separate panel service accounts (`nftban-panel` group, `nftban-panelctl`) were retired in
+v1.137; see [Deprecations](Deprecations-v190) for retired features.
 
 ---
 
