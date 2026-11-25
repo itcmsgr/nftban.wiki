@@ -37,10 +37,8 @@ All settings live in `/etc/nftban/conf.d/community_stats.conf`.
 
 Sent once, with consent only: the first installation or upgrade that runs with consent writes a marker file (`/var/lib/nftban/pro/install_result_sent`, even if the send failed), and later runs do not send again (`nftban_pro.sh:1147,1165,1218`). A failed send does not fail the installation.
 
-**Fields:** `event` (`install_result`), `version`, `distro`, `arch`, `package_type` (`deb` or `rpm`),
-`health_state` (the firewall protection verdict) and `timestamp`.
-
-**Fields, value of `package_type`:** `deb`, `rpm`, or `unknown` (`nftban_pro.sh:1186-1190`).
+**Fields:** `event` (`install_result`), `version`, `distro`, `arch`, `package_type` (`deb`, `rpm`, or
+`unknown`; `nftban_pro.sh:1186-1190`), `health_state` (the firewall protection verdict) and `timestamp`.
 
 **Identifier:** by default the report contains no installation identifier. If
 `COMMUNITY_STATS_ANONYMIZE=no` and a community participant ID is configured, the report includes that
