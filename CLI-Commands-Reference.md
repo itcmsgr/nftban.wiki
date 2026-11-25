@@ -532,7 +532,7 @@ whole surface, so a command can be found here even when it has no detailed secti
 | `nftban ban` | Ban an IP address immediately | yes | yes | yes |
 | `nftban blacklist` | Manage IP blacklist (add, remove, list, flush) | yes | cond. | yes |
 | `nftban check` | Check if IP or port is blocked | no | no | yes |
-| `nftban cleanup` | Manage and evict old permanent bans to free memory | yes | cond. | yes |
+| `nftban cleanup` | Manage and evict old permanent bans to free memory ([Permanent Ban Cleanup](Permanent-Ban-Cleanup)) | yes | cond. | yes |
 | `nftban flush` | Emergency flush/reset of nftables sets | yes | yes | yes |
 | `nftban list` | List banned/whitelisted IPs | no | no | yes |
 | `nftban protect` | Mark a permanent ban as protected from auto-eviction | yes | yes | yes |

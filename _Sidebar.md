@@ -38,6 +38,8 @@
 * [Systemd Units & Timers](Systemd-Units-Overview)
 * [Optimization & Tuning](Optimization-and-Tuning)
 * [Security Operations Guide](Security-Operations-Guide)
+* [Permanent Ban Cleanup](Permanent-Ban-Cleanup)
+* [Forwarded Traffic (Docker)](Firewall-Forwarding)
 * [GeoIP Database Guide](GeoIP-Database-Guide)
 * [FHS Compliance](FHS-Compliance)
 * [Troubleshooting & Selftest](Troubleshooting-and-Selftest)
@@ -58,6 +60,9 @@
 **Reference**
 * [Project Statistics](Project-Statistics)
 * [Deprecations (v1.90)](Deprecations-v190)
+
+**Privacy**
+* [Community Statistics & Consent](Community-Statistics-and-Consent)
 
 **Legal**
 * [License & Commercial Use](License-and-Commercial-Use)
