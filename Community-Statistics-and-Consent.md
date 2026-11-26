@@ -1,7 +1,7 @@
 # Community Statistics and Consent
 
-> **Unreleased (v1.238).** Described from main `f98c7852` (2026-11-25). Not part of any released
-> version.
+> **Unreleased (v1.238.1).** Described from main `f98c7852` (2026-11-25); the code it describes is
+> unchanged on main `ef50802e` (2026-11-26). Not part of any released version.
 
 NFTBan can send two kinds of anonymous usage reports. Both are **off unless you opt in**, and both are
 controlled by the same consent setting.
@@ -44,7 +44,7 @@ Sent once, with consent only: the first installation or upgrade that runs with c
 `COMMUNITY_STATS_ANONYMIZE=no` and a community participant ID is configured, the report includes that
 ID as `node_id` (`nftban_pro.sh:1173-1174,1204`).
 
-See also [Installation Guide › Installation result report](Installation-Guide#installation-result-report-unreleased-v1238).
+See also [Installation Guide › Installation result report](Installation-Guide#installation-result-report-unreleased-v12381).
 
 ---
 

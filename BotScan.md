@@ -133,8 +133,7 @@ BotScan signals go through BotGuard):
   the processor and calls `nftban ban --source botscan`). Use `botscan.log` to see that
   BotScan made the decision; `src_ddos` counters include these bans.
 
-**Unreleased (v1.238, pending merge of #1520 and #1517; to be re-checked on the final
-release commit):**
+**Unreleased (v1.238.1, #1520 and #1517 via #1526):**
 - a grey decision stays a throttle in `http_bot_grey` with no blacklist entry;
 - a BotScan ban lasts the requested duration, capped at BotGuard's ban TTL;
 - `bans.log` records these bans as `botscan`; class, duration and kernel set are

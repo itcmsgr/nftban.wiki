@@ -300,8 +300,8 @@ Countries are selected with `nftban geoban ban|unban <CC>`; the selection is the
 files in `/etc/nftban/geoban.d/`. `nftban geoban whitelist <CC>` writes
 `40-whitelist-<CC>.conf`, which the firewall sync does not load in v1.237.0 (see
 [GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)). An
-unreleased v1.238 change turns this into a GeoBan-only exception; see
-[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v1238).
+unreleased v1.238.1 change turns this into a GeoBan-only exception; see
+[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v12381).
 
 ### State model
 
@@ -511,12 +511,12 @@ the set as part of the rebuild process.
 - **The CLI and the daemon read the master switch from different base files** (see
   "Switch feeds with the commands").
 
-### Unreleased (v1.238)
+### Unreleased (v1.238.1)
 
-The following changes are merged on main for v1.238 and are **not** part of any
-released version. This page describes v1.237.0 until v1.238 is published.
+The following changes are merged on main for v1.238.1 and are **not** part of any
+released version. This page describes v1.237.0 until v1.238.1 is published.
 
-- NFTBan v1.238 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
+- NFTBan v1.238.1 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
   reputation lookup are planned for v1.239. Commands and setup: `nftban feeds abuseipdb`, see
   [AbuseIPDB Integration](AbuseIPDB-Integration).
 - Opt-in per-feed expiry (`FEED_<NAME>_MAX_AGE`).
@@ -526,7 +526,7 @@ released version. This page describes v1.237.0 until v1.238 is published.
   the daemon full sync; the update exits non-zero when a download or the sync fails;
   the shell reader honours `conf.d/feeds.conf.local`.
 
-Also merged for v1.238 (#1499):
+Also merged for v1.238.1 (#1499):
 - The daemon reads the master switch at each sync, so `nftban feeds enable/disable`
   takes effect without a daemon restart. An unreadable configuration refuses the sync
   and keeps the current protection.
@@ -536,7 +536,10 @@ Also merged for v1.238 (#1499):
 - `/var/lib/nftban/feeds/` becomes setgid (`2750`) so the `full-sync.status` record is
   written.
 
-Pending merge (v1.238 group G1, #1524 integrating #1509); to be re-checked on the final
-release commit:
+Also merged for v1.238.1 (#1509, via #1524):
 - `nftban feeds status`, `nftban feeds list`, `nftban feeds --help` and their JSON output
-  show the master switch, the feed selection and kernel enforcement as separate facts.
+  show the master switch (with the file it comes from), the feed selection and kernel
+  enforcement as separate facts.
+- `nftban feeds enable|disable` reads the saved value back ("Selection saved") and
+  reports "Applied" only after a full sync completed; otherwise it reports that the
+  configuration was saved but enforcement has not converged.

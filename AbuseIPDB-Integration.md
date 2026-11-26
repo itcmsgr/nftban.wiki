@@ -1,11 +1,10 @@
 # AbuseIPDB Integration
 
-> **Unreleased (v1.238).** Not part of any released version. Described from main
-> `235af0fe` (2026-11-25). Command output is to be re-checked on the final v1.238 release
-> commit: the pending feeds change #1509 (group G1, #1524) changes `nftban feeds status`,
-> `list`, `--help` and their JSON.
+> **Unreleased (v1.238.1).** Not part of any released version. Described from main
+> `235af0fe` (2026-11-25); the AbuseIPDB status code it describes is unchanged on main
+> `ef50802e` (2026-11-26).
 
-NFTBan v1.238 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
+NFTBan v1.238.1 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
 reputation lookup are planned for v1.239.
 
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
@@ -39,7 +38,7 @@ Three things must all be true before anything is blocked:
 3. a valid key is stored.
 
 `sudo nftban feeds abuseipdb setup` walks through all three steps: store the key, test
-it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:1074-1106`).
+it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:1165-1184`).
 
 ---
 
@@ -55,7 +54,7 @@ it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:107
 | Never in a config file | the key does not belong in `feeds.conf` or any `.local` file | `install/config/feeds.conf:164-165` |
 
 The same "no credential in errors" rule applies to the MaxMind licence key (#1504); see
-[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v1238-credential-exposure-in-earlier-releases).
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12381-credential-exposure-in-earlier-releases).
 
 ---
 
@@ -63,7 +62,7 @@ The same "no credential in errors" rule applies to the MaxMind licence key (#150
 
 All keys are in `/etc/nftban/conf.d/feeds.conf`; overrides go to
 `/etc/nftban/nftban.conf.local` (`nftban feeds abuseipdb config set` writes there,
-`cmd_feeds.sh:1007-1040`).
+`cmd_feeds.sh:1087-1121`).
 
 | Key | Shipped | Reader | Meaning |
 |---|---|---|---|
@@ -84,7 +83,7 @@ the provider decides, and NFTBan reports what came back.
 
 ## Commands
 
-All are `nftban feeds abuseipdb <subcommand>` (`cmd_feeds.sh:1074` onwards). Changing
+All are `nftban feeds abuseipdb <subcommand>` (`cmd_feeds.sh:1154` onwards). Changing
 commands need root.
 
 | Command | Effect |
@@ -148,10 +147,10 @@ snapshot stays on disk (`install/config/feeds.conf:168-171`).
 
 ## What it does not do
 
-- **No incident reporting and no IP reputation lookup in v1.238.** Manual incident
+- **No incident reporting and no IP reputation lookup in v1.238.1.** Manual incident
   reporting and IP reputation lookup are planned for v1.239. No such command exists in
-  v1.238 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
-  `cmd_feeds.sh:1070,1082`).
+  v1.238.1 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
+  `cmd_feeds.sh:1150,1162`).
 - No per-address confidence score in the firewall: the configured minimum filters the
   download; the kernel sets hold addresses only.
 - No refresh more often than `MIN_INTERVAL` or the provider allows.

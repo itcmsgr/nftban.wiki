@@ -298,7 +298,7 @@ daemon with `sudo systemctl restart nftband` (a reload does not reconfigure Logi
 `disable` can report success without writing `LOGIN_ENABLED` on a host without
 `conf.d/login/main.conf.local`; see [Login Monitoring](Login-Monitoring#cli-commands).
 
-**Unreleased (v1.238).** Merged on main (#1500), verified on an RPM-package lab host only (not yet tested on a
+**Unreleased (v1.238.1).** Merged on main (#1500), verified on an RPM-package lab host only (not yet tested on a
 DEB package host):
 - `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
   `conf.d/login/main.conf.local` when it does not exist.

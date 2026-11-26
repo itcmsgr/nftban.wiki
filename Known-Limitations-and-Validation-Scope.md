@@ -277,10 +277,10 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
-## Unreleased (v1.238): credential exposure in earlier releases
+## Unreleased (v1.238.1): credential exposure in earlier releases
 
 In the releases listed below, a credential could become readable by other local users of the
-host, or by anyone who reads its logs, when the related feature is in use. v1.238 removes
+host, or by anyone who reads its logs, when the related feature is in use. v1.238.1 removes
 these paths.
 
 | Credential | Where it was exposed | Releases affected (from the code) | Exposure observed at run time | Condition |
@@ -293,7 +293,7 @@ these paths.
 credential in that place. Run-time exposure was observed for v1.237.0 only, with test
 credentials; for earlier releases it is not confirmed at run time.
 
-v1.238: the MaxMind key is removed from download error messages; the portal API key and the
+v1.238.1: the MaxMind key is removed from download error messages; the portal API key and the
 Pro token are passed to `curl` in a temporary file readable only by its owner, never on the
 command line; the portal export refuses non-`https` addresses (#1504).
 

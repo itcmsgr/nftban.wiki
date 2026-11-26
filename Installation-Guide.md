@@ -297,7 +297,7 @@ See [Configuration Reference](Configuration-Reference) for all config keys.
 
 ---
 
-### Installation result report (Unreleased, v1.238)
+### Installation result report (Unreleased, v1.238.1)
 
 NFTBan sends the installation result only with explicit consent.
 
@@ -470,7 +470,7 @@ DEB purge copies `/etc/nftban` (and `/var/lib/nftban/state`) to
 `/var/tmp/nftban-config-backup-<timestamp>` before it removes `/etc/nftban`. RPM
 removal leaves `/etc/nftban` in place.
 
-**Unreleased (v1.238, #1508; DEB only).** The backup is a private directory created
+**Unreleased (v1.238.1, #1508; DEB only).** The backup is a private directory created
 with `mktemp -d /var/tmp/nftban-config-backup-XXXXXXXX` (`root:root 0700`) holding
 `0600` tar archives:
 - `apt remove` takes the copy, because it is the last step that still sees the shipped
@@ -484,8 +484,7 @@ with `mktemp -d /var/tmp/nftban-config-backup-XXXXXXXX` (`root:root 0700`) holdi
 Edits made to shipped config files after `apt remove` are deleted by dpkg before the
 purge runs; the remove step says so. The backup is kept until you delete it.
 
-**Unreleased (v1.238, pending merge of #1523; to be re-checked on the final release
-commit).** Package removal deletes the `nftban` tables only while it holds the firewall
+**Unreleased (v1.238.1, #1523 via #1526).** Package removal deletes the `nftban` tables only while it holds the firewall
 write lock (`/run/nftban-writers/nft_writers.lock`, waiting at most 60 s). If another
 writer keeps the lock, the tables are left in place, the existing nftban rules stay
 active, and removal prints a command for root that removes them later under the same

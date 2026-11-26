@@ -263,8 +263,7 @@ bug fixed in v1.79.4).
 `botguard enable` also writes `HTTP_BOTGUARD_ENABLED=true`; use it when you want the
 module on.
 
-**Unreleased (v1.238, pending merge of #1513; to be re-checked on the final release
-commit):** `nftban botguard apply` re-applies the rules without changing the operator's
+**Unreleased (v1.238.1, #1513 via #1525):** `nftban botguard apply` re-applies the rules without changing the operator's
 setting; the firewall rebuild uses it instead of `botguard enable`.
 
 ### DEGRADED: ENABLED + PRESENT but daemon STOPPED
@@ -309,8 +308,8 @@ until they expire. Not DEGRADED.
   that event carries no duration, so the daemon adds a 1-hour blacklist ban. For the
   grey (throttle) state this was measured with BotScan signals (see
   [BotScan › Known issues](BotScan#known-issues-v12370)); for other states it is not
-  verified at run time. Unreleased (v1.238, pending merge of #1520; to be re-checked on
-  the final release commit): the event is published only for a ban decision.
+  verified at run time. Unreleased (v1.238.1, #1520 via #1526): the event is published
+  only for a ban decision.
 - **No dedicated named counter.** BotGuard enforcement evidence comes from set
   population, not from a `botguard_drop` counter. The chain uses inline
   counters referencing `total_input_drop` which is a shared aggregate —

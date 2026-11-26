@@ -120,9 +120,9 @@ As of v1.237.0, `nftban wizard` writes
 `TCP_PORTS_IN` or the feeds master switch, are lost. Copy the file before you run the
 wizard.
 
-**Unreleased (v1.238, pending merge of #1511 in group G1, #1524; to be re-checked on the
-final release commit):** the wizard and `nftban profile` update only their own keys in
-`nftban.conf.local`.
+**Unreleased (v1.238.1, #1511 via #1524):** the wizard and `nftban profile` update only
+their own keys in `nftban.conf.local`. Before it writes, the wizard keeps a copy of the
+previous file next to it as `nftban.conf.local.wizard-backup-<YYYYmmdd-HHMMSS>`.
 
 ## Module Enable/Disable Keys
 
@@ -135,8 +135,7 @@ last and accept only `true` (the BotGuard daemon reader looks for the central fi
 `/etc/nftban/conf.d/` and so never finds it). Keep each switch in one place, as `"true"` or `"false"`, and use
 `nftban <module> enable|disable` rather than editing files.
 
-**Unreleased (v1.238, pending merge of #1513; to be re-checked on the final release
-commit):** one rule for DDoS, PortScan and BotGuard in every reader:
+**Unreleased (v1.238.1, #1513 via #1525):** one rule for DDoS, PortScan and BotGuard in every reader:
 `conf.d/<module>/main.conf` < `main.conf.local` < central `nftban.conf.local` (an
 explicit central value wins); true values are `true|yes|1|on|enabled`, any other value
 is off and reported as invalid with its file. `enable`/`disable` write only to an
@@ -306,7 +305,7 @@ Feeds are configured in **one file**, and there **is** a master switch — it sh
 | **Managed by** | `nftban feeds enable` (master switch) · `nftban feeds enable <name>` · `nftban feeds select` (interactive) |
 | **Override** | `/etc/nftban/nftban.conf.local` (global). As of v1.237.0, `conf.d/feeds.conf.local` is read by the Go readers but not by the shell CLI, so do not use it |
 | **Master switch readers** | CLI: `conf.d/feeds.conf` → `nftban.conf.local`. Daemon: `nftban.conf` → `nftban.conf.local` (v1.237.0). Switch it only with `nftban feeds enable`/`disable` (writes `nftban.conf.local`); do not edit it by hand in `conf.d/feeds.conf` or `nftban.conf` |
-| **AbuseIPDB feed (Unreleased, v1.238)** | `FEED_ABUSEIPDB_*` keys in `conf.d/feeds.conf`; API key in `/etc/nftban/abuseipdb.key` (root:root 0600, never in a config file). See [AbuseIPDB Integration](AbuseIPDB-Integration) |
+| **AbuseIPDB feed (Unreleased, v1.238.1)** | `FEED_ABUSEIPDB_*` keys in `conf.d/feeds.conf`; API key in `/etc/nftban/abuseipdb.key` (root:root 0600, never in a config file). See [AbuseIPDB Integration](AbuseIPDB-Integration) |
 | **Schedule** | `nftban-core-feeds.timer`, daily 03:20 + up to 15 min. `FEEDS_UPDATE_INTERVAL`, `FEEDS_AUTO_UPDATE` and `FEED_<NAME>_INTERVAL` do not change it (v1.237.0) |
 | **Shared set** | Feeds load into `blacklist_ipv4/ipv6` (shared with GeoBan) |
 | **Shared counter** | `input_blacklist_drop` (shared with GeoBan — non-attributable) |
