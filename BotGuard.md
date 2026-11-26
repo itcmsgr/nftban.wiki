@@ -337,6 +337,22 @@ until they expire. Not DEGRADED.
   [BotScan › Known issues](BotScan#known-issues-v12370)); for other states it is not
   verified at run time. Unreleased (v1.238.1, #1520 via #1526): the event is published
   only for a ban decision.
+- **IPv6 grey/ban entries did not reach the IPv6 sets (v1.237.0 and earlier).** The
+  daemon chose the table from the set name, so `http_bot_grey6` and `http_bot_ban6`
+  were looked up in `table ip nftban`; when the set was missing there, the daemon
+  created an IPv4-typed copy, the write failed ("is not IPv4"), and the `ip6` set used
+  by the firewall rule did not receive the address. This applies to BotGuard decisions
+  and to BotScan signals applied through BotGuard. Unreleased (v1.238.1, #1530): the
+  table comes from the address family of each entry, and this write path never creates
+  a set (`internal/opqueue/nftbackend_wrapper.go`). Hosts that ran an earlier version
+  may still have stray IPv4-typed `http_bot_grey6` / `http_bot_ban6` sets in
+  `table ip nftban`; no rule uses them and v1.238.1 does not write to them. Check:
+
+  ```bash
+  nft list set ip6 nftban http_bot_grey6     # IPv6 throttle entries
+  nft list set ip6 nftban http_bot_ban6      # IPv6 ban entries
+  nft list sets ip | grep -E 'http_bot_(grey|ban)6'   # stray copies in table ip, if any
+  ```
 - **No dedicated named counter.** BotGuard enforcement evidence comes from set
   population, not from a `botguard_drop` counter. The chain uses inline
   counters referencing `total_input_drop` which is a shared aggregate —

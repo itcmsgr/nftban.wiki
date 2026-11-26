@@ -141,6 +141,11 @@ BotScan signals go through BotGuard):
 
 The BotGuard-disabled path keeps its fixed mapping (grey 3600 s, ban 86400 s).
 
+**IPv6 sources (v1.237.0 and earlier).** A grey or ban decision for an IPv6 address did
+not reach the IPv6 sets `http_bot_grey6` / `http_bot_ban6`. **Unreleased (v1.238.1,
+#1530):** fixed; see [BotGuard › Limitations](BotGuard#limitations) for the cause, the
+stray IPv4-typed sets that may remain on upgraded hosts, and check commands.
+
 ---
 
 ## Verification
