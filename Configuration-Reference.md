@@ -174,8 +174,9 @@ the host, and names the module, key and files.
 | **File** | `conf.d/ddos/main.conf` (`.local` override) |
 | **Default** | `"auto"` |
 | **Values** | `"auto"` / `"classic"` / `"suricata"` (`"hybrid"` is legacy and refused since v1.229.7) |
+| **`auto`** | v1.237.0: `suricata` when Suricata is available, else `classic`. Unreleased (v1.238.1, #1531): always `classic`; with Suricata available the basis is `auto_suricata_mode_not_admitted` |
+| **`suricata`** | Honoured when set explicitly; nothing in NFTBan consumes DDoS alerts from Suricata, so no DDoS detection runs (known limitation). Unreleased (v1.238.1): `nftban ddos status`, `nftban ddos mode` and `nftban status` show a warning. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12381) |
 | **Failure mode** | An unknown or legacy value (e.g. `hybrid`) resolves to `unknown`: no mode-specific config is loaded and the mode change is refused (as of v1.237.0) |
-| **Failure mode** | Invalid mode → falls back to classic |
 
 ### `PORTSCAN_ENABLED`
 

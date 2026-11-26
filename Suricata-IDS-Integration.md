@@ -17,9 +17,11 @@ This page describes what NFTBan v1.237.0 ships for Suricata and what it does not
   in v1.228.2 and are not available.
 - **Units.** NFTBan ships no Suricata service, rule-management or update timer
   (see [Systemd Units & Timers](Systemd-Units-Overview)).
-- **Alert input.** When DDoS, PortScan or LoginMon runs in Suricata mode, it reads
-  Suricata alerts from `/var/log/nftban/suricata/eve-alerts.json`. Producing that file
-  is the operator's responsibility (Suricata EVE output configured to write it).
+- **Alert input.** When PortScan or LoginMon runs in Suricata mode, it reads Suricata
+  alerts from `/var/log/nftban/suricata/eve-alerts.json`. Producing that file is the
+  operator's responsibility (Suricata EVE output configured to write it). DDoS in
+  Suricata mode places a block rule, but nothing in NFTBan consumes DDoS alerts from
+  Suricata (v1.237.0 and Unreleased v1.238.1).
 
 ## Modes that use Suricata alerts
 
@@ -31,6 +33,13 @@ This page describes what NFTBan v1.237.0 ships for Suricata and what it does not
 
 In `auto`, a module uses Suricata only when it detects Suricata on the host. For
 DDoS and PortScan, `hybrid` is a legacy value that is refused.
+
+**DDoS, Unreleased (v1.238.1, #1531):** `auto` keeps DDoS in classic mode even when
+Suricata is available (`nftban ddos status` shows the basis
+`auto_suricata_mode_not_admitted`). An explicit `DDOS_MODE=suricata` is honoured with a
+warning in `nftban ddos status`, `nftban ddos mode` and `nftban status`. PortScan and
+LoginMon `auto` are unchanged. See
+[DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12381).
 
 ## Known limitation
 
@@ -47,6 +56,7 @@ nftban suricata status                       # dormant-state report (exit code 2
 ls -la /var/log/nftban/suricata/eve-alerts.json
 stat -c '%y' /var/log/nftban/suricata/eve-alerts.json   # is it still being written?
 nftban ddos mode                             # effective DDoS mode
+nftban portscan mode                         # effective PortScan mode
 ```
 
 ## Removed content
