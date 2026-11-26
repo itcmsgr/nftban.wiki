@@ -266,6 +266,33 @@ module on.
 **Unreleased (v1.238.1, #1513 via #1525):** `nftban botguard apply` re-applies the rules without changing the operator's
 setting; the firewall rebuild uses it instead of `botguard enable`.
 
+### DEGRADED after a reboot on EL9/EL10 with SELinux enforcing
+
+**Symptom (v1.237.0 and earlier):** after a reboot, BotGuard is enabled but the
+`http_bot_guard` chain is missing and health shows DEGRADED until a manual
+`nftban botguard apply`.
+**Cause:** the daemon's start-up apply runs an nft probe that wrote its capture files to
+`/tmp`. `nftband.service` runs with a private `/tmp`, and under the shipped SELinux policy
+the daemon may not create files there, so the probe failed.
+
+**Unreleased (v1.238.1, #1529).** The probe writes its capture files to the root-only
+runtime directory `/run/nftban-writers` (listed in the unit's `ReadWritePaths`); no
+SELinux policy change is needed. The PortScan and DDoS observe checks, the DDoS Suricata
+block-rule listing and the PortScan journal batch use the same directory. If the
+directory is missing or unusable, the file goes to `$TMPDIR` or `/tmp`; when this
+happens as root, a `nftban: WARN capture dir fallback` line is printed on stderr (for
+the daemon, its journal). Package acceptance of this fix on
+EL9/EL10 is pending.
+
+Check after the next reboot:
+
+```bash
+nftban botguard status
+nft list chain ip nftban http_bot_guard
+ls -ld /run/nftban-writers                              # expected: root root, mode 0700
+journalctl -u nftband -b | grep 'capture dir fallback'  # expected: no output
+```
+
 ### DEGRADED: ENABLED + PRESENT but daemon STOPPED
 
 **Symptom:** Validator reports `runtime: "stopped"`.
