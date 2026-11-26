@@ -322,7 +322,7 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftband.service` | Main daemon (single nftables writer; socket-activated by `nftband.socket`) |
 | `nftban-core-feeds.service` | Threat feed updater |
 | `nftban-core-geoip.service` | GeoIP database updater |
-| `nftban-health.service` | Periodic health check (runs `health check --auto-heal`; as of v1.237.0 `check` does not repair, see below) |
+| `nftban-health.service` | Periodic health check (v1.237.0 runs `health check --auto-heal`, and `check` does not repair; Unreleased v1.238.1 runs `health check --cache-status`; see below) |
 | `nftban-health-fix.service` | On-demand privileged health fix (root, manual) |
 | `nftban-maintenance.service` | Maintenance tasks |
 | `nftban-watchdog.service` | Runtime monitoring |
@@ -407,7 +407,7 @@ Permissions are enforced through three layers:
 
 1. **tmpfiles.d** (runtime) — Creates missing directories at boot or on explicit `systemd-tmpfiles --create`; it does not re-chown already-existing trees because the current generated file uses only `d` directives.
 2. **Package scripts** (installation) — RPM `%post` / DEB `postinst` set initial ownership and permissions.
-3. **Health auto-heal** (ongoing) — `nftban-health.service` periodically checks and fixes permissions. Runs as `nftban` user with `CAP_NET_ADMIN`; root-only operations (chown) are skipped gracefully.
+3. **Health repair** (on demand) — `nftban health fix ...` or `nftban health diagnostics --auto-heal`. The periodic `nftban-health.service` only reports (as of v1.237.0 its `health check` does not repair; see "Validation Commands" below).
 
 For manual enforcement as root:
 
@@ -471,8 +471,14 @@ nftban health check
 nftban health diagnostics --auto-heal
 ```
 
-As of v1.237.0 (unchanged on main for v1.238), `nftban health check` is the read-only
-protection report: it does not act on `--auto-heal`. Repairs run with
+As of v1.237.0, `nftban health check` is the read-only protection report: it does not act
+on `--auto-heal`. Repairs run with `nftban health fix ...` or
+`nftban health diagnostics --auto-heal`.
+
+**Unreleased (v1.238.1).** `nftban-health.service` runs `health check --cache-status`
+(the `--auto-heal` argument, which the check never applied, is removed). The periodic
+check stays diagnostic only and now writes the status cache
+(`/var/cache/nftban/health/health_status.cache`). Repairs are unchanged:
 `nftban health fix ...` or `nftban health diagnostics --auto-heal`.
 
 ---
@@ -509,7 +515,7 @@ Cause: Operations like `chown` require elevated privileges (members of the nftba
 nftban health fix all
 ```
 
-Auto-heal (`nftban-health.service`) handles non-root operations automatically. Root-only operations are skipped with a warning.
+The periodic `nftban-health.service` does not repair (as of v1.237.0); run the fix above, or `nftban health diagnostics --auto-heal`.
 
 ---
 

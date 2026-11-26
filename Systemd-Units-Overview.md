@@ -101,7 +101,7 @@ empty value means the unit runs as root. "Delay" is `RandomizedDelaySec`.
 |---|---|---|---|---|---|
 | `nftban-maintenance.timer` | `nftban-maintenance.service` | every 15 min (`*:0/15`) | 5 min | root | Safety checks and housekeeping |
 | `nftban-watchdog.timer` | `nftban-watchdog.service` | every 120 s (2 min after boot) | 15 s | nftban | System pressure monitoring |
-| `nftban-health.timer` | `nftban-health.service` | daily 03:00; 15 min after boot | 10 min | nftban | Periodic health check. The unit runs `health check --auto-heal`; as of v1.237.0 `check` does not act on `--auto-heal`, so this unit reports and does not repair |
+| `nftban-health.timer` | `nftban-health.service` | daily 03:00; 15 min after boot | 10 min | nftban | Periodic health check. The unit runs `health check --auto-heal`; as of v1.237.0 `check` does not act on `--auto-heal`, so this unit reports and does not repair. Unreleased (v1.238.1): the unit runs `health check --cache-status` and writes the status cache; still no repair |
 | `nftban-queue.timer` | `nftban-queue.service` | every 5 min (3 min after boot) | 2 min | nftban | Task queue processing |
 
 **Maintenance does not rotate logs.** Log rotation is handled by the OS `logrotate.timer`
