@@ -2,49 +2,50 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Statistics snapshot: measured from tag **v1.229.12** @ `da53598e` (released 2026-08-31).
-> Figures are measured, not estimated. An immutable release tag is the authority here,
-> not a moving branch.
+> As of v1.238.1 (main `ef50802e`, 2026-11-26). v1.238.1 is not yet published; the
+> release commit differs from `ef50802e` only in `CHANGELOG.md`, `VERSION`, `VERSION_DATE`
+> and four version lines in `nftban_fhs_spec.sh`. Previous snapshot: tag **v1.229.12** @
+> `da53598e` (2026-08-31). Figures are measured, not estimated.
 
 ---
 
-## Project Size: LARGE
+## Project Size: VERY LARGE
 
 | Size Category | Lines of Code | NFTBan |
 |---|---|---|
 | Small | < 10,000 | |
 | Medium | 10,000 - 50,000 | |
-| **Large** | 50,000 - 250,000 | **~224,300 (non-blank, non-comment)** |
-| Very Large | > 250,000 | |
+| Large | 50,000 - 250,000 | |
+| **Very Large** | > 250,000 | **~266,400 (non-blank, non-comment)** |
 
 ---
 
-## Code Summary (measured at tag `v1.229.12` @ `da53598e`)
+## Code Summary (measured at main `ef50802e`)
 
 | Category | Lines (non-blank, non-comment) |
 |---|---|
-| **Shell (Bash)** | ~159,300 |
-| **Go** (non-test) | ~65,100 |
-| **Total code** | **~224,300** |
+| **Shell (Bash)** | ~191,400 |
+| **Go** (non-test) | ~75,000 |
+| **Total code** | **~266,400** |
 
 | Category | Count |
 |---|---|
-| Shell files (.sh) | 722 |
-| Go files (.go, non-test) | 395 |
-| Go test files (*_test.go) | 310 |
-| Go packages (internal/) | 55 |
+| Shell files (.sh) | 882 |
+| Go files (.go, non-test) | 441 |
+| Go test files (*_test.go) | 416 |
+| Go packages (top-level directories in `internal/`) | 58 |
 | CI/CD workflows | 36 |
-| Systemd services | 27 |
-| Systemd timers | 22 |
-| Total tracked files | 2,023 |
+| Systemd services | 31 |
+| Systemd timers | 21 |
+| Total tracked files | 2,381 |
 
 ---
 
 ## Language Ratio
 
 ```
-Shell (Bash)  ████████████████████████████░░░░░░░░░░  71%
-Go            ███████████████████████████░░░░░░░░░░░  29%
+Shell (Bash)  █████████████████████████████░░░░░░░░░░░  72%
+Go            ███████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  28%
 ```
 
 The project is a **Go + Shell hybrid**:
@@ -64,8 +65,8 @@ for install/repair operations is `nftban-installer`.
 
 | Object type | Count | Source |
 |---|---|---|
-| Named counters | 30 (IPv4), 31 (IPv6) | nftables.conf (install/nftables) |
-| Named sets | 16 all-known / 6 base-required (per family) | schema_generated.go |
+| Named counters | 31 (IPv4), 31 (IPv6) | nftables.conf.tpl (install/nftables) |
+| Named sets | 17 (IPv4) / 16 (IPv6) all-known; 6 base-required per family | schema_generated.go |
 | Pipeline anchors | 7 | HYGIENE → TRUSTED → BAN → ESTABLISHED → DETECT → SERVICE → FINAL |
 | Helper chains | up to 6 (module-dependent) | ddos (4), portscan (1), botguard (1) |
 | Base chains | 3 per family (input, forward, output) | nftables schema |
@@ -74,8 +75,8 @@ for install/repair operations is `nftban-installer`.
 
 | Metric | Count |
 |---|---|
-| Registered commands (`commands.registry.yml`) | 71 |
-| Dispatch entry points (`cli/sbin/nftban`) | 79 |
+| Registered commands (`commands.registry.yml`) | 74 |
+| Dispatch entry points (`cli/sbin/nftban`) | 79 (v1.229.12; not re-measured) |
 | Command handler files (`cli/lib/nftban/cli/cmd_*.sh`) | 78 |
 
 ### Protection modules
@@ -96,10 +97,10 @@ for install/repair operations is `nftban-installer`.
 
 | Type | Count |
 |---|---|
-| Systemd services | 27 |
-| Systemd timers | 22 |
+| Systemd services | 31 |
+| Systemd timers | 21 |
 | Systemd sockets | 1 |
-| Total systemd units | 50 |
+| Total systemd units | 53 |
 
 ---
 
@@ -108,9 +109,9 @@ for install/repair operations is `nftban-installer`.
 | Category | Count | Tools |
 |---|---|---|
 | CI workflows | 36 | GitHub Actions |
-| Security scanning | 9 | CodeQL, Gitleaks, OSV-Scanner, Scorecard, OSSRA, dependency-review, fuzz, secure-go |
+| Security scanning workflows | 10 | `codeql`, `gitleaks`, `osv-scanner`, `scorecard`, `ossra-remediation`, `dependency-review`, `fuzz`, `secure-go`, `semgrep`, `socket-supplychain` |
 | Build pipelines | 2 | DEB + RPM package build |
-| Test suites | 310 Go test files + 367 shell tests | |
+| Test suites | 416 Go test files + 483 shell tests | |
 
 ---
 
@@ -120,8 +121,9 @@ for install/repair operations is `nftban-installer`.
 |---|---|
 | First commit | 2025-09-01 |
 | Current version | see [GitHub Releases](https://github.com/itcmsgr/nftban/releases) |
-| Total commits | 3,858 |
-| Contributors | 5 git author identities (1 human maintainer + 2 CI bots + 1 legacy root commit) |
+| Total commits | 5,026 (reachable from `ef50802e`) |
+| Published releases | 514 (v1.0.0, 2025-12-19, through v1.237.0, 2026-11-18; drafts not counted) |
+| Contributors | 6 git author e-mail identities, 3 of them CI/bot accounts (GitHub Actions ×2, Dependabot) |
 | License | MPL-2.0 |
 
 ### Version milestones
@@ -173,6 +175,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 | v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
 | v1.229.12 | 2026-08 | 159,260 | 65,071 | 224,331 | 395 | 310 | Recovery truth + package/runtime ownership + release-safety hardening |
+| v1.238.1 (main `ef50802e`, unreleased) | 2026-11 | 191,409 | 75,013 | 266,422 | 441 | 416 | AbuseIPDB feed, configuration and CLI truth, write-boundary and privacy fixes |
 
 ### Trends
 
@@ -189,18 +192,21 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 
 ## Verification
 
-```bash
-# Current version
-cat /VERSION
+Run in a `git archive` export of the commit (no `.git` directory):
 
-# Code line counts (non-blank, non-comment)
-find cli/ install/ helpers/ scripts/ -name '*.sh' | xargs cat | grep -cv '^\s*$\|^\s*#'
-find cmd/ internal/ pkg/ -name '*.go' | xargs cat | grep -cv '^\s*$\|^\s*//'
+```bash
+# Version of the tree
+cat VERSION
+
+# Code line counts (non-blank, non-comment), all tracked files
+find . -name '*.sh' -type f -print0 | xargs -0 cat | grep -cv '^\s*$\|^\s*#'
+find . -name '*.go' ! -name '*_test.go' -type f -print0 | xargs -0 cat | grep -cv '^\s*$\|^\s*//'
 
 # File counts
-find . -name '*.sh' | grep -v .git | wc -l
-find . -name '*.go' | grep -v .git | wc -l
+find . -name '*.sh' -type f | wc -l
+find . -name '*.go' ! -name '*_test.go' -type f | wc -l
+find . -name '*_test.go' -type f | wc -l
 
-# Commit count
-git log --oneline | wc -l
+# Commit count (in the repository)
+git log --oneline <commit> | wc -l
 ```
