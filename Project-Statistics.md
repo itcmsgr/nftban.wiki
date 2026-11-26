@@ -115,6 +115,27 @@ for install/repair operations is `nftban-installer`.
 
 ---
 
+## Issue register
+
+Method: the project's internal defect/finding register; each handle is counted once. As of
+2026-11-26, register snapshot SHA-256 `6471c396` (last changed 2026-11-25).
+
+| Category | Count |
+|---|---|
+| Total handles | 937 |
+| OPEN — CRITICAL | 5 |
+| OPEN — MAJOR | 194 |
+| OPEN — MINOR | 190 |
+| OPEN — untriaged | 1 |
+| CLOSED | 147 |
+| FIXED_ON_MAIN (fixed in code, not yet in a published release) | 123 |
+| Other (validation, partial, candidate, superseded, …) | 277 |
+
+These counts are taken again at the v1.238.1 tag, when this page's reference moves from
+main `ef50802e` to the tag.
+
+---
+
 ## Project History
 
 | Metric | Value |
