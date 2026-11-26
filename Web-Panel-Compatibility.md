@@ -486,18 +486,20 @@ Error: unsupported xtables compat expression
 
 This is caused by iptables REDIRECT rules (commonly from cPanel mail routing) being translated to nftables with xtables compatibility expressions.
 
-**NFTBan Solution:**
-1. Detects xtables compat expressions during installation
-2. Backs up original config
-3. Removes incompatible lines
-4. Panel mail routing continues via `iptables-nft` at runtime
+**What the installer does (as of v1.237.0, unchanged on main `ef50802e`).** Before it
+enables `nftables.service`, `nftban-installer` validates the distribution's nftables
+configuration with `nft -c -f <file>`. Only if that check fails with an `xt target` /
+`xtables compat` error does it:
+1. copy the file to `<file>.xt-backup.<YYYYmmddHHMMSS>`;
+2. replace the file with a short NFTBan-generated configuration that includes the
+   NFTBan ruleset (the other lines of the original file are not kept).
 
-**Skip if needed:**
-```bash
-./install.sh --skip-xtables-fix
-# or
-NFTBAN_SKIP_XTABLES_FIX=1 ./install.sh
-```
+Source: `internal/installer/switchop/enable.go` (`cleanXtCompat`, called from
+`EnableNftables`). There is no option to skip this step; the `--skip-xtables-fix` flag
+and `NFTBAN_SKIP_XTABLES_FIX` variable described in earlier versions of this page do not
+exist. Whether panel mail routing keeps working through `iptables-nft` afterwards depends
+on the panel and is not verified here; check the backup and re-apply panel rules if
+needed.
 
 ---
 

@@ -203,7 +203,7 @@ The table below is sourced from [`install/systemd/tmpfiles.d/nftban.conf`](https
 | `/var/lib/nftban/community/` | 0750 | nftban:nftban | package | Community (shared) data |
 | `/var/lib/nftban/banned/` | 0750 | nftban:nftban | tmpfiles | Banned IP state files |
 | `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | tmpfiles | Whitelist state files |
-| `/var/lib/nftban/feeds/` | 0750 | root:nftban | tmpfiles | Threat feed data |
+| `/var/lib/nftban/feeds/` | 0750 (Unreleased v1.238.1: 2750, setgid) | root:nftban | tmpfiles | Threat feed data |
 | `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | tmpfiles | GeoIP databases (`.mmdb` files) |
 | `/var/lib/nftban/reports/` | 0750 | nftban:nftban | tmpfiles | Generated reports |
 | `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | tmpfiles | Baseline reports |
@@ -262,6 +262,12 @@ Log rotation is configured in `/etc/logrotate.d/nftban`, installed by the packag
 | `/var/cache/nftban/` | 0755 | nftban:nftban | Cache files |
 | `/var/cache/nftban/health/` | 0750 | nftban:nftban | Health check status cache |
 | `/run/nftban/` | 0755 | nftban:nftban | Runtime data (PID files, sockets, locks) |
+| `/run/nftban-writers/` | 0700 | root:root | Root-only firewall write locks (`nft_writers.lock`) |
+
+Unreleased (v1.238.1): `/run/nftban-writers/` also holds `nft_operations.lock`,
+`session_whitelist.lock` and `maintenance.lock` (#1498; for this release each holder also
+takes the old `/run/nftban/` path), the emergency marker `.emergency_unlock` (#1521), and
+the daemon's short-lived nft probe and capture files (#1529).
 
 `/run/nftban/` is managed by `tmpfiles.d` only. Do not use `RuntimeDirectory=` in unit files to avoid ownership conflicts.
 

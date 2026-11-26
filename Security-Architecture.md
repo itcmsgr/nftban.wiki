@@ -163,7 +163,6 @@ nftban list
 nftban search IP
 nftban stats
 nftban report
-nftban config --view
 ```
 
 **Cannot:** ban/unban, modify config, start/stop/restart services, enable/disable modules.
