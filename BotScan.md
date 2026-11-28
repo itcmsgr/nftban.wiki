@@ -133,7 +133,7 @@ BotScan signals go through BotGuard):
   the processor and calls `nftban ban --source botscan`). Use `botscan.log` to see that
   BotScan made the decision; `src_ddos` counters include these bans.
 
-**Unreleased (v1.238.1, #1520 and #1517 via #1526):**
+**Unreleased (v1.238.2, #1520 and #1517 via #1526):**
 - a grey decision stays a throttle in `http_bot_grey` with no blacklist entry;
 - a BotScan ban lasts the requested duration, capped at BotGuard's ban TTL;
 - `bans.log` records these bans as `botscan`; class, duration and kernel set are
@@ -142,7 +142,7 @@ BotScan signals go through BotGuard):
 The BotGuard-disabled path keeps its fixed mapping (grey 3600 s, ban 86400 s).
 
 **IPv6 sources (v1.237.0 and earlier).** A grey or ban decision for an IPv6 address did
-not reach the IPv6 sets `http_bot_grey6` / `http_bot_ban6`. **Unreleased (v1.238.1,
+not reach the IPv6 sets `http_bot_grey6` / `http_bot_ban6`. **Unreleased (v1.238.2,
 #1530):** fixed; see [BotGuard › Limitations](BotGuard#limitations) for the cause, the
 stray IPv4-typed sets that may remain on upgraded hosts, and check commands.
 

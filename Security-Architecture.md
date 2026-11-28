@@ -408,7 +408,7 @@ As of v1.237.0, `nftban health check` does not act on `--auto-heal`: this unit r
 does not repair. Repairs run with `nftban health fix ...` (`nftban-health-fix.service`
 runs `nftban health fix all`, as root, on demand) or `nftban health diagnostics --auto-heal`.
 
-**Unreleased (v1.238.1).** The unit runs
+**Unreleased (v1.238.2).** The unit runs
 `/usr/bin/flock -n /var/cache/nftban/health.lock /usr/sbin/nftban health check --cache-status`
 (`--auto-heal` removed; the check never applied it). The periodic check stays diagnostic
 only and now writes the status cache `/var/cache/nftban/health/health_status.cache`.

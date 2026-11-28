@@ -265,11 +265,11 @@ NFTBan does not install or configure it.
 
 **DDoS suricata mode does not detect.** Nothing in NFTBan consumes DDoS alerts from
 Suricata: `DDOS_MODE=suricata` places the block rule, but no DDoS detection runs on
-that path (v1.237.0 and Unreleased v1.238.1). Use `classic` or `auto`. In v1.237.0,
+that path (v1.237.0 and Unreleased v1.238.2). Use `classic` or `auto`. In v1.237.0,
 `auto` switched DDoS to suricata mode once Suricata became available and removed the
-classic DDoS rules. Unreleased (v1.238.1, #1531): `auto` keeps classic, and an explicit
+classic DDoS rules. Unreleased (v1.238.2, #1531): `auto` keeps classic, and an explicit
 `DDOS_MODE=suricata` shows a warning in `nftban ddos status`, `nftban ddos mode` and
-`nftban status`. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12381).
+`nftban status`. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12382).
 
 - Bans already in the kernel sets stay enforced until their timeout.
 - If the alert file is missing or stops being written, new Suricata-driven
@@ -285,10 +285,10 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
-## Unreleased (v1.238.1): credential exposure in earlier releases
+## Unreleased (v1.238.2): credential exposure in earlier releases
 
 In the releases listed below, a credential could become readable by other local users of the
-host, or by anyone who reads its logs, when the related feature is in use. v1.238.1 removes
+host, or by anyone who reads its logs, when the related feature is in use. v1.238.2 removes
 these paths.
 
 | Credential | Where it was exposed | Releases affected (from the code) | Exposure observed at run time | Condition |
@@ -301,7 +301,7 @@ these paths.
 credential in that place. Run-time exposure was observed for v1.237.0 only, with test
 credentials; for earlier releases it is not confirmed at run time.
 
-v1.238.1: the MaxMind key is removed from download error messages; the portal API key and the
+v1.238.2: the MaxMind key is removed from download error messages; the portal API key and the
 Pro token are passed to `curl` in a temporary file readable only by its owner, never on the
 command line; the portal export refuses non-`https` addresses (#1504).
 
