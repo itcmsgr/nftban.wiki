@@ -1,7 +1,9 @@
 # Community Statistics and Consent
 
-> **Unreleased (v1.238.3).** Described from main `f98c7852` (2026-11-25); the code it describes is
-> unchanged on main `ef50802e` (2026-11-26). Not part of any released version.
+> **Unreleased (v1.238.3).** Described from the v1.238.3 release commit `dcfe7b5f` (2026-11-28).
+> Not part of any released version until v1.238.3 is published. In v1.237.0 and earlier, an RPM
+> installation or upgrade attempts to send the one-time installation result report without asking for
+> consent; see [What changes from v1.237.0](#what-changes-from-v12370) below.
 
 NFTBan can send two kinds of anonymous usage reports. Both are **off unless you opt in**, and both are
 controlled by the same consent setting.
@@ -79,3 +81,13 @@ to each other.
 - Transport is HTTPS. The receiving server sees the source IP address of the connection; that address
   is not a field of either payload.
 - Neither report is needed for NFTBan to work.
+
+## What changes from v1.237.0
+
+In NFTBan v1.237.0, an RPM installation or upgrade attempts to send a one-time installation result
+report without asking for consent. The report includes an installation identifier, NFTBan version,
+distribution, architecture, package type, firewall protection verdict and timestamp. Daily community
+statistics are sent only after opt-in (`COMMUNITY_STATS_ENABLED=yes`).
+
+As of v1.238.3, the installation result report is also sent only with consent
+(`COMMUNITY_STATS_ENABLED=yes`), as described above.
