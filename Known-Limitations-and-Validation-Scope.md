@@ -321,10 +321,10 @@ v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
   every 15 minutes, now uses a 24-hour window on both event sources and counts only
   events newer than the address's last PortScan ban. An operator unban holds until new
   scan activity appears.
-- **LoginMon with a persistent journal under SELinux Enforcing (#1539, in review).** The
+- **LoginMon with a persistent journal under SELinux Enforcing (#1539).** The
   journal follower was denied the inotify watch on `/var/log/journal` and saw no new
   lines. Policy module 1.2.5 adds `logging_watch_generic_log_dirs(nftband_t)`.
-- **Host addresses accepted as trusted incoming sources (#1542, in review).** Addresses
+- **Host addresses accepted as trusted incoming sources (#1542).** Addresses
   NFTBan records because the host owns them (`whitelist.d/00-system.conf`,
   `00-system-ip.conf`) still cannot be banned, but they are no longer added to
   `whitelist_ipv4`/`whitelist_ipv6`, which INPUT accepts before other checks. Localhost,
