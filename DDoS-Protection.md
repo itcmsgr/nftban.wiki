@@ -178,18 +178,18 @@ from the associated drop counters (e.g., `input_syn_rate_exceeded`).
 | Key | File | Default | Meaning |
 |---|---|---|---|
 | `DDOS_ENABLED` | `conf.d/ddos/main.conf` | `"false"` | Master enable/disable |
-| `DDOS_MODE` | `conf.d/ddos/main.conf` | `"auto"` | `auto`, `classic` or `suricata`. In v1.237.0 `auto` resolves to `suricata` when Suricata is available, else `classic`; Unreleased (v1.238.2) `auto` always resolves to `classic` (see [Mode selection](#mode-selection-unreleased-v12382)). `hybrid` is a legacy value: since v1.229.7 it resolves to unknown and is refused. |
+| `DDOS_MODE` | `conf.d/ddos/main.conf` | `"auto"` | `auto`, `classic` or `suricata`. In v1.237.0 `auto` resolves to `suricata` when Suricata is available, else `classic`; Unreleased (v1.238.3) `auto` always resolves to `classic` (see [Mode selection](#mode-selection-unreleased-v12383)). `hybrid` is a legacy value: since v1.229.7 it resolves to unknown and is refused. |
 
 Override via `main.conf.local` (survives upgrades). Mode-specific tuning is in
 `conf.d/ddos/classic.conf` and `conf.d/ddos/suricata.conf` (each with a `.local`).
 
-### Mode selection (Unreleased, v1.238.2)
+### Mode selection (Unreleased, v1.238.3)
 
 **v1.237.0 and earlier.** With `DDOS_MODE=auto`, once Suricata became available the next
 reconcile switched DDoS to suricata mode and removed the classic DDoS rules. NFTBan does
 not consume DDoS alerts from Suricata, so the host was left without DDoS rate-limiting.
 
-**Unreleased (v1.238.2, #1531):**
+**Unreleased (v1.238.3, #1531):**
 - `auto` keeps DDoS in classic mode when Suricata is available. The decision is made
   before any apply or teardown, so the reconcile does not remove the classic rules.
   `nftban ddos status` shows the basis `auto_suricata_mode_not_admitted` ("Mode Basis"
@@ -204,7 +204,7 @@ not consume DDoS alerts from Suricata, so the host was left without DDoS rate-li
   from whether `suricata.service` is running (`unknown` if no decision is available).
 - PortScan `auto` is unchanged (see [Portscan Detection](Portscan-Detection)).
 
-**Unreleased (v1.238.2, #1536):** the same `auto` rule applies when `nftban firewall
+**Unreleased (v1.238.3, #1536):** the same `auto` rule applies when `nftban firewall
 rebuild` re-applies DDoS. The re-apply runs as a child process, which in the
 unpublished v1.238.1 candidate lacked the helper that makes this check. A failed DDoS
 re-apply is named in the rebuild's final status line, and an operator rebuild exits
@@ -376,9 +376,9 @@ will increment when limits are exceeded.
   `DDOS_CLASSIC_{SSH,HTTP,SMTP}_CONN_LIMIT` has no kernel effect until the firewall is
   rebuilt. The service-port SYN meter (25/second burst 50) is not configurable.
 - **Suricata mode does not detect.** Nothing in NFTBan consumes DDoS alerts from
-  Suricata (v1.237.0 and Unreleased v1.238.2): `DDOS_MODE=suricata` places the block
+  Suricata (v1.237.0 and Unreleased v1.238.3): `DDOS_MODE=suricata` places the block
   rule, but no DDoS detection runs on that path. Use `classic` or `auto`. See
-  [Mode selection](#mode-selection-unreleased-v12382) and
+  [Mode selection](#mode-selection-unreleased-v12383) and
   [Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 - **New penalty escalations pause without the write path.** The penalty ladder
   is scored by the shell maintenance timer (`nftban_ddos_classic.sh`), but the

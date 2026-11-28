@@ -21,7 +21,7 @@ This page describes what NFTBan v1.237.0 ships for Suricata and what it does not
   alerts from `/var/log/nftban/suricata/eve-alerts.json`. Producing that file is the
   operator's responsibility (Suricata EVE output configured to write it). DDoS in
   Suricata mode places a block rule, but nothing in NFTBan consumes DDoS alerts from
-  Suricata (v1.237.0 and Unreleased v1.238.2).
+  Suricata (v1.237.0 and Unreleased v1.238.3).
 
 ## Modes that use Suricata alerts
 
@@ -34,12 +34,12 @@ This page describes what NFTBan v1.237.0 ships for Suricata and what it does not
 In `auto`, a module uses Suricata only when it detects Suricata on the host. For
 DDoS and PortScan, `hybrid` is a legacy value that is refused.
 
-**DDoS, Unreleased (v1.238.2, #1531):** `auto` keeps DDoS in classic mode even when
+**DDoS, Unreleased (v1.238.3, #1531):** `auto` keeps DDoS in classic mode even when
 Suricata is available (`nftban ddos status` shows the basis
 `auto_suricata_mode_not_admitted`). An explicit `DDOS_MODE=suricata` is honoured with a
 warning in `nftban ddos status`, `nftban ddos mode` and `nftban status`. PortScan and
 LoginMon `auto` are unchanged. See
-[DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12382).
+[DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12383).
 
 ## Known limitation
 
@@ -49,7 +49,7 @@ new Suricata-driven detections. The package does not create or rotate the file; 
 logrotate template ships at `/etc/nftban/templates/nftban-suricata.logrotate` and is
 not installed. A repair is planned (not released).
 
-**Unreleased (v1.238.2), PortScan:**
+**Unreleased (v1.238.3), PortScan:**
 - The Suricata binary is found at the configured path, the default path or through
   `PATH`, including the EPEL location `/usr/sbin/suricata` (#1535). If Suricata is not
   ready when `PORTSCAN_MODE=suricata` is set, PortScan keeps `classic` and reports the

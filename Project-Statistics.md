@@ -131,7 +131,7 @@ Method: the project's internal defect/finding register; each handle is counted o
 | FIXED_ON_MAIN (fixed in code, not yet in a published release) | 123 |
 | Other (validation, partial, candidate, superseded, …) | 277 |
 
-These counts are taken again at the v1.238.2 tag, when this page's reference moves from
+These counts are taken again at the v1.238.3 tag, when this page's reference moves from
 main `ef50802e` to the tag.
 
 ---

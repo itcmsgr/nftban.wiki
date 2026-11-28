@@ -1,10 +1,10 @@
 # AbuseIPDB Integration
 
-> **Unreleased (v1.238.2).** Not part of any released version. Described from main
+> **Unreleased (v1.238.3).** Not part of any released version. Described from main
 > `235af0fe` (2026-11-25); the AbuseIPDB status code it describes is unchanged on main
 > `ef50802e` (2026-11-26).
 
-NFTBan v1.238.2 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
+NFTBan v1.238.3 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
 reputation lookup are planned for v1.239.
 
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
@@ -54,7 +54,7 @@ it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:116
 | Never in a config file | the key does not belong in `feeds.conf` or any `.local` file | `install/config/feeds.conf:164-165` |
 
 The same "no credential in errors" rule applies to the MaxMind licence key (#1504); see
-[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12382-credential-exposure-in-earlier-releases).
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12383-credential-exposure-in-earlier-releases).
 
 ---
 
@@ -160,9 +160,9 @@ a Free key. The terms can change; read the current version.
 
 ## What it does not do
 
-- **No incident reporting and no IP reputation lookup in v1.238.2.** Manual incident
+- **No incident reporting and no IP reputation lookup in v1.238.3.** Manual incident
   reporting and IP reputation lookup are planned for v1.239. No such command exists in
-  v1.238.2 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
+  v1.238.3 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
   `cmd_feeds.sh:1150,1162`).
 - No per-address confidence score in the firewall: the configured minimum filters the
   download; the kernel sets hold addresses only.

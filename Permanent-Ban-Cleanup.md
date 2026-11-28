@@ -1,7 +1,7 @@
 # Permanent Ban Cleanup (`nftban cleanup`)
 
 > As of v1.237.0; unchanged on main `f98c7852` (2026-11-25) and on main `ef50802e` (2026-11-26).
-> Examples are taken from the code at that commit; **re-verify on the v1.238.2 RC packages** before
+> Examples are taken from the code at that commit; **re-verify on the v1.238.3 RC packages** before
 > relying on exact output.
 
 `nftban cleanup` removes **old automatic permanent bans** so that ban sets do not grow without limit.
