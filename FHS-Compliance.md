@@ -267,7 +267,8 @@ Log rotation is configured in `/etc/logrotate.d/nftban`, installed by the packag
 Unreleased (v1.238.2): `/run/nftban-writers/` also holds `nft_operations.lock`,
 `session_whitelist.lock` and `maintenance.lock` (#1498; for this release each holder also
 takes the old `/run/nftban/` path), the emergency marker `.emergency_unlock` (#1521), and
-the daemon's short-lived nft probe and capture files (#1529).
+the daemon's short-lived PortScan journal batch file (#1529). The nft probes write no
+capture file (#1533: output is read through a pipe).
 
 `/run/nftban/` is managed by `tmpfiles.d` only. Do not use `RuntimeDirectory=` in unit files to avoid ownership conflicts.
 

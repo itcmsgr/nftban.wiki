@@ -275,14 +275,24 @@ setting; the firewall rebuild uses it instead of `botguard enable`.
 `/tmp`. `nftband.service` runs with a private `/tmp`, and under the shipped SELinux policy
 the daemon may not create files there, so the probe failed.
 
-**Unreleased (v1.238.2, #1529).** The probe writes its capture files to the root-only
-runtime directory `/run/nftban-writers` (listed in the unit's `ReadWritePaths`); no
-SELinux policy change is needed. The PortScan and DDoS observe checks, the DDoS Suricata
-block-rule listing and the PortScan journal batch use the same directory. If the
-directory is missing or unusable, the file goes to `$TMPDIR` or `/tmp`; when this
-happens as root, a `nftban: WARN capture dir fallback` line is printed on stderr (for
-the daemon, its journal). Package acceptance of this fix on
-EL9/EL10 is pending.
+**Unreleased (v1.238.2, #1529 and #1533).** The probe no longer writes capture files.
+It reads nft's output, error text and exit status through a pipe
+(`_nftban_capture3` in `lib/nft_probe.sh`), so no directory, file or SELinux label is
+involved and no SELinux policy change is needed. The PortScan and DDoS observe checks
+and the DDoS Suricata block-rule listing capture the same way. A capture failure is
+reported as "cannot read", never as "absent".
+
+The PortScan journal batch, written only by the daemon, is the one remaining capture
+file. It goes to the root-only runtime directory `/run/nftban-writers` (listed in the
+unit's `ReadWritePaths`). If that directory is missing or unusable, the file goes to
+`$TMPDIR` or `/tmp`; when this happens as root, a `nftban: WARN capture dir fallback`
+line is printed on stderr (for the daemon, its journal).
+
+History: the unpublished v1.238.1 candidate wrote the probe captures to
+`/run/nftban-writers` (#1529). On EL9/EL10 Enforcing, `nftban-boot-content.service`
+could not use files there, so its probe lost nft's listing and the durable bans and
+whitelist were loaded only later, by the daemon. #1533 removed the capture files
+for this reason. Package acceptance of v1.238.2 on EL9/EL10 is pending.
 
 Check after the next reboot:
 

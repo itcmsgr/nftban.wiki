@@ -161,7 +161,7 @@ As of v1.236.0 / v1.237.0:
 | `nftban-boot-bypass.service` | Emergency boot bypass (kernel parameter `nftban=disabled`), before the first NFTBan rule load |
 | `nftban-boot-bypass-guard.service` | Emergency boot bypass backstop after `nftables.service`; a hit is reported as a divergence |
 | `nftban-boot-normal.service` | Early boot state guard: undoes a bypass swap; a disabled NFTBan never loads at boot |
-| `nftban-boot-content.service` | Loads durable bans and the whitelist into the sets before the network comes up |
+| `nftban-boot-content.service` | Loads durable bans and the whitelist into the sets before the network comes up. Unreleased (v1.238.2, #1533): its nft probe reads nft's output through a pipe and writes no capture file, so on EL9/EL10 Enforcing the unit's SELinux domain (`iptables_t`) needs no file access in `/run/nftban-writers` |
 | `nftban-commit-confirm-boot.service` | Commit-confirm boot decision for a pending apply |
 
 ## Other Non-Timer Services
