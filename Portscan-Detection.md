@@ -70,16 +70,17 @@ and are enforced at pipeline Phase 2 (BAN) by the
 Suricata mode depends on Suricata alert input; see
 [Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 
-**Unreleased (v1.238.2), open items:**
-- *PENDING — owner confirmation; the fix (#1535) is not merged and is on hold.* `auto` checks only
-  `PORTSCAN_SURICATA_BINARY` (default `/usr/bin/suricata`), as of v1.237.0 and on main
-  `489ec60b`. With Suricata installed only at `/usr/sbin/suricata` (EPEL), `auto`
-  selects `classic` (basis `auto_suricata_unavailable`) even while Suricata runs.
-- *PENDING — not merged; owner/lead to confirm before publication.* (#1538) In v1.237.0 the Suricata reader saves
-  its EVE read position only on disable, so each cycle acts on the same alerts again;
-  on the v1.238.1 candidate one alert produced a new ban every minute. The fix acts on
-  each EVE alert once and keeps the read position across cycles and restarts.
-- PENDING row 11 result.
+**Unreleased (v1.238.2):**
+- The Suricata binary is found at the configured path, the default path or through
+  `PATH` (#1535). An explicit `PORTSCAN_MODE=suricata` while Suricata is not ready keeps
+  `classic` and reports the transition as incomplete in `nftban portscan mode show`.
+- In Suricata mode each EVE alert is acted on once; the read position persists across
+  cycles and restarts (#1538).
+- The stealth aggregate counts only events from the last 24 hours that are newer than
+  the address's last PortScan ban, so an operator unban holds (#1540).
+- Known limitation: in Suricata mode, alert scores are not carried from one daemon cycle
+  to the next, so a slow scan whose alerts fall into different cycles may stay below the
+  ban threshold. Classic mode is not affected.
 
 ---
 

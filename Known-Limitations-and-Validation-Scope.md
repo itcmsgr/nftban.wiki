@@ -304,27 +304,48 @@ v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
   status 0 and their record. See
   [CLI Commands › firewall rebuild](CLI-Commands-Reference#nftban-firewall-rebuild).
 
-**Not merged:**
-- *PENDING — not merged; owner/lead to confirm before publication.* **Final drop log is not capped (#1537).** In v1.237.0 the final input drop rule is
-  `counter name total_input_drop log prefix "nftban: drop: " limit rate 10/minute`.
-  nft evaluates statements left to right, so every dropped packet is logged before the
-  limit is evaluated; the limit does not cap the log. The fix (#1537, not merged)
-  places the limit before the log; the counter stays first, so every dropped packet
-  is still counted.
-- *PENDING — not merged; owner/lead to confirm before publication.* **Suricata PortScan repeats bans for one alert (#1538).** In v1.237.0 the Suricata
-  PortScan reader saves its EVE read position only when the module is disabled. Each
-  cycle starts again from the old position and acts on the same alerts; on the
-  v1.238.1 candidate, one alert produced a new ban every minute. The fix (#1538, not
-  merged) acts on each EVE alert once and keeps the read position across cycles and
-  restarts.
-- *PENDING — owner confirmation; the fix (#1535) is not merged and is on hold.* **Known limitation for v1.238.2, PortScan `auto` with EPEL Suricata.** As of
-  v1.237.0 and on main `489ec60b`, PortScan `auto` checks only `PORTSCAN_SURICATA_BINARY`
-  (default `/usr/bin/suricata`). When Suricata is installed only at `/usr/sbin/suricata`
-  (EPEL), `auto` selects `classic` with the basis `auto_suricata_unavailable`, even
-  while Suricata runs (`nftban_portscan_suricata_is_available` in
-  `core/nftban_portscan_suricata.sh`). No workaround is stated here until one is
-  confirmed.
-- PENDING row 11 result.
+- **Final drop log (#1537).** In v1.237.0 the final input drop rule logged every
+  dropped packet before `limit rate 10/minute` was evaluated, so the limit did not cap
+  the log. The limit now comes before the log statement in every shipped ruleset; the
+  counter still counts every dropped packet, and the drop itself is unchanged.
+- **Suricata PortScan repeated bans for one alert (#1538).** In v1.237.0 the reader saved
+  its EVE read position only on disable, so each cycle acted on the same alerts again.
+  It now acts on each alert once and keeps the read position across cycles and restarts.
+  On the first cycle after the upgrade it starts at the end of the EVE file.
+- **PortScan with Suricata installed at `/usr/sbin/suricata`, and the mode switch (#1535).**
+  The Suricata binary is found at the configured path, the default path or through
+  `PATH`. When `PORTSCAN_MODE=suricata` is set while Suricata is not ready, PortScan keeps
+  `classic`: `nftban portscan mode show` reports `Configured: suricata / Effective:
+  classic`, and a warning says the mode transition is incomplete. DDoS is unchanged.
+- **PortScan stealth aggregate re-banned from old evidence (#1540).** The aggregate, run
+  every 15 minutes, now uses a 24-hour window on both event sources and counts only
+  events newer than the address's last PortScan ban. An operator unban holds until new
+  scan activity appears.
+- **LoginMon with a persistent journal under SELinux Enforcing (#1539, in review).** The
+  journal follower was denied the inotify watch on `/var/log/journal` and saw no new
+  lines. Policy module 1.2.5 adds `logging_watch_generic_log_dirs(nftband_t)`.
+- **Host addresses accepted as trusted incoming sources (#1542, in review).** Addresses
+  NFTBan records because the host owns them (`whitelist.d/00-system.conf`,
+  `00-system-ip.conf`) still cannot be banned, but they are no longer added to
+  `whitelist_ipv4`/`whitelist_ipv6`, which INPUT accepts before other checks. Localhost,
+  admin session, SSH client, `whitelistme` and operator entries are unchanged. See
+  [Whitelist and host addresses](#host-addresses-and-the-whitelist-v12382).
+
+*Final results: v1.238.2 release acceptance on EL9 and EL10 (pending).*
+
+### Host addresses and the whitelist (v1.238.2)
+
+As of v1.238.2, a whitelist entry has one of two meanings, decided by where it came from:
+
+| Origin | Cannot be banned | INPUT whitelist accept |
+|---|---|---|
+| Recorded by NFTBan because the host owns the address (interface, public IPv4/IPv6, default-route source) | yes | no |
+| Localhost, admin session, SSH client, `nftban whitelistme`, any operator file such as `99-manual.conf` | yes | yes |
+| Both | yes | yes, for as long as the explicit entry lasts |
+
+Traffic that arrives with one of the host's own addresses as source is handled by the
+normal rules. To accept such traffic (for example hairpin NAT that keeps the public
+address as source), add the address to `whitelist.d/99-manual.conf`.
 
 ## Unreleased (v1.238.2): credential exposure in earlier releases
 
