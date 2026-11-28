@@ -31,6 +31,12 @@ If a platform or behavior is not described here, it is not a design input.
 >
 > **Package release targets:** Tier 0 + Tier 1 + Ubuntu 22.04 (Tier 2). RHEL/Rocky/AlmaLinux 8 and Debian 11 are **historical compatibility references only** — they are **not** current release-package targets and receive no design decisions. See the [Installation Guide](Installation-Guide) for the exact released `.deb`/`.rpm` set.
 
+NFTBan publishes separate x86-64 RPMs for Enterprise Linux 9 and 10. The EL9 RPM is built on Rocky Linux 9,
+and the EL10 RPM is built on AlmaLinux 10. For v1.239, qualification on Red Hat Enterprise Linux 9 and 10 is
+planned using these same RPMs. The tested RHEL minor versions will be listed here after package acceptance.
+
+A native x86-64 RPM for openSUSE Leap 16.1 is planned for v1.239, subject to package and firewall qualification.
+
 ### Legend
 
 - **Tier 0 (Primary):** primary/recommended; must build, test, and pass receipt-based audit
@@ -84,7 +90,8 @@ Rules:
 
 | Package | Build Host | Result |
 |---------|------------|--------|
-| **RPM** | Rocky Linux 9 | glibc 2.34 ensures binaries run on Rocky 10+ |
+| **RPM (EL9)** | Rocky Linux 9 (`rockylinux:9`) | `nftban-el9-x86_64.rpm`, for Enterprise Linux 9 hosts |
+| **RPM (EL10)** | AlmaLinux 10 (`almalinux:10`) | `nftban-el10-x86_64.rpm`, for Enterprise Linux 10 hosts |
 | **DEB** | Debian 12 or Ubuntu 22.04 | Building against the older glibc keeps binaries loadable on newer releases such as Ubuntu 26.04 (avoids `GLIBC_x.y not found`) |
 
 This rule is mandatory for CI and release pipelines.
@@ -226,7 +233,7 @@ How CI failures are diagnosed, triaged, and resolved. Severity maps directly to 
 Symptoms: GLIBC version errors, missing symbols, Go build failures due to toolchain mismatch.
 
 Actions:
-1. Verify build host strategy: RPM builds on Rocky 9; DEB builds on Debian 12 or Ubuntu 22.04
+1. Verify build host strategy: the EL9 RPM builds on Rocky Linux 9 and the EL10 RPM on AlmaLinux 10; DEB builds on Debian 12 or Ubuntu 22.04
 2. Confirm the binary is not linked against too-new glibc
 3. Reject "fixes" that raise minimum glibc without explicit contract change
 

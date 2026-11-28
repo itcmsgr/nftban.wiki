@@ -204,7 +204,7 @@ For the full gate specification, see CI_GATE_SPEC_v1.82.md.
 | **License** | MPL-2.0 |
 | **Repository** | [github.com/itcmsgr/nftban](https://github.com/itcmsgr/nftban) |
 | **Architecture** | Go + Shell hybrid — counts in [Project Statistics](Project-Statistics) |
-| **Platforms** | x86_64 (amd64): Ubuntu 22.04/24.04/26.04, Debian 12/13, RHEL/Rocky/AlmaLinux 9/10 — see [Supported Platforms](Supported-Platforms) |
+| **Platforms** | x86-64 packages for Enterprise Linux 9/10, Debian and Ubuntu. See [Supported Platforms](Supported-Platforms) for distributions and tested versions. |
 | **Enforcement** | nftables kernel (`ip nftban` + `ip6 nftban`, 7 pipeline anchors per family) — see [NFT Schema & Validator Model](NFT-Schema-Validation) |
 | **Daemon** | `nftband` (Go, runs as root) — writes to kernel sets, runs loginmon + BotGuard |
 | **Validator** | `nftban validate` (Go) — read-only, frozen JSON schema |

@@ -62,6 +62,11 @@ release; the full asset list and checksums are on
 | Rocky / AlmaLinux / RHEL 10 | 1 | `nftban-el10-x86_64.rpm` |
 | Ubuntu 22.04 | 2 | `nftban-ubuntu22.04-amd64.deb` |
 
+> **Where the EL packages are tested:** the EL9 and EL10 RPMs are built on Rocky Linux 9 and AlmaLinux 10 and
+> are used unchanged on RHEL. Qualification on genuine Red Hat Enterprise Linux 9 and 10 is planned for v1.239;
+> the tested RHEL minor versions will be listed in [Supported Platforms](Supported-Platforms) after package
+> acceptance.
+
 ### Debian / Ubuntu (example: Ubuntu 24.04)
 
 ```bash
