@@ -204,6 +204,12 @@ not consume DDoS alerts from Suricata, so the host was left without DDoS rate-li
   from whether `suricata.service` is running (`unknown` if no decision is available).
 - PortScan `auto` is unchanged (see [Portscan Detection](Portscan-Detection)).
 
+**Unreleased (v1.238.2, #1536):** the same `auto` rule applies when `nftban firewall
+rebuild` re-applies DDoS. The re-apply runs as a child process, which in the
+unpublished v1.238.1 candidate lacked the helper that makes this check. A failed DDoS
+re-apply is named in the rebuild's final status line, and an operator rebuild exits
+with status 1; see [CLI Commands › firewall rebuild](CLI-Commands-Reference#nftban-firewall-rebuild).
+
 Check after an upgrade on a host with `DDOS_MODE=auto` and Suricata running (the change
 takes effect at the next reconcile):
 

@@ -408,6 +408,25 @@ As of v1.237.0. Kernel truth: `nft list set ip nftban blacklist_ipv4` (shared wi
 **Invariant:** If validation fails, the existing ruleset is preserved.
 No partial state.
 
+**Unreleased (v1.238.2, #1536).** After the schema load, the rebuild re-applies the
+DDoS, PortScan and BotGuard rules by running each module's re-apply as a child process.
+- A failed re-apply is named in the final status line:
+  `Final status: <STATUS> (firewall checks passed; module re-apply FAILED: portscan)`
+  instead of `(all checks passed)`.
+- An operator rebuild then exits with status 1 and prints `REBUILD INCOMPLETE: …` for
+  each failed module with the command that shows the reason (`nftban ddos reload`,
+  `nftban portscan reload` or `nftban botguard apply`).
+- Rebuilds run by the installer or by `nftban update apply` keep exit status 0 and
+  their result record.
+- The child processes now receive every helper function they call. In the
+  unpublished v1.238.1 candidate, a PortScan re-apply after a mode switch failed with
+  `_nftban_module_central_wins: command not found` while the rebuild reported
+  `all checks passed` and exit status 0.
+
+```bash
+nftban firewall rebuild; echo "rc=$?"
+```
+
 ### `nftban check <ip|port>`
 
 > Trust Level: KERNEL-BACKED
