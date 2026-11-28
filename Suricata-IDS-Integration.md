@@ -49,6 +49,15 @@ new Suricata-driven detections. The package does not create or rotate the file; 
 logrotate template ships at `/etc/nftban/templates/nftban-suricata.logrotate` and is
 not installed. A repair is planned (not released).
 
+**Unreleased (v1.238.2), open items for PortScan:**
+- *PENDING — owner confirmation; the fix (#1535) is not merged and is on hold.* PortScan `auto` checks only
+  `PORTSCAN_SURICATA_BINARY` (default `/usr/bin/suricata`). With Suricata installed
+  only at `/usr/sbin/suricata` (EPEL), `auto` selects `classic`. See
+  [Known Limitations › Unreleased (v1.238.2)](Known-Limitations-and-Validation-Scope#unreleased-v12382-fixes-and-open-items).
+- *PENDING — not merged; owner/lead to confirm before publication.* (#1538) PortScan in Suricata mode acts on
+  each EVE alert once, and its read position persists across cycles and restarts.
+  Before the fix, one alert led to a new ban every minute.
+
 ## Verification
 
 ```bash

@@ -70,6 +70,17 @@ and are enforced at pipeline Phase 2 (BAN) by the
 Suricata mode depends on Suricata alert input; see
 [Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 
+**Unreleased (v1.238.2), open items:**
+- *PENDING — owner confirmation; the fix (#1535) is not merged and is on hold.* `auto` checks only
+  `PORTSCAN_SURICATA_BINARY` (default `/usr/bin/suricata`), as of v1.237.0 and on main
+  `489ec60b`. With Suricata installed only at `/usr/sbin/suricata` (EPEL), `auto`
+  selects `classic` (basis `auto_suricata_unavailable`) even while Suricata runs.
+- *PENDING — not merged; owner/lead to confirm before publication.* (#1538) In v1.237.0 the Suricata reader saves
+  its EVE read position only on disable, so each cycle acts on the same alerts again;
+  on the v1.238.1 candidate one alert produced a new ban every minute. The fix acts on
+  each EVE alert once and keeps the read position across cycles and restarts.
+- PENDING row 11 result.
+
 ---
 
 ## Kernel Objects

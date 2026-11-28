@@ -304,20 +304,20 @@ v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
   status 0 and their record. See
   [CLI Commands › firewall rebuild](CLI-Commands-Reference#nftban-firewall-rebuild).
 
-**PENDING — not merged; owner/lead to confirm before publication.**
-- **Final drop log is not capped (#1537).** In v1.237.0 the final input drop rule is
+**Not merged:**
+- *PENDING — not merged; owner/lead to confirm before publication.* **Final drop log is not capped (#1537).** In v1.237.0 the final input drop rule is
   `counter name total_input_drop log prefix "nftban: drop: " limit rate 10/minute`.
   nft evaluates statements left to right, so every dropped packet is logged before the
   limit is evaluated; the limit does not cap the log. The fix (#1537, not merged)
   places the limit before the log; the counter stays first, so every dropped packet
   is still counted.
-- **Suricata PortScan repeats bans for one alert (#1538).** In v1.237.0 the Suricata
+- *PENDING — not merged; owner/lead to confirm before publication.* **Suricata PortScan repeats bans for one alert (#1538).** In v1.237.0 the Suricata
   PortScan reader saves its EVE read position only when the module is disabled. Each
   cycle starts again from the old position and acts on the same alerts; on the
   v1.238.1 candidate, one alert produced a new ban every minute. The fix (#1538, not
   merged) acts on each EVE alert once and keeps the read position across cycles and
   restarts.
-- **Known limitation, PortScan `auto` with EPEL Suricata (#1535, on hold).** As of
+- *PENDING — owner confirmation; the fix (#1535) is not merged and is on hold.* **Known limitation for v1.238.2, PortScan `auto` with EPEL Suricata.** As of
   v1.237.0 and on main `489ec60b`, PortScan `auto` checks only `PORTSCAN_SURICATA_BINARY`
   (default `/usr/bin/suricata`). When Suricata is installed only at `/usr/sbin/suricata`
   (EPEL), `auto` selects `classic` with the basis `auto_suricata_unavailable`, even
