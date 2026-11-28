@@ -218,6 +218,8 @@ nftban botguard test         # Test the rules
 
 ## Verification (MANDATORY)
 
+IPv4 (`ip nftban` table):
+
 ```bash
 # Check if chain exists (structural)
 nft list chain ip nftban http_bot_guard
@@ -237,7 +239,7 @@ done
 
 # Check set population (effective state evidence)
 nft -j list set ip nftban http_bot_ban | jq '.nftables[].set.elem | length'
-# > 0 = ENFORCING. 0 or missing = check other enforcement sets
+# > 0 = addresses are listed. 0 or missing = check other enforcement sets
 
 # Check module state via validator
 nftban validate --json | jq '.modules.botguard'
@@ -248,6 +250,26 @@ nftban validate --json | jq '.modules.botguard'
 systemctl is-active nftband
 # Expected: "active"
 ```
+
+IPv6 (`ip6 nftban` table). The chain has the same name; the sets carry a `6` suffix:
+
+```bash
+nft list chain ip6 nftban http_bot_guard
+nft list chain ip6 nftban input | grep "bot_guard"
+# Expected: a rule containing "jump http_bot_guard"
+
+for s in http_bot_suspect6 http_bot_pending6 http_bot_allow6 \
+         http_bot_grey6 http_bot_ban6 http_bot_emergency6; do
+    nft list set ip6 nftban $s >/dev/null 2>&1 && echo "$s: PRESENT" || echo "$s: MISSING"
+done
+
+nft -j list set ip6 nftban http_bot_ban6 | jq '.nftables[].set.elem | length'
+```
+
+Reading the results: a populated ban set shows that an address is listed. It does not
+show that traffic from that address reached the rule. A nonzero counter on the matching
+ban rule in `nft list chain ... http_bot_guard`, or an observed drop verdict, shows that
+traffic actually reached the rule.
 
 ---
 

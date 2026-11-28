@@ -103,12 +103,12 @@ See [Protection & Monitoring Modules](Protection-and-Monitoring-Modules) for the
 | [DDoS Protection](DDoS-Protection) | Network and transport-layer floods | nftables meters and counters | Kernel-enforced; daemon provides runtime management/telemetry where applicable |
 | [BotGuard](BotGuard) | HTTP abuse and connection attacks | nftables HTTP signals | Go daemon with centralized enforcement |
 | [BotScan](BotScan) | Malicious HTTP requests and exploit probes | Web access logs | Scheduled scanner + daemon consumer (centralized enforcement) |
-| [Portscan Detection](Portscan-Detection) | Reconnaissance and connection scanning | Connection-pattern analysis | Go daemon module + centralized enforcement |
+| [Portscan Detection](Portscan-Detection) | Reconnaissance and connection scanning | Connection-pattern analysis | Classic (as of v1.237.0): `nftband` runs the shell detector every 60 s over a 5,000-line log window; Suricata path as configured; centralized enforcement |
 | [Login Monitoring](Login-Monitoring) | Brute-force and authentication abuse | Journald, service logs, panel logs, web-auth logs, Suricata | Go daemon detection + centralized enforcement (legacy shell path in-tree, not deployed) |
-| [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence) | Known hostile addresses (incl. GeoBan) | Manual entries and external intelligence feeds | Multiple producers with centrally synchronized enforcement |
+| [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence) | Known hostile addresses (incl. [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking)) | Manual entries and external intelligence feeds | Multiple producers with centrally synchronized enforcement |
 | [Suricata IDS Integration](Suricata-IDS-Integration) | IDS-detected network threats | Suricata EVE JSON (external IDS) | External IDS producer + NFTBan processing |
 | [RBL Monitoring](RBL-Monitoring) | Server-IP reputation and mail-delivery blocklisting risk | Public IPv4/IPv6 DNSBL checks | Scheduled and on-demand; observe-only; alerts and reports (no bans, no nftables writes) |
-| [DNS Tunnel Detection](DNS-Tunnel-Suspicion) | Suspicious DNS behavior | DNS-query analysis | Advisory and non-blocking |
+| [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion) | Suspicious DNS behavior | DNS-query analysis | Advisory and non-blocking |
 
 ---
 
@@ -250,6 +250,7 @@ nftban geoban enable
 
 - [DDoS Protection](DDoS-Protection) | [BotGuard](BotGuard) | [Portscan](Portscan-Detection)
 - [Login Monitoring](Login-Monitoring) | [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)
+- [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking) | [GeoIP country lookup](GeoIP-Database-Guide#ip-to-country-lookups) | [AbuseIPDB feed (v1.238.3, unreleased)](AbuseIPDB-Integration)
 - [Suricata IDS](Suricata-IDS-Integration) | [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
 
 ### Operator Reference

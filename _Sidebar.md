@@ -27,10 +27,11 @@
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
 * [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence)
-* [AbuseIPDB Integration (v1.238.3, unreleased)](AbuseIPDB-Integration)
+  * [AbuseIPDB feed (v1.238.3, unreleased)](AbuseIPDB-Integration)
+  * [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking)
 * [Suricata IDS Integration](Suricata-IDS-Integration)
 * [RBL Monitoring](RBL-Monitoring)
-* [DNS Tunnel Detection](DNS-Tunnel-Suspicion)
+* [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
 
 **Operator Reference**
 * [CLI Commands Reference](CLI-Commands-Reference)
@@ -40,7 +41,7 @@
 * [Security Operations Guide](Security-Operations-Guide)
 * [Permanent Ban Cleanup](Permanent-Ban-Cleanup)
 * [Forwarded Traffic (Docker)](Firewall-Forwarding)
-* [GeoIP Database Guide](GeoIP-Database-Guide)
+* [GeoIP Database Guide (country lookup)](GeoIP-Database-Guide)
 * [FHS Compliance](FHS-Compliance)
 * [Troubleshooting & Selftest](Troubleshooting-and-Selftest)
 * [Support Bundle & Incident Diagnostics](Support-Bundle-and-Incident-Diagnostics)

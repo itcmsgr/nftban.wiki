@@ -37,8 +37,8 @@ DDoS and PortScan, `hybrid` is a legacy value that is refused.
 **DDoS, Unreleased (v1.238.3, #1531):** `auto` keeps DDoS in classic mode even when
 Suricata is available (`nftban ddos status` shows the basis
 `auto_suricata_mode_not_admitted`). An explicit `DDOS_MODE=suricata` is honoured with a
-warning in `nftban ddos status`, `nftban ddos mode` and `nftban status`. PortScan and
-LoginMon `auto` are unchanged. See
+warning in `nftban ddos status`, `nftban ddos mode` and `nftban status`. The new DDoS
+fallback applies only to DDoS. See
 [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12383).
 
 ## Known limitation

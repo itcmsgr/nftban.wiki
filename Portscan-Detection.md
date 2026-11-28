@@ -54,6 +54,14 @@ As of v1.237.0 the `portscan` module in `nftband` runs the classic detector
    (one port across hosts), strobe (rapid burst), block (sequential range)
 4. If thresholds are exceeded → issues a ban via `blacklist_manual_ipv4/ipv6`
 
+**Input window.** In classic mode, `nftband` schedules the shell detector every 60
+seconds (`bash -c 'source … && nftban_portscan_run'`). Each run takes at most the last
+5,000 raw lines of new log input (journal or log file) and only then filters them for the
+`NFTBAN_PORTSCAN:` prefix, keeping at most 1,000 matches. On busy hosts, unrelated log
+lines can fill the 5,000-line input window, so scan records may be excluded before the
+detector processes them. As of v1.237.0 this applies to both the journal and the log-file
+source.
+
 Bans from portscan detection land in the **shared manual blacklist set**
 and are enforced at pipeline Phase 2 (BAN) by the
 `input_blacklist_manual_drop` counter.
