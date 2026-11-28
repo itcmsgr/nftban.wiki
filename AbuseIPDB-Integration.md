@@ -143,6 +143,19 @@ leave the kernel sets at the next **successful full sync**, not at the exact exp
 an address also listed by another feed or banned for another reason stays banned. The
 snapshot stays on disk (`install/config/feeds.conf:168-171`).
 
+**Plan terms (AbuseIPDB).** The API key is yours, and so is the choice of plan. NFTBan does
+not check which plan a key belongs to or how it is used. AbuseIPDB's Terms of Use
+([abuseipdb.com/legal](https://www.abuseipdb.com/legal), "last updated 3/15/2023", read
+2026-11-16 and again 2026-11-28) say in §7:
+
+> "You may not use Free plans for commercial purposes."
+
+The same section describes Free plans as intended "for non-commercial personal projects".
+It requires paid plans for "commercial use or use by multiple user accounts related to a
+single user or organization". The terms do not define "commercial purposes". If the servers
+you protect belong to a business, confirm with AbuseIPDB which plan applies before you use
+a Free key. The terms can change; read the current version.
+
 ---
 
 ## What it does not do
