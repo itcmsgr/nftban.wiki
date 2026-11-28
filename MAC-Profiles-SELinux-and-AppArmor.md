@@ -100,6 +100,7 @@ dmesg | grep -i apparmor | grep nftband
 | AVC denials persist | collect `ausearch -m avc -ts recent | grep nftband`, file a bug — do not set the domain permissive |
 | BotGuard chain missing after a reboot on EL9/EL10 Enforcing (v1.237.0 and earlier: the start-up probe wrote to `/tmp`) | Unreleased (v1.238.2, #1529, #1533): the probe reads nft's output through a pipe and writes no capture file. Check: `nftban botguard status`, `nft list chain ip nftban http_bot_guard`; see [BotGuard › Failure Modes](BotGuard#degraded-after-a-reboot-on-el9el10-with-selinux-enforcing) |
 | Durable bans and whitelist missing from the sets right after boot on EL9/EL10 Enforcing, loaded later by the daemon (seen in the unpublished v1.238.1 candidate only) | Unreleased (v1.238.2, #1533): `nftban-boot-content.service` probes nft through a pipe, with no capture file. Check: `journalctl -u nftban-boot-content -b`, `nft list set ip nftban whitelist_ipv4` |
+| PortScan classic detects nothing on EL9/EL10 Enforcing; AVC for `nftband_t` on `/dev/log` (`devlog_t`) | Unreleased (v1.238.2, #1534): the event log is best-effort and no longer stops the cycle; see [Portscan Detection › Classic cycle stopped by the event log](Portscan-Detection#classic-cycle-stopped-by-the-event-log-el9el10-enforcing) |
 | AppArmor profile not loaded | `apparmor_parser -r /etc/apparmor.d/usr.lib.nftban.bin.nftband`; confirm AppArmor enabled |
 | Daemon stuck "activating" under AppArmor | confirm the profile flag reads `flags=(complain attach_disconnected)` and reload |
 

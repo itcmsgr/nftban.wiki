@@ -263,6 +263,31 @@ history` shows no detections.
 **Not a cause:** Zero detections does NOT mean the module is broken. It may
 mean no scanner exceeded the configured thresholds.
 
+### Classic cycle stopped by the event log (EL9/EL10 Enforcing)
+
+**Symptom:** classic mode on EL9/EL10 with SELinux Enforcing records no connection,
+detects nothing and bans nothing, although `NFTBAN_PORTSCAN:` lines are logged.
+**Cause:** for each scan event the classic detector calls `logger -t nftban-portscan-event`
+and appends a line to `/var/log/nftban/portscan-events.log`. The cycle runs under
+`set -Eeuo pipefail`. When the daemon's domain may not write `/dev/log`, `logger` exits 1
+and the whole cycle stops at the first scan line; the lines it read are not read again.
+Observed in the acceptance of the unpublished v1.238.1 candidate. The same `logger`
+call is in v1.237.0; whether v1.237.0 is affected at run time is not verified.
+
+**Unreleased (v1.238.2, #1534):** the event log is best-effort.
+- A failed `logger` call is ignored.
+- A failed write to `portscan-events.log` prints one warning per cycle on stderr (the
+  daemon's journal): `nftban: WARN portscan: event record not written to … detection
+  continues, event logging is lost for this cycle`.
+- Detection, state update and bans continue and keep their own results.
+
+Check:
+
+```bash
+journalctl -u nftband --since "10 min ago" | grep 'event record not written'
+journalctl -t nftban-portscan-event --since "10 min ago"
+```
+
 ### Residual chain after disable
 
 When portscan is DISABLED but the chain persists from a prior enable, the
