@@ -2,10 +2,8 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> Measured on main `ef50802e` (2026-11-26). That commit is not a release; the latest published
-> release is **v1.237.0** (2026-11-18). Previous snapshot: tag **v1.229.12** @ `da53598e`
-> (2026-08-31). Figures are measured, not estimated. The page is measured again at the next
-> published release.
+> As of main `ef50802e` (2026-11-26). Previous snapshot: tag **v1.229.12** @ `da53598e` (2026-08-31).
+> Figures are measured, not estimated.
 
 ---
 
@@ -196,7 +194,6 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 | v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
 | v1.229.12 | 2026-08 | 159,260 | 65,071 | 224,331 | 395 | 310 | Recovery truth + package/runtime ownership + release-safety hardening |
-| main `ef50802e` (not a release; after v1.237.0) | 2026-11 | 191,409 | 75,013 | 266,422 | 441 | 416 | AbuseIPDB feed, configuration and CLI truth, write-boundary and privacy fixes |
 
 ### Trends
 
