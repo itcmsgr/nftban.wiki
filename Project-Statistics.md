@@ -194,6 +194,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 | v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
 | v1.229.12 | 2026-08 | 159,260 | 65,071 | 224,331 | 395 | 310 | Recovery truth + package/runtime ownership + release-safety hardening |
+| v1.238.4 | 2026-11 | 192,269 | 75,067 | 267,336 | 441 | 419 | AbuseIPDB feed, SELinux boot and policy-module fixes, host addresses no longer trusted |
 
 ### Trends
 
