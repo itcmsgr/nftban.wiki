@@ -204,10 +204,10 @@ location of the VPN or proxy endpoint.
 
 ---
 
-### Unreleased (v1.238.3)
+### Unreleased (v1.238.4)
 
-Merged on main for v1.238.3 (#1502; verified on an RPM-package lab host); not part of any
-released version. This page describes v1.237.0 until v1.238.3 is published.
+Merged on main for v1.238.4 (#1502; verified on an RPM-package lab host); not part of any
+released version. This page describes v1.237.0 until v1.238.4 is published.
 
 - `nftban geoban whitelist <CC>` becomes a **GeoBan exception**: it removes that
   country's addresses from GeoBan blocking only. It is not a global whitelist; threat
@@ -218,7 +218,7 @@ released version. This page describes v1.237.0 until v1.238.3 is published.
   success message and keeps the existing file.
 - The change is applied by the next GeoBan sync (queued, the same as ban/unban).
 
-**Credential handling (Unreleased, v1.238.3, #1504):** see
+**Credential handling (Unreleased, v1.238.4, #1504):** see
 [Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12383-credential-exposure-in-earlier-releases).
 
 ---

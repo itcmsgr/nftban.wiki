@@ -1,10 +1,10 @@
 # AbuseIPDB Integration
 
-> **Unreleased (v1.238.3).** Not part of any released version. Described from main
+> **Unreleased (v1.238.4).** Not part of any released version. Described from main
 > `235af0fe` (2026-11-25); the AbuseIPDB status code it describes is unchanged on main
 > `ef50802e` (2026-11-26).
 
-NFTBan v1.238.3 adds the optional AbuseIPDB blacklist feed. IP reputation lookup and manual
+NFTBan v1.238.4 adds the optional AbuseIPDB blacklist feed. IP reputation lookup and manual
 reporting are follow-up work under design review for v1.239.
 
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
@@ -160,9 +160,9 @@ a Free key. The terms can change; read the current version.
 
 ## What it does not do
 
-- **No incident reporting and no IP reputation lookup in v1.238.3.** IP reputation
+- **No incident reporting and no IP reputation lookup in v1.238.4.** IP reputation
   lookup and manual reporting are follow-up work under design review for v1.239. No such command exists in
-  v1.238.3 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
+  v1.238.4 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
   `cmd_feeds.sh:1150,1162`).
 - No per-address confidence score in the firewall: the configured minimum filters the
   download; the kernel sets hold addresses only.

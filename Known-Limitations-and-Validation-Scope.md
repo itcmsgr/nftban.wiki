@@ -265,9 +265,9 @@ NFTBan does not install or configure it.
 
 **DDoS suricata mode does not detect.** Nothing in NFTBan consumes DDoS alerts from
 Suricata: `DDOS_MODE=suricata` places the block rule, but no DDoS detection runs on
-that path (v1.237.0 and Unreleased v1.238.3). Use `classic` or `auto`. In v1.237.0,
+that path (v1.237.0 and Unreleased v1.238.4). Use `classic` or `auto`. In v1.237.0,
 `auto` switched DDoS to suricata mode once Suricata became available and removed the
-classic DDoS rules. Unreleased (v1.238.3, #1531): `auto` keeps classic, and an explicit
+classic DDoS rules. Unreleased (v1.238.4, #1531): `auto` keeps classic, and an explicit
 `DDOS_MODE=suricata` shows a warning in `nftban ddos status`, `nftban ddos mode` and
 `nftban status`. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12383).
 
@@ -285,9 +285,9 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
-## Unreleased (v1.238.3): fixes and open items
+## Unreleased (v1.238.4): fixes and open items
 
-Not part of any released version. v1.238.0, v1.238.1 and v1.238.2 were not published; the
+Not part of any released version. v1.238.0, v1.238.1, v1.238.2 and v1.238.3 were not published; the
 v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
 
 **Merged on main** (main `489ec60b`, 2026-11-28):
@@ -331,19 +331,24 @@ v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
   admin session, SSH client, `whitelistme` and operator entries are unchanged. See
   [Whitelist and host addresses](#host-addresses-and-the-whitelist-v12383).
 
-- **SELinux policy module on EL10 (v1.238.3).** v1.238.2 was built as a draft and not published:
+- **SELinux policy module on EL10 (v1.238.4).** v1.238.2 was built as a draft and not published:
   its release acceptance found that the policy module did not load on an EL10 host (Rocky Linux 10.1,
   selinux-policy 42.1.18). The module was built against a newer EL10 policy, in which
   `corecmd_exec_bin()` adds an attribute that older policies do not have. The package hid the error.
   The upgrade then ended in `FAILED_REBUILD` and the firewall was not activated. v1.237.0 behaves the
-  same on such a host. As of v1.238.3 the module loads on all EL10 policies, and a failed load
+  same on such a host. As of v1.238.4 the module loads on all EL10 policies, and a failed load
   prints a warning. Check with `semodule -l | grep nftban`.
 
-*Final results: v1.238.3 release acceptance on EL9 and EL10 (pending).*
+- **`nftban firewall rebuild` reported DEGRADED (v1.238.4).** v1.238.3 was built as a draft and not
+  published: on every host that records its own addresses, an operator rebuild ended with exit status 1
+  and "whitelist did not converge", although the kernel sets were correct. As of v1.238.4 the check
+  expects only the entries that are loaded into the whitelist sets.
 
-### Host addresses and the whitelist (v1.238.3)
+*Final results: v1.238.4 release acceptance on EL9 and EL10 (pending).*
 
-As of v1.238.3, a whitelist entry has one of two meanings, decided by where it came from:
+### Host addresses and the whitelist (v1.238.4)
+
+As of v1.238.4, a whitelist entry has one of two meanings, decided by where it came from:
 
 | Origin | Cannot be banned | INPUT whitelist accept |
 |---|---|---|
@@ -355,10 +360,10 @@ Traffic that arrives with one of the host's own addresses as source is handled b
 normal rules. To accept such traffic (for example hairpin NAT that keeps the public
 address as source), add the address to `whitelist.d/99-manual.conf`.
 
-## Unreleased (v1.238.3): credential exposure in earlier releases
+## Unreleased (v1.238.4): credential exposure in earlier releases
 
 In the releases listed below, a credential could become readable by other local users of the
-host, or by anyone who reads its logs, when the related feature is in use. v1.238.3 removes
+host, or by anyone who reads its logs, when the related feature is in use. v1.238.4 removes
 these paths.
 
 | Credential | Where it was exposed | Releases affected (from the code) | Exposure observed at run time | Condition |
@@ -371,7 +376,7 @@ these paths.
 credential in that place. Run-time exposure was observed for v1.237.0 only, with test
 credentials; for earlier releases it is not confirmed at run time.
 
-v1.238.3: the MaxMind key is removed from download error messages; the portal API key and the
+v1.238.4: the MaxMind key is removed from download error messages; the portal API key and the
 Pro token are passed to `curl` in a temporary file readable only by its owner, never on the
 command line; the portal export refuses non-`https` addresses (#1504).
 

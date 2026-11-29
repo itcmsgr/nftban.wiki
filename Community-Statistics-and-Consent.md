@@ -1,7 +1,7 @@
 # Community Statistics and Consent
 
-> **Unreleased (v1.238.3).** Described from the v1.238.3 release commit `dcfe7b5f` (2026-11-28).
-> Not part of any released version until v1.238.3 is published. In v1.237.0 and earlier, an RPM
+> **Unreleased (v1.238.4).** Described from main `dcfe7b5f` (2026-11-28).
+> Not part of any released version until v1.238.4 is published. In v1.237.0 and earlier, an RPM
 > installation or upgrade attempts to send the one-time installation result report without asking for
 > consent; see [What changes from v1.237.0](#what-changes-from-v12370) below.
 
@@ -89,5 +89,5 @@ report without asking for consent. The report includes an installation identifie
 distribution, architecture, package type, firewall protection verdict and timestamp. Daily community
 statistics are sent only after opt-in (`COMMUNITY_STATS_ENABLED=yes`).
 
-As of v1.238.3, the installation result report is also sent only with consent
+As of v1.238.4, the installation result report is also sent only with consent
 (`COMMUNITY_STATS_ENABLED=yes`), as described above.

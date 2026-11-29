@@ -2,10 +2,10 @@
 
 > Type: Reference
 > Scope: Codebase metrics, architecture scale, and project evolution
-> As of main `ef50802e` (2026-11-26), the code of the v1.238.1 candidate. v1.238.1 was not
-> published; its candidate commit differs from `ef50802e` only in `CHANGELOG.md`, `VERSION`, `VERSION_DATE`
-> and four version lines in `nftban_fhs_spec.sh`. Previous snapshot: tag **v1.229.12** @
-> `da53598e` (2026-08-31). Figures are measured, not estimated.
+> Measured on main `ef50802e` (2026-11-26). That commit is not a release; the latest published
+> release is **v1.237.0** (2026-11-18). Previous snapshot: tag **v1.229.12** @ `da53598e`
+> (2026-08-31). Figures are measured, not estimated. The page is measured again at the next
+> published release.
 
 ---
 
@@ -131,8 +131,8 @@ Method: the project's internal defect/finding register; each handle is counted o
 | FIXED_ON_MAIN (fixed in code, not yet in a published release) | 123 |
 | Other (validation, partial, candidate, superseded, …) | 277 |
 
-These counts are taken again at the v1.238.3 tag, when this page's reference moves from
-main `ef50802e` to the tag.
+These counts are taken again at the next published release, when this page's reference moves
+from main `ef50802e` to that release tag.
 
 ---
 
@@ -196,7 +196,7 @@ All counts are non-blank, non-comment lines (verified from git tags). **Go LOC i
 | v1.220.3 | 2026-07 | 124,148 | 58,900 | 183,048 | 363 | 248 | BotScan operator-truth contract + documentation truth-alignment |
 | v1.229.11 | 2026-08 | 157,619 | 65,071 | 222,690 | 395 | 310 | Meter-capacity containment, portscan cursor, release-authority hardening |
 | v1.229.12 | 2026-08 | 159,260 | 65,071 | 224,331 | 395 | 310 | Recovery truth + package/runtime ownership + release-safety hardening |
-| v1.238.1 candidate (main `ef50802e`, not published) | 2026-11 | 191,409 | 75,013 | 266,422 | 441 | 416 | AbuseIPDB feed, configuration and CLI truth, write-boundary and privacy fixes |
+| main `ef50802e` (not a release; after v1.237.0) | 2026-11 | 191,409 | 75,013 | 266,422 | 441 | 416 | AbuseIPDB feed, configuration and CLI truth, write-boundary and privacy fixes |
 
 ### Trends
 

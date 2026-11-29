@@ -388,7 +388,7 @@ need the authoritative behavior:
   As of v1.237.0, emergency mode (daemon down) lets only `nftban whitelist add|remove`
   and `nftban flush` write to nftables directly, when `/run/nftban/.emergency_unlock`
   exists. `nftban ban` / `unban` always go through the daemon and fail while it is down.
-  **Unreleased (v1.238.3, #1521 via #1526):** the marker moves to the root-only `/run/nftban-writers/.emergency_unlock`
+  **Unreleased (v1.238.4, #1521 via #1526):** the marker moves to the root-only `/run/nftban-writers/.emergency_unlock`
   and is honoured only as a regular root-owned file in that `root:root 0700` directory;
   the old path no longer enables anything. Remove the marker after recovery
   (`rm -f`, as root).

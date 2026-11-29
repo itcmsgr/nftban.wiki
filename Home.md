@@ -250,7 +250,7 @@ nftban geoban enable
 
 - [DDoS Protection](DDoS-Protection) | [BotGuard](BotGuard) | [Portscan](Portscan-Detection)
 - [Login Monitoring](Login-Monitoring) | [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence)
-- [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking) | [GeoIP country lookup](GeoIP-Database-Guide#ip-to-country-lookups) | [AbuseIPDB feed (v1.238.3, unreleased)](AbuseIPDB-Integration)
+- [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking) | [GeoIP country lookup](GeoIP-Database-Guide#ip-to-country-lookups) | [AbuseIPDB feed (v1.238.4, unreleased)](AbuseIPDB-Integration)
 - [Suricata IDS](Suricata-IDS-Integration) | [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion)
 
 ### Operator Reference

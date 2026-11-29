@@ -411,19 +411,19 @@ IDLE state, not DEGRADED. Events begin accumulating as new auth failures occur.
   distro config.
 - **Many shipped keys are not applied** by the daemon (see Configuration).
 
-### Unreleased (v1.238.3)
+### Unreleased (v1.238.4)
 
-The following changes are merged on main for v1.238.3 and are **not** part of any released
+The following changes are merged on main for v1.238.4 and are **not** part of any released
 version:
 
 - `wp-login.php`: only credential posts score; password-reset, registration, logout and
   similar actions do not. A confirmed successful login (WordPress, SSH, DirectAdmin,
   Roundcube, Dovecot) clears the IP's score; it does not lift or shorten an existing ban.
 
-Also merged for v1.238.3 (#1497): help text, config schema and shipped config comments that
+Also merged for v1.238.4 (#1497): help text, config schema and shipped config comments that
 state which login keys the daemon applies.
 
-Also merged for v1.238.3 (#1500), verified on an RPM-package lab host only (not yet tested on a
+Also merged for v1.238.4 (#1500), verified on an RPM-package lab host only (not yet tested on a
 DEB package host):
 - `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
   `conf.d/login/main.conf.local` when it does not exist.

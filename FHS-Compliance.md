@@ -203,7 +203,7 @@ The table below is sourced from [`install/systemd/tmpfiles.d/nftban.conf`](https
 | `/var/lib/nftban/community/` | 0750 | nftban:nftban | package | Community (shared) data |
 | `/var/lib/nftban/banned/` | 0750 | nftban:nftban | tmpfiles | Banned IP state files |
 | `/var/lib/nftban/whitelist/` | 0750 | nftban:nftban | tmpfiles | Whitelist state files |
-| `/var/lib/nftban/feeds/` | 0750 (Unreleased v1.238.3: 2750, setgid) | root:nftban | tmpfiles | Threat feed data |
+| `/var/lib/nftban/feeds/` | 0750 (Unreleased v1.238.4: 2750, setgid) | root:nftban | tmpfiles | Threat feed data |
 | `/var/lib/nftban/geoip/` | 0750 | nftban:nftban | tmpfiles | GeoIP databases (`.mmdb` files) |
 | `/var/lib/nftban/reports/` | 0750 | nftban:nftban | tmpfiles | Generated reports |
 | `/var/lib/nftban/reports/baseline/` | 0750 | nftban:nftban | tmpfiles | Baseline reports |
@@ -264,7 +264,7 @@ Log rotation is configured in `/etc/logrotate.d/nftban`, installed by the packag
 | `/run/nftban/` | 0755 | nftban:nftban | Runtime data (PID files, sockets, locks) |
 | `/run/nftban-writers/` | 0700 | root:root | Root-only firewall write locks (`nft_writers.lock`) |
 
-Unreleased (v1.238.3): `/run/nftban-writers/` also holds `nft_operations.lock`,
+Unreleased (v1.238.4): `/run/nftban-writers/` also holds `nft_operations.lock`,
 `session_whitelist.lock` and `maintenance.lock` (#1498; for this release each holder also
 takes the old `/run/nftban/` path), the emergency marker `.emergency_unlock` (#1521), and
 the daemon's short-lived PortScan journal batch file (#1529). The nft probes write no
@@ -329,7 +329,7 @@ All installed to `/usr/lib/systemd/system/` (or `/lib/systemd/system/` on Debian
 | `nftband.service` | Main daemon (single nftables writer; socket-activated by `nftband.socket`) |
 | `nftban-core-feeds.service` | Threat feed updater |
 | `nftban-core-geoip.service` | GeoIP database updater |
-| `nftban-health.service` | Periodic health check (v1.237.0 runs `health check --auto-heal`, and `check` does not repair; Unreleased v1.238.3 runs `health check --cache-status`; see below) |
+| `nftban-health.service` | Periodic health check (v1.237.0 runs `health check --auto-heal`, and `check` does not repair; Unreleased v1.238.4 runs `health check --cache-status`; see below) |
 | `nftban-health-fix.service` | On-demand privileged health fix (root, manual) |
 | `nftban-maintenance.service` | Maintenance tasks |
 | `nftban-watchdog.service` | Runtime monitoring |
@@ -482,7 +482,7 @@ As of v1.237.0, `nftban health check` is the read-only protection report: it doe
 on `--auto-heal`. Repairs run with `nftban health fix ...` or
 `nftban health diagnostics --auto-heal`.
 
-**Unreleased (v1.238.3).** `nftban-health.service` runs `health check --cache-status`
+**Unreleased (v1.238.4).** `nftban-health.service` runs `health check --cache-status`
 (the `--auto-heal` argument, which the check never applied, is removed). The periodic
 check stays diagnostic only and now writes the status cache
 (`/var/cache/nftban/health/health_status.cache`). Repairs are unchanged:

@@ -101,7 +101,7 @@ empty value means the unit runs as root. "Delay" is `RandomizedDelaySec`.
 |---|---|---|---|---|---|
 | `nftban-maintenance.timer` | `nftban-maintenance.service` | every 15 min (`*:0/15`) | 5 min | root | Safety checks and housekeeping |
 | `nftban-watchdog.timer` | `nftban-watchdog.service` | every 120 s (2 min after boot) | 15 s | nftban | System pressure monitoring |
-| `nftban-health.timer` | `nftban-health.service` | daily 03:00; 15 min after boot | 10 min | nftban | Periodic health check. The unit runs `health check --auto-heal`; as of v1.237.0 `check` does not act on `--auto-heal`, so this unit reports and does not repair. Unreleased (v1.238.3): the unit runs `health check --cache-status` and writes the status cache; still no repair |
+| `nftban-health.timer` | `nftban-health.service` | daily 03:00; 15 min after boot | 10 min | nftban | Periodic health check. The unit runs `health check --auto-heal`; as of v1.237.0 `check` does not act on `--auto-heal`, so this unit reports and does not repair. Unreleased (v1.238.4): the unit runs `health check --cache-status` and writes the status cache; still no repair |
 | `nftban-queue.timer` | `nftban-queue.service` | every 5 min (3 min after boot) | 2 min | nftban | Task queue processing |
 
 **Maintenance does not rotate logs.** Log rotation is handled by the OS `logrotate.timer`
@@ -161,7 +161,7 @@ As of v1.236.0 / v1.237.0:
 | `nftban-boot-bypass.service` | Emergency boot bypass (kernel parameter `nftban=disabled`), before the first NFTBan rule load |
 | `nftban-boot-bypass-guard.service` | Emergency boot bypass backstop after `nftables.service`; a hit is reported as a divergence |
 | `nftban-boot-normal.service` | Early boot state guard: undoes a bypass swap; a disabled NFTBan never loads at boot |
-| `nftban-boot-content.service` | Loads durable bans and the whitelist into the sets before the network comes up. Unreleased (v1.238.3, #1533): its nft probe reads nft's output through a pipe and writes no capture file, so on EL9/EL10 Enforcing the unit's SELinux domain (`iptables_t`) needs no file access in `/run/nftban-writers` |
+| `nftban-boot-content.service` | Loads durable bans and the whitelist into the sets before the network comes up. Unreleased (v1.238.4, #1533): its nft probe reads nft's output through a pipe and writes no capture file, so on EL9/EL10 Enforcing the unit's SELinux domain (`iptables_t`) needs no file access in `/run/nftban-writers` |
 | `nftban-commit-confirm-boot.service` | Commit-confirm boot decision for a pending apply |
 
 ## Other Non-Timer Services
