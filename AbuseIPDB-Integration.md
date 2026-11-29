@@ -7,7 +7,20 @@ reporting are follow-up work under design review for v1.239.
 
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
 with your own AbuseIPDB API key and adds it to NFTBan's threat-feed blocking, like any
-other feed. It is **off by default** and needs a key.
+other feed. It is **off by default** and needs a key. NFTBan protects your server without it;
+this feed is optional.
+
+**Before you start**
+- **Your own key:** create a free or paid account at abuseipdb.com and create an API key in its
+  API section. NFTBan does not provide a key.
+- **What enabling does:** NFTBan downloads AbuseIPDB's list of reported abusive addresses
+  (up to 10,000 on the free plan) and blocks them in this server's firewall, like the other
+  feeds. Nothing is sent to AbuseIPDB except the download request with your key.
+
+**Did it work? Two separate checks**
+1. *The key works:* `sudo nftban feeds abuseipdb test` shows `key accepted (HTTP 200)`.
+2. *The feed is active:* `sudo nftban feeds abuseipdb status` shows a successful download and
+   `Enforcement: included in the last successful full sync`.
 
 ---
 
@@ -26,8 +39,9 @@ and create a key. Copy it; you paste it once in step 3.
 sudo nftban feeds enable
 ```
 
-**3. Run the setup.** The key is read with hidden input; it is never shown or written to
-a config file.
+**3. Run the setup.** When it asks for the key, paste it and press Enter. **Nothing appears
+on screen while you paste: that is normal** (hidden input). The key is never shown or written
+to a config file.
 
 ```
 sudo nftban feeds abuseipdb setup
