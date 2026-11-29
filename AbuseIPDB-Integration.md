@@ -11,39 +11,10 @@ other feed. It is **off by default** and needs a key.
 
 ---
 
-## What it does
+## Quick start: enable the feed
 
-- One request to the AbuseIPDB v2 `blacklist` endpoint per refresh
-  (`FEED_ABUSEIPDB_URL="https://api.abuseipdb.com/api/v2/blacklist"`). The daily feeds
-  timer refreshes it once a day; `MIN_INTERVAL` stops earlier repeats.
-- The request sends your `CONFIDENCE_MINIMUM` and `LIMIT` exactly as configured. What came
-  back is reported (received, accepted, rejected, observed score range, provider time);
-  NFTBan does not infer your plan from it (`internal/feeds/abuseipdb.go:13-21`).
-- The downloaded list is stored as the feed snapshot, and the daemon's next full sync adds
-  it to the `blacklist_ipv4` / `blacklist_ipv6` sets, the same as the other feeds.
-- Both address families in the answer are accepted. IPv4-mapped IPv6 addresses are
-  unmapped; private, non-global and duplicate addresses are rejected and counted
-  (`abuseipdb.go:248-257`).
-
----
-
-## Opt-in
-
-Three things must all be true before anything is blocked:
-1. the feeds master switch is on (`NFTBAN_FEEDS_ENABLED`, see
-   [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence));
-2. `FEED_ABUSEIPDB_ENABLED="true"` (ships `"false"`, `install/config/feeds.conf:176`);
-3. a valid key is stored.
-
-`sudo nftban feeds abuseipdb setup` walks through all three steps: store the key, test
-it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:1165-1184`).
-
----
-
-## Example: enable the feed step by step
-
-As of v1.238.4. The output below is from a release acceptance run on Rocky Linux 9; your
-numbers depend on your AbuseIPDB plan and the list on the day.
+As of v1.238.4. The output below is from real runs (Rocky Linux 9 acceptance and an Ubuntu 24.04
+server); your numbers and quotas depend on your AbuseIPDB plan and the list on the day.
 
 **1. Create an API key.** Sign in at abuseipdb.com, open the API section of your account
 and create a key. Copy it; you paste it once in step 3.
@@ -68,7 +39,12 @@ Step 1: store the API key
 AbuseIPDB API key (input hidden):
 API key stored in /etc/nftban/abuseipdb.key (root:root 0600; not shown). Check it with: nftban feeds abuseipdb test
 Step 2: test the key
-(one line with the test result)
+AbuseIPDB key test
+  Request: GET https://api.abuseipdb.com/api/v2/check?ipAddress=127.0.0.1&maxAgeInDays=1
+  Cost:    one request against the check endpoint's daily limit; the separate blacklist download limit is not used
+  Result:  key accepted (HTTP 200)
+  Check-endpoint quota: 2999 of 3000 left, resets 2026-11-30 00:00 UTC
+  The test downloads nothing: the feed snapshot and its last successful refresh are unchanged.
 Step 3: enable
 Enable the AbuseIPDB feed now (downloads the list, then a full sync)? [y/N] y
 ```
@@ -102,26 +78,59 @@ you already downloaded stays in force.
 addresses; addresses banned for another reason stay. `sudo nftban feeds abuseipdb key remove`
 deletes the key file.
 
-### Check, change or remove the key
-
-| Task | Commands | Expected |
-|---|---|---|
-| Is a key stored? | `sudo nftban feeds abuseipdb key status` | `…: ok` (or `absent`, or `unsafe: <reason>`); the key is never shown |
-| Does AbuseIPDB accept it? | `sudo nftban feeds abuseipdb test` | `key accepted (HTTP 200)`; uses one request of the check endpoint's daily limit, not a blacklist download |
-| Change the key | `sudo nftban feeds abuseipdb key set` (paste at the hidden prompt), then `sudo nftban feeds abuseipdb test` | `key set` replaces the stored key without asking; `test` must say `key accepted` |
-| Stop using AbuseIPDB | `sudo nftban feeds abuseipdb disable`, then `sudo nftban feeds abuseipdb key remove`, then `key status` | both commands ask for confirmation; `key status` says `absent` |
-
-Disable the feed **before** removing the key. If the key is removed while the feed stays
-enabled, the list already downloaded stays in the firewall until it expires
-(`FEED_ABUSEIPDB_MAX_AGE`, 72 h), and each refresh until then fails. Removing or replacing the
-key on a server does not revoke it at AbuseIPDB; revoke it in your AbuseIPDB account if it
-should stop working everywhere.
-
 **Without a terminal** (automation): the key comes on standard input from a root-only
 file, never as an argument:
 `sudo nftban feeds abuseipdb key set < /root/abuseipdb.key`, then
 `sudo nftban feeds abuseipdb enable`. Commands that ask for confirmation (`setup`, `disable`)
 need `--yes` when there is no terminal.
+
+
+---
+
+## Manage your AbuseIPDB key
+
+As of v1.238.4.
+
+| I want to… | Command | How I know it worked |
+|---|---|---|
+| Set up AbuseIPDB for the first time | `sudo nftban feeds abuseipdb setup` | The wizard tests the key and asks before enabling the feed. |
+| See whether this server has a saved key | `sudo nftban feeds abuseipdb key status` | Shows `ok` when the local key file is present (`absent` when not). The key itself is never shown. |
+| Check whether AbuseIPDB accepts my key | `sudo nftban feeds abuseipdb test` | Look for `key accepted (HTTP 200)`. Uses one check request from a separate quota, not a blacklist download. |
+| Replace an old key | `sudo nftban feeds abuseipdb key set`, then `sudo nftban feeds abuseipdb test` | Enter the new key at the hidden prompt and confirm the test passes. `key set` replaces the saved key without asking. |
+| Pause the feed and keep the key | `sudo nftban feeds abuseipdb disable` | The feed is disabled and its addresses leave the firewall. The key stays saved for later. |
+| Stop using the feed and delete its local key | `sudo nftban feeds abuseipdb disable`, then `sudo nftban feeds abuseipdb key remove`, then `sudo nftban feeds abuseipdb key status` | The local key reports `absent`. Revoking the key everywhere is a separate action in your AbuseIPDB account. |
+
+Disable the feed **before** you remove the key. If the key is removed while the feed stays
+enabled, the list already downloaded stays in the firewall until it expires
+(`FEED_ABUSEIPDB_MAX_AGE`, 72 h), and each refresh until then fails.
+---
+
+## What it does
+
+- One request to the AbuseIPDB v2 `blacklist` endpoint per refresh
+  (`FEED_ABUSEIPDB_URL="https://api.abuseipdb.com/api/v2/blacklist"`). The daily feeds
+  timer refreshes it once a day; `MIN_INTERVAL` stops earlier repeats.
+- The request sends your `CONFIDENCE_MINIMUM` and `LIMIT` exactly as configured. What came
+  back is reported (received, accepted, rejected, observed score range, provider time);
+  NFTBan does not infer your plan from it (`internal/feeds/abuseipdb.go:13-21`).
+- The downloaded list is stored as the feed snapshot, and the daemon's next full sync adds
+  it to the `blacklist_ipv4` / `blacklist_ipv6` sets, the same as the other feeds.
+- Both address families in the answer are accepted. IPv4-mapped IPv6 addresses are
+  unmapped; private, non-global and duplicate addresses are rejected and counted
+  (`abuseipdb.go:248-257`).
+
+---
+
+## Opt-in
+
+Three things must all be true before anything is blocked:
+1. the feeds master switch is on (`NFTBAN_FEEDS_ENABLED`, see
+   [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence));
+2. `FEED_ABUSEIPDB_ENABLED="true"` (ships `"false"`, `install/config/feeds.conf:176`);
+3. a valid key is stored.
+
+`sudo nftban feeds abuseipdb setup` walks through all three steps: store the key, test
+it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:1165-1184`).
 
 ---
 
