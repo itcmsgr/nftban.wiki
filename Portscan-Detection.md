@@ -78,7 +78,7 @@ and are enforced at pipeline Phase 2 (BAN) by the
 Suricata mode depends on Suricata alert input; see
 [Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370).
 
-**Unreleased (v1.238.4):**
+**As of v1.238.4:**
 - The Suricata binary is found at the configured path, the default path or through
   `PATH` (#1535). An explicit `PORTSCAN_MODE=suricata` while Suricata is not ready keeps
   `classic` and reports the transition as incomplete in `nftban portscan mode show`.
@@ -294,7 +294,7 @@ and the whole cycle stops at the first scan line; the lines it read are not read
 Observed in the acceptance of the unpublished v1.238.1 candidate. The same `logger`
 call is in v1.237.0; whether v1.237.0 is affected at run time is not verified.
 
-**Unreleased (v1.238.4, #1534):** the event log is best-effort.
+**As of v1.238.4 (#1534):** the event log is best-effort.
 - A failed `logger` call is ignored.
 - A failed write to `portscan-events.log` prints one warning per cycle on stderr (the
   daemon's journal): `nftban: WARN portscan: event record not written to … detection

@@ -276,9 +276,9 @@ to the NFTBan output chain while `NFTBAN_ZABBIX_FIREWALL_AUTO="true"` (default);
 - **`nftban zabbix config show`** reads `nftban.conf` and reports no configuration;
   use `nftban zabbix status` or read `conf.d/zabbix.conf[.local]`.
 
-### Unreleased (v1.238.4, not yet published)
+### As of v1.238.4 (not yet published)
 
-Merged for v1.238.4, not part of any released version: `nftban health` and
+As of v1.238.4: `nftban health` and
 `nftban zabbix status` state that TLS/PSK is not applied and that the transport is
 unencrypted (`transport_encrypted=false` in `status --json`); `setup` no longer offers
 a TLS/PSK prompt. The transport itself is unchanged.
@@ -316,7 +316,7 @@ Limitations as of v1.237.0:
   it but reads none of its keys (`NFTBAN_CONNECTOR_*`, ES/Kafka/Syslog/Webhook settings);
   a few are read only by health, status and repair checks.
 
-**Unreleased (v1.238.4, #1503).** `nftban connector add` saves the file as `root:nftban`
+**As of v1.238.4 (#1503).** `nftban connector add` saves the file as `root:nftban`
 `0640`, so the exporter (which runs as `nftban`) can read it; an unreadable connector
 file is reported and fails the export cycle instead of counting as sent. Package
 upgrades change existing `root:root` connector files to `root:nftban` `0640`. The timer
@@ -350,13 +350,13 @@ As of v1.237.0. Opt-in; off unless configured.
 
 Enable it only if sending this host data to that endpoint is acceptable.
 
-**Unreleased (v1.238.4, #1504).** The portal API key is no longer visible in process
+**As of v1.238.4 (#1504).** The portal API key is no longer visible in process
 arguments, and the portal refuses non-`https` URLs. For affected releases and key
 rotation, see
-[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12383-credential-exposure-in-earlier-releases).
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#as-of-v12384-credential-exposure-in-earlier-releases).
 
 Known issue (v1.237.0): the per-module status list reads `/etc/nftban/modules/<module>.conf`,
-a path that does not exist, so every module is reported as `0`. **Unreleased (v1.238.4,
+a path that does not exist, so every module is reported as `0`. **As of v1.238.4 (
 #1505):** the list uses the same enable decision as the CLI, health and the Zabbix module
 list (`1`/`0`, `null` when the decision cannot be made), and the portal payload is
 built as valid JSON.

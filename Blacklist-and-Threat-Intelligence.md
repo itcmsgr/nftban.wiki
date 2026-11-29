@@ -300,8 +300,8 @@ Countries are selected with `nftban geoban ban|unban <CC>`; the selection is the
 files in `/etc/nftban/geoban.d/`. `nftban geoban whitelist <CC>` writes
 `40-whitelist-<CC>.conf`, which the firewall sync does not load in v1.237.0 (see
 [GeoIP Database Guide › Limitations](GeoIP-Database-Guide#limitations)). An
-unreleased v1.238.4 change turns this into a GeoBan-only exception; see
-[GeoIP Database Guide › Unreleased](GeoIP-Database-Guide#unreleased-v12383).
+v1.238.4 change turns this into a GeoBan-only exception; see
+[GeoIP Database Guide › As of v1.238.4](GeoIP-Database-Guide#as-of-v12384).
 
 ### State model
 
@@ -511,10 +511,9 @@ the set as part of the rebuild process.
 - **The CLI and the daemon read the master switch from different base files** (see
   "Switch feeds with the commands").
 
-### Unreleased (v1.238.4)
+### As of v1.238.4
 
-The following changes are merged on main for v1.238.4 and are **not** part of any
-released version. This page describes v1.237.0 until v1.238.4 is published.
+The following changes are in v1.238.4.
 
 - NFTBan v1.238.4 adds the optional AbuseIPDB blacklist feed. Manual incident reporting and IP
   reputation lookup are planned for v1.239. Commands and setup: `nftban feeds abuseipdb`, see

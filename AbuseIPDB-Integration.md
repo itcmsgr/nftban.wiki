@@ -1,8 +1,6 @@
 # AbuseIPDB Integration
 
-> **Unreleased (v1.238.4).** Not part of any released version. Described from main
-> `235af0fe` (2026-11-25); the AbuseIPDB status code it describes is unchanged on main
-> `ef50802e` (2026-11-26).
+> **As of v1.238.4.**
 
 NFTBan v1.238.4 adds the optional AbuseIPDB blacklist feed. IP reputation lookup and manual
 reporting are follow-up work under design review for v1.239.
@@ -54,7 +52,7 @@ it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:116
 | Never in a config file | the key does not belong in `feeds.conf` or any `.local` file | `install/config/feeds.conf:164-165` |
 
 The same "no credential in errors" rule applies to the MaxMind licence key (#1504); see
-[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#unreleased-v12383-credential-exposure-in-earlier-releases).
+[Known Limitations › Credential exposure in earlier releases](Known-Limitations-and-Validation-Scope#as-of-v12384-credential-exposure-in-earlier-releases).
 
 ---
 

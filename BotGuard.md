@@ -285,7 +285,7 @@ bug fixed in v1.79.4).
 `botguard enable` also writes `HTTP_BOTGUARD_ENABLED=true`; use it when you want the
 module on.
 
-**Unreleased (v1.238.4, #1513 via #1525):** `nftban botguard apply` re-applies the rules without changing the operator's
+**As of v1.238.4 (#1513 via #1525):** `nftban botguard apply` re-applies the rules without changing the operator's
 setting; the firewall rebuild uses it instead of `botguard enable`.
 
 ### DEGRADED after a reboot on EL9/EL10 with SELinux enforcing
@@ -297,7 +297,7 @@ setting; the firewall rebuild uses it instead of `botguard enable`.
 `/tmp`. `nftband.service` runs with a private `/tmp`, and under the shipped SELinux policy
 the daemon may not create files there, so the probe failed.
 
-**Unreleased (v1.238.4, #1529 and #1533).** The probe no longer writes capture files.
+**As of v1.238.4 (#1529 and #1533).** The probe no longer writes capture files.
 It reads nft's output, error text and exit status through a pipe
 (`_nftban_capture3` in `lib/nft_probe.sh`), so no directory, file or SELinux label is
 involved and no SELinux policy change is needed. The PortScan and DDoS observe checks
@@ -367,14 +367,14 @@ until they expire. Not DEGRADED.
   that event carries no duration, so the daemon adds a 1-hour blacklist ban. For the
   grey (throttle) state this was measured with BotScan signals (see
   [BotScan › Known issues](BotScan#known-issues-v12370)); for other states it is not
-  verified at run time. Unreleased (v1.238.4, #1520 via #1526): the event is published
+  verified at run time. As of v1.238.4 (#1520 via #1526): the event is published
   only for a ban decision.
 - **IPv6 grey/ban entries did not reach the IPv6 sets (v1.237.0 and earlier).** The
   daemon chose the table from the set name, so `http_bot_grey6` and `http_bot_ban6`
   were looked up in `table ip nftban`; when the set was missing there, the daemon
   created an IPv4-typed copy, the write failed ("is not IPv4"), and the `ip6` set used
   by the firewall rule did not receive the address. This applies to BotGuard decisions
-  and to BotScan signals applied through BotGuard. Unreleased (v1.238.4, #1530): the
+  and to BotScan signals applied through BotGuard. As of v1.238.4 (#1530): the
   table comes from the address family of each entry, and this write path never creates
   a set (`internal/opqueue/nftbackend_wrapper.go`). Hosts that ran an earlier version
   may still have stray IPv4-typed `http_bot_grey6` / `http_bot_ban6` sets in

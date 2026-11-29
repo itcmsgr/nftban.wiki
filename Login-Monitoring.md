@@ -411,7 +411,7 @@ IDLE state, not DEGRADED. Events begin accumulating as new auth failures occur.
   distro config.
 - **Many shipped keys are not applied** by the daemon (see Configuration).
 
-### Unreleased (v1.238.4)
+### As of v1.238.4
 
 The following changes are merged on main for v1.238.4 and are **not** part of any released
 version:
@@ -423,8 +423,7 @@ version:
 Also merged for v1.238.4 (#1497): help text, config schema and shipped config comments that
 state which login keys the daemon applies.
 
-Also merged for v1.238.4 (#1500), verified on an RPM-package lab host only (not yet tested on a
-DEB package host):
+Also as of v1.238.4 (#1500):
 - `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
   `conf.d/login/main.conf.local` when it does not exist.
 - They restart `nftband` (a reload does not apply module changes) and report success only

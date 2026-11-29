@@ -298,8 +298,7 @@ daemon with `sudo systemctl restart nftband` (a reload does not reconfigure Logi
 `disable` can report success without writing `LOGIN_ENABLED` on a host without
 `conf.d/login/main.conf.local`; see [Login Monitoring](Login-Monitoring#cli-commands).
 
-**Unreleased (v1.238.4).** Merged on main (#1500), verified on an RPM-package lab host only (not yet tested on a
-DEB package host):
+**As of v1.238.4 (#1500):**
 - `nftban login enable` / `disable` write `LOGIN_ENABLED`, creating
   `conf.d/login/main.conf.local` when it does not exist.
 - They restart `nftband` (a reload does not apply module changes) and report success only
@@ -408,7 +407,7 @@ As of v1.237.0. Kernel truth: `nft list set ip nftban blacklist_ipv4` (shared wi
 **Invariant:** If validation fails, the existing ruleset is preserved.
 No partial state.
 
-**Unreleased (v1.238.4, #1536).** After the schema load, the rebuild re-applies the
+**As of v1.238.4 (#1536).** After the schema load, the rebuild re-applies the
 DDoS, PortScan and BotGuard rules by running each module's re-apply as a child process.
 - A failed re-apply is named in the final status line:
   `Final status: <STATUS> (firewall checks passed; module re-apply FAILED: portscan)`

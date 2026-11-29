@@ -265,11 +265,11 @@ NFTBan does not install or configure it.
 
 **DDoS suricata mode does not detect.** Nothing in NFTBan consumes DDoS alerts from
 Suricata: `DDOS_MODE=suricata` places the block rule, but no DDoS detection runs on
-that path (v1.237.0 and Unreleased v1.238.4). Use `classic` or `auto`. In v1.237.0,
+that path (v1.237.0 and v1.238.4). Use `classic` or `auto`. In v1.237.0,
 `auto` switched DDoS to suricata mode once Suricata became available and removed the
-classic DDoS rules. Unreleased (v1.238.4, #1531): `auto` keeps classic, and an explicit
+classic DDoS rules. As of v1.238.4 (#1531): `auto` keeps classic, and an explicit
 `DDOS_MODE=suricata` shows a warning in `nftban ddos status`, `nftban ddos mode` and
-`nftban status`. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12383).
+`nftban status`. See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-v12384).
 
 - Bans already in the kernel sets stay enforced until their timeout.
 - If the alert file is missing or stops being written, new Suricata-driven
@@ -285,12 +285,12 @@ A repair of the alert reader, writer and rotation is planned for a later release
 
 ---
 
-## Unreleased (v1.238.4): fixes and open items
+## As of v1.238.4: fixes and open items
 
-Not part of any released version. v1.238.0, v1.238.1, v1.238.2 and v1.238.3 were not published; the
+v1.238.0, v1.238.1, v1.238.2 and v1.238.3 were not published; v1.238.4 contains their changes. The
 v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
 
-**Merged on main** (main `489ec60b`, 2026-11-28):
+**Fixed:**
 - **Boot content on EL9/EL10 Enforcing (#1533).** The nft probes read nft's output
   through a pipe and write no capture file, so `nftban-boot-content.service` can read
   the ruleset and load the durable bans and whitelist at boot. See
@@ -344,7 +344,14 @@ v1.238.1 items below were found in the acceptance of the v1.238.1 candidate.
   and "whitelist did not converge", although the kernel sets were correct. As of v1.238.4 the check
   expects only the entries that are loaded into the whitelist sets.
 
-*Final results: v1.238.4 release acceptance on EL9 and EL10 (pending).*
+- **`nftban flush whitelist` can leave the whitelist sets empty (open, v1.239).** Run without an SSH
+  session variable (through `sudo`, from the console or from automation), the command stops after
+  emptying the sets. It also restores only part of the system whitelist: localhost is not restored.
+  The whitelist files are not changed. After `nftban flush whitelist`, run `nftban firewall rebuild`,
+  which loads the whitelist from `/etc/nftban/whitelist.d/` again. The same behaviour is in v1.237.0.
+
+*v1.238.4 release acceptance (2026-11-29): package upgrade on Rocky Linux 9 and 10 (SELinux enforcing) and
+Ubuntu 24.04; rebuild, reboot persistence, host-address protection and a fresh admin SSH connection pass.*
 
 ### Host addresses and the whitelist (v1.238.4)
 
@@ -360,7 +367,7 @@ Traffic that arrives with one of the host's own addresses as source is handled b
 normal rules. To accept such traffic (for example hairpin NAT that keeps the public
 address as source), add the address to `whitelist.d/99-manual.conf`.
 
-## Unreleased (v1.238.4): credential exposure in earlier releases
+## As of v1.238.4: credential exposure in earlier releases
 
 In the releases listed below, a credential could become readable by other local users of the
 host, or by anyone who reads its logs, when the related feature is in use. v1.238.4 removes

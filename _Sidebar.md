@@ -27,7 +27,7 @@
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
 * [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence)
-  * [AbuseIPDB feed (v1.238.4, unreleased)](AbuseIPDB-Integration)
+  * [AbuseIPDB feed (v1.238.4)](AbuseIPDB-Integration)
   * [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking)
 * [Suricata IDS Integration](Suricata-IDS-Integration)
 * [RBL Monitoring](RBL-Monitoring)

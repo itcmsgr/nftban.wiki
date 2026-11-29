@@ -1,7 +1,6 @@
 # Community Statistics and Consent
 
-> **Unreleased (v1.238.4).** Described from main `dcfe7b5f` (2026-11-28).
-> Not part of any released version until v1.238.4 is published. In v1.237.0 and earlier, an RPM
+> **As of v1.238.4.** In v1.237.0 and earlier, an RPM
 > installation or upgrade attempts to send the one-time installation result report without asking for
 > consent; see [What changes from v1.237.0](#what-changes-from-v12370) below.
 
@@ -46,7 +45,7 @@ Sent once, with consent only: the first installation or upgrade that runs with c
 `COMMUNITY_STATS_ANONYMIZE=no` and a community participant ID is configured, the report includes that
 ID as `node_id` (`nftban_pro.sh:1173-1174,1204`).
 
-See also [Installation Guide › Installation result report](Installation-Guide#installation-result-report-unreleased-v12383).
+See also [Installation Guide › Installation result report](Installation-Guide#installation-result-report-v12384).
 
 ---
 

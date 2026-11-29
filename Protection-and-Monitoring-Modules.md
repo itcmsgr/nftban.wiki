@@ -34,8 +34,8 @@ This is the canonical module inventory. Each row states four separate things —
   scheduling and alerts, **not** firewall enforcement.
 - **DDoS mode.** `DDOS_MODE` selects `classic` or `suricata` (`auto` chooses). An
   explicit `DDOS_MODE=suricata` installs a block rule, but NFTBan has no DDoS alert
-  consumer in v1.237.0 or Unreleased v1.238.4, so no DDoS detection runs on that path.
-  See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-unreleased-v12383).
+  consumer in v1.237.0 or v1.238.4, so no DDoS detection runs on that path.
+  See [DDoS Protection › Mode selection](DDoS-Protection#mode-selection-v12384).
 - **Suricata is external.** NFTBan consumes eligible Suricata EVE JSON events;
   NFTBan is not the deep-packet-inspection engine, and not every alert results
   in a ban.
@@ -46,7 +46,7 @@ This is the canonical module inventory. Each row states four separate things —
 [Portscan Detection](Portscan-Detection) · [Login Monitoring](Login-Monitoring) ·
 [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence) ·
 [GeoBan country blocking](GeoIP-Database-Guide#geoban-country-blocking) ·
-[AbuseIPDB feed (v1.238.4, unreleased)](AbuseIPDB-Integration) ·
+[AbuseIPDB feed (v1.238.4)](AbuseIPDB-Integration) ·
 [Suricata IDS Integration](Suricata-IDS-Integration) ·
 [RBL Monitoring](RBL-Monitoring) · [DNS Tunnel Suspicion](DNS-Tunnel-Suspicion).
 
