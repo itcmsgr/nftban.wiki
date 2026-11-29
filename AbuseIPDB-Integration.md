@@ -40,6 +40,76 @@ it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:116
 
 ---
 
+## Example: enable the feed step by step
+
+As of v1.238.4. The output below is from a release acceptance run on Rocky Linux 9; your
+numbers depend on your AbuseIPDB plan and the list on the day.
+
+**1. Create an API key.** Sign in at abuseipdb.com, open the API section of your account
+and create a key. Copy it; you paste it once in step 3.
+
+**2. Turn on the feeds master switch** (skip if `nftban feeds status` already shows
+`Master switch ON`):
+
+```
+sudo nftban feeds enable
+```
+
+**3. Run the setup.** The key is read with hidden input; it is never shown or written to
+a config file.
+
+```
+sudo nftban feeds abuseipdb setup
+```
+
+```
+API key file: /etc/nftban/abuseipdb.key: absent
+Step 1: store the API key
+AbuseIPDB API key (input hidden):
+API key stored in /etc/nftban/abuseipdb.key (root:root 0600; not shown). Check it with: nftban feeds abuseipdb test
+Step 2: test the key
+(one line with the test result)
+Step 3: enable
+Enable the AbuseIPDB feed now (downloads the list, then a full sync)? [y/N] y
+```
+
+Answer `y` to enable. Enabling downloads the list and runs the daemon's full sync.
+
+**4. Check the result.**
+
+```
+sudo nftban feeds abuseipdb status
+```
+
+```
+Last successful refresh: 2026-11-29 09:18 UTC (0s ago)
+Last attempt: 2026-11-29 09:18 UTC (0s ago), succeeded
+API key: ok
+Last download: requested confidence >= 100, limit 10000; received 10000, accepted 10000, rejected 0; score 100-100
+Download quota: 9 of 10 left
+```
+
+In that run the firewall's IPv4 feed set went from 0 to 9,163 addresses within 20 seconds.
+`nftban feeds status` shows the feed as selected and enforced.
+
+**5. Leave the refresh to the timer.** The daily feeds timer refreshes the list.
+`nftban feeds abuseipdb update` right after setup prints
+`ABUSEIPDB not refreshed: request deferred`: no new request is sent before
+`FEED_ABUSEIPDB_MIN_INTERVAL` (6 h) has passed, so your download quota is kept. The list
+you already downloaded stays in force.
+
+**To turn it off:** `sudo nftban feeds abuseipdb disable` removes only AbuseIPDB's
+addresses; addresses banned for another reason stay. `sudo nftban feeds abuseipdb key remove`
+deletes the key file.
+
+**Without a terminal** (automation): the key comes on standard input from a root-only
+file, never as an argument:
+`sudo nftban feeds abuseipdb key set < /root/abuseipdb.key`, then
+`sudo nftban feeds abuseipdb enable`. Commands that ask for confirmation (`setup`, `disable`)
+need `--yes` when there is no terminal.
+
+---
+
 ## API key handling
 
 | Property | Value | Evidence |
@@ -116,8 +186,7 @@ Also shown: `API key:` (`absent` / `ok` / `unsafe: …`), `Provider generated at
 download:` (requested confidence and limit; received, accepted, rejected; score range),
 `Next permitted request:` and `Next update:`.
 
-All four items are visible at main `235af0fe`. The pending #1509 change (G1) rewords these
-outputs; the table is re-checked on the final release commit.
+As of v1.238.4 all four items are shown.
 
 ---
 
