@@ -102,6 +102,21 @@ you already downloaded stays in force.
 addresses; addresses banned for another reason stay. `sudo nftban feeds abuseipdb key remove`
 deletes the key file.
 
+### Check, change or remove the key
+
+| Task | Commands | Expected |
+|---|---|---|
+| Is a key stored? | `sudo nftban feeds abuseipdb key status` | `…: ok` (or `absent`, or `unsafe: <reason>`); the key is never shown |
+| Does AbuseIPDB accept it? | `sudo nftban feeds abuseipdb test` | `key accepted (HTTP 200)`; uses one request of the check endpoint's daily limit, not a blacklist download |
+| Change the key | `sudo nftban feeds abuseipdb key set` (paste at the hidden prompt), then `sudo nftban feeds abuseipdb test` | `key set` replaces the stored key without asking; `test` must say `key accepted` |
+| Stop using AbuseIPDB | `sudo nftban feeds abuseipdb disable`, then `sudo nftban feeds abuseipdb key remove`, then `key status` | both commands ask for confirmation; `key status` says `absent` |
+
+Disable the feed **before** removing the key. If the key is removed while the feed stays
+enabled, the list already downloaded stays in the firewall until it expires
+(`FEED_ABUSEIPDB_MAX_AGE`, 72 h), and each refresh until then fails. Removing or replacing the
+key on a server does not revoke it at AbuseIPDB; revoke it in your AbuseIPDB account if it
+should stop working everywhere.
+
 **Without a terminal** (automation): the key comes on standard input from a root-only
 file, never as an argument:
 `sudo nftban feeds abuseipdb key set < /root/abuseipdb.key`, then
