@@ -8,6 +8,8 @@ web-endpoint abuse detection.
 
 ---
 
+> **Is BotScan banning or only logging on my server, and what happened to one IP?** See [BotScan Action Modes](BotScan-Action-Modes): check your mode, then follow one IP from detection to the kernel.
+
 ## Role and boundary
 
 BotScan is a **scanner**, not a runtime traffic guard. It reacts to what is already

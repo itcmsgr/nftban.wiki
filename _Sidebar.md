@@ -23,6 +23,7 @@
 * [Protection & Monitoring Modules](Protection-and-Monitoring-Modules)
 * [BotGuard — HTTP Guard](BotGuard)
 * [BotScan — HTTP Exploit Scanner](BotScan)
+  * [BotScan Action Modes](BotScan-Action-Modes)
 * [DDoS Protection](DDoS-Protection)
 * [Portscan Detection](Portscan-Detection)
 * [Login Monitoring](Login-Monitoring)
