@@ -19,28 +19,27 @@ Action Mode:    both
 
 - This reads `/etc/nftban/conf.d/botscan/main.conf` and then `main.conf.local`. These are the same files the scanner reads **[E3][E33s]**.
 - `Enabled: true` with `Action Mode: both` means BotScan scans and bans. No action needed.
-- `Enabled: false` means BotScan does not scan, so there is nothing to check for any IP.
+- `Enabled: false` means the scanner is disabled **now**. If you are looking into an earlier ban, still follow the steps in section 3: the mode then may have been different.
 - Use this command, not `nftban status` or `nftban botscan stats`. Those two can show a different mode from the one the scanner uses (gaps G3 and G4).
 
 ## 2. Will it alert or ban in that mode?
 
 | Mode shown | What BotScan does |
 |---|---|
-| `alert` | Detects and writes `[ALERT] Would ban …` to the journal. Does not ban **[E5][E6]**. |
+| `alert` | Ordinary detections log `[ALERT] Would ban …` in the journal and are not banned **[E5][E6]**. If you enabled HTTP campaign detection, its signals can still be emitted (gap G2). Campaign detection is off by default **[E13][E14]**. |
 | `ban` | Detects and bans. Same behaviour as `both` **[E1][E9]**. |
 | `both` (shipped default) | Detects and bans. The daemon adds the address to `blacklist_manual_ipv4` or `blacklist_manual_ipv6` **[E1][E25][E33a]**. |
 | anything else (for example a typo such as `Alert`) | Bans. Only the exact value `alert` stops bans (gap G3) **[E5]**. |
 
-Exception: HTTP campaign signals are not stopped by `alert` (gap G2). The campaign feature ships disabled **[E13][E14]**.
 
 ## 3. What happened to this one IP?
 
-Run the steps in order. Stop at the first result that answers your question.
+Run the steps in order. Stop at the first result that answers your question. Use `grep -F` as shown: it matches the address literally (the dots in an IPv4 address are not wildcards). A missing line means "no matching record found in this log", not that nothing happened.
 
 ### Step 1: Did the scanner decide to ban it?
 
 ```bash
-grep '|203.0.113.10|' /var/log/nftban/botscan.log | tail -3
+grep -F '|203.0.113.10|' /var/log/nftban/botscan.log | tail -3
 ```
 
 ```text
@@ -56,12 +55,12 @@ grep '|203.0.113.10|' /var/log/nftban/botscan.log | tail -3
 
   Next action: configure real-IP restoration in the web server (see [Why a ban may be skipped](#why-a-ban-may-be-skipped)).
 - If there is no line and the mode is `alert`, the decision is only in the journal. Go to Step 2.
-- If there is no line and the mode is `ban` or `both`, the scanner did not flag this address. No action needed.
+- If there is no line and the mode is `ban` or `both`: no matching record was found in this log. Because of the known reporting gaps (see [Known gaps](#known-gaps-as-of-v1238)), that alone does not prove what happened; continue with Step 4 to check the kernel.
 
 ### Step 2 (alert mode): What would it have banned?
 
 ```bash
-journalctl -u nftban-botscan.service --since today | grep '203.0.113.10'
+journalctl -u nftban-botscan.service --since today | grep -F '203.0.113.10'
 ```
 
 ```text
@@ -71,7 +70,7 @@ Nov 30 09:12:04 web1 nftban-botscan[48211]: [ALERT] Would ban 203.0.113.10 for 3
 - BotScan matched this address and did not ban it, because the mode is `alert` **[E6]**.
 - If detect-only is what you want, no action needed.
 - If you want this kind of match to be banned, switch the mode (see [Changing the mode](#changing-the-mode)).
-- If there is no line, BotScan did not flag the address in the journal entries that are still kept. No action needed.
+- If there is no line: no matching record was found in the journal entries that are still kept (the journal may have rotated).
 
 ### Step 3: Did the daemon apply it?
 
@@ -90,7 +89,7 @@ The last file in the output wins, because the daemon reads `main.conf`, then `ma
 **If BotGuard is disabled:**
 
 ```bash
-grep 'ip=203.0.113.10 ' /var/log/nftban/botguard.log | tail -1
+grep -F 'ip=203.0.113.10 ' /var/log/nftban/botguard.log | tail -1
 ```
 
 ```text
@@ -105,7 +104,7 @@ grep 'ip=203.0.113.10 ' /var/log/nftban/botguard.log | tail -1
 **If BotGuard is enabled:**
 
 ```bash
-grep '|203.0.113.10|' /var/log/nftban/bans.log | tail -1
+grep -F '|203.0.113.10|' /var/log/nftban/bans.log | tail -1
 ```
 
 ```text
