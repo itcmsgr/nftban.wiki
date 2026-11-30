@@ -55,7 +55,7 @@ grep -F '|203.0.113.10|' /var/log/nftban/botscan.log | tail -3
 
   Next action: configure real-IP restoration in the web server (see [Why a ban may be skipped](#why-a-ban-may-be-skipped)).
 - If there is no line and the mode is `alert`, the decision is only in the journal. Go to Step 2.
-- If there is no line and the mode is `ban` or `both`: no matching record was found in this log. Because of the known reporting gaps (see [Known gaps](#known-gaps-as-of-v1238)), that alone does not prove what happened; continue with Step 4 to check the kernel.
+- If there is no line and the mode is `ban` or `both`: no matching record was found in this log. Because of the known reporting gaps (see [Known gaps](#known-gaps-as-of-v12384)), that alone does not prove what happened; continue with Step 4 to check the kernel.
 
 ### Step 2 (alert mode): What would it have banned?
 
