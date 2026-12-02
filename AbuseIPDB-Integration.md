@@ -2,8 +2,8 @@
 
 > **As of v1.238.4.**
 
-NFTBan v1.238.4 adds the optional AbuseIPDB blacklist feed. IP reputation lookup and manual
-reporting are follow-up work under design review for v1.239.
+The blacklist feed is available since v1.238.4. On-demand IP lookup and administrator-confirmed
+reporting are planned for a later release.
 
 The AbuseIPDB feed downloads the AbuseIPDB **blacklist** (addresses reported as abusive)
 with your own AbuseIPDB API key and adds it to NFTBan's threat-feed blocking, like any
@@ -265,8 +265,8 @@ a Free key. The terms can change; read the current version.
 
 ## What it does not do
 
-- **No incident reporting and no IP reputation lookup in v1.238.4.** IP reputation
-  lookup and manual reporting are follow-up work under design review for v1.239. No such command exists in
+- **No incident reporting and no IP reputation lookup in v1.238.4.** On-demand IP lookup
+  and administrator-confirmed reporting are planned for a later release. No such command exists in
   v1.238.4 (`nftban feeds abuseipdb` prints "Remote lookup and reporting: not available",
   `cmd_feeds.sh:1150,1162`).
 - No per-address confidence score in the firewall: the configured minimum filters the
