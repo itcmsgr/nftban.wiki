@@ -46,8 +46,10 @@ journal + log files → loginmon watchers → detectors → scorer → ban event
 | Source | How it is read | Notes |
 |---|---|---|
 | SSH and supported FTP journal events | systemd journal | all modes |
-| Postfix and Dovecot | systemd journal | check the mail sources in login status |
-| Exim | Exim's own log file (`exim_mainlog` / `mainlog`); Exim journal entries are also recognised | `nftban login status` shows the source read on this host |
+| Exim | its dedicated mainlog (`exim_mainlog` / `exim/mainlog` / `exim4/mainlog`), otherwise the systemd journal | `nftban login status` shows the source read on this host |
+| Postfix | the systemd journal, or a dedicated file set with Postfix `maillog_file` | a shared file such as `/var/log/maillog` or `/var/log/mail.log` is not read |
+| Dovecot | the systemd journal | if this server writes Dovecot failures only to its own `log_path` file, that installation has a coverage gap in v1.239.2 |
+| Sendmail | not monitored | no SMTP AUTH detector yet |
 | DirectAdmin | `login.log` and `security.log` via `distroconf` | |
 | cPanel | `/usr/local/cpanel/logs/access_log` | fixed path |
 | Plesk | `/var/log/plesk/panel.log` | fixed path |
