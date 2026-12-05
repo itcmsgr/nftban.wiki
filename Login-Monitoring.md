@@ -5,9 +5,17 @@
 > Since: v1.36.0 (Go pipeline since v1.80.x)
 > Config: `conf.d/login/main.conf` + `conf.d/login/scorer.conf` (`.local` overrides, then `nftban.conf.local`)
 > Runtime: the `loginmon` module inside the Go daemon `nftband`. A shell engine (`nftban login run`) exists in-tree, runs only in the foreground, and is not started by any systemd unit.
-> Last verified: v1.237.0 (2026-11-23)
+> Last verified: v1.237.0 (2026-11-23). Updated for v1.239.2 from source (PR #1630); the v1.239.2 package check is pending.
 
 ---
+
+## Is LoginMon protecting this server?
+
+As of v1.239.2, start with `nftban login status`. Check that LoginMon is running, then read the sources shown for the mail services installed on your host. **Configured Mode** is the setting on disk. **Active Mode** is the daemon's answer. If it says `Unavailable`, check the daemon with `systemctl status nftband`.
+
+**When does an IP get banned?** The **Configured ban rule** in status shows the configured score threshold, first ban duration and score decay. With package defaults, five ordinary wrong SSH passwords from one IP before decay give 50 points, reaching the 45-point threshold for a 15-minute ban. Other event types can carry different scores. The email threshold and window belong to the legacy foreground monitor (`nftban login run`).
+
+**How do I change email delivery?** Run `nftban login alert-mode` to see the current setting. For a daily summary, run `nftban login alert-mode digest`, then repeat the command without an argument to check the saved mode. Choose `realtime` for immediate alerts or `both` for both forms. The existing `nftban login mode` command remains an alias with the same arguments.
 
 ## Purpose
 
@@ -28,7 +36,6 @@ notification feature. Their keys do not turn detection or banning on or off.
 
 ## How It Works
 
-As of v1.237.0.
 
 ```
 journal + log files → loginmon watchers → detectors → scorer → ban event → daemon ban path → kernel set
@@ -38,15 +45,15 @@ journal + log files → loginmon watchers → detectors → scorer → ban event
 
 | Source | How it is read | Notes |
 |---|---|---|
-| SSH and other auth messages, FTP | `journalctl -f` on syslog facilities auth (4), authpriv (10), ftp (11) | classic and hybrid modes only (see Modes) |
-| Exim, Postfix, Dovecot | log file watchers; path from `distroconf`, else the MTA's own query, else a fallback list | started only for services detected on the host |
+| SSH and supported FTP journal events | systemd journal | all modes |
+| Postfix and Dovecot | systemd journal | check the mail sources in login status |
+| Exim | Exim's own log file (`exim_mainlog` / `mainlog`); Exim journal entries are also recognised | `nftban login status` shows the source read on this host |
 | DirectAdmin | `login.log` and `security.log` via `distroconf` | |
 | cPanel | `/usr/local/cpanel/logs/access_log` | fixed path |
 | Plesk | `/var/log/plesk/panel.log` | fixed path |
 | Web logins | discovered web access logs: HTTP basic-auth 401/403 and failed `wp-login.php` credential posts | WordPress XML-RPC abuse is handled by BotScan/BotGuard, not LoginMon |
 | Roundcube | discovered Roundcube `userlogins` logs | |
 | FTP daemons that log to files | discovered FTP log files | in addition to the journal ftp facility |
-| Suricata | `/var/log/nftban/suricata/eve-alerts.json` | suricata and hybrid modes only |
 
 Each watcher logs how its path was resolved, for example:
 
@@ -62,24 +69,9 @@ While running, the module also logs a heartbeat every 5 minutes:
 
 ### Modes
 
-`LOGIN_MODE` in `conf.d/login/main.conf` (default `auto`):
+All four values use the same authentication inputs, including the SSH journal. LoginMon does not consume Suricata EVE events. With the default `auto`, nftband reports `hybrid` when it detects Suricata and `classic` otherwise. An explicit `suricata` can also fall back to `classic`.
 
-| Mode | Journal watcher | Suricata EVE watcher |
-|---|---|---|
-| `classic` | yes | no |
-| `suricata` | no | yes (falls back to `classic` when Suricata is not detected) |
-| `hybrid` | yes | yes |
-| `auto` | `suricata` if Suricata is detected, otherwise `classic` | |
-
-Suricata counts as detected when two of these three hold at daemon start:
-`/usr/bin/suricata` exists, `systemctl is-active suricata` succeeds, the EVE file was
-written in the last 60 seconds.
-
-The file watchers (mail, panels, web, Roundcube, FTP files) run in every mode. In
-`suricata` mode, and in `auto` mode on a host where Suricata is detected, the journal
-watcher does **not** run: SSH failures are then seen only through Suricata alerts. See
-[Known Limitations › Suricata alert input](Known-Limitations-and-Validation-Scope#suricata-alert-input-as-of-v12370) for the Suricata alert-input
-limitation.
+To change the configured value, for example, use `nftban config set login LOGIN_MODE=hybrid`. The daemon reads this setting at startup. After a planned `systemctl restart nftband`, compare Configured Mode and Active Mode in `nftban login status`. No mode change is needed for SSH monitoring.
 
 ### Scoring and ban decision
 
@@ -248,10 +240,10 @@ If a watcher cannot use its preferred log path:
 
 ## CLI Commands
 
-As of v1.237.0 (`commands.registry.yml`, `cmd_login.sh`). Changing commands need root.
+Changing commands need administrator privileges.
 
 ```bash
-nftban login status [--json]   # Login-alert settings, whether nftband is running, alert log
+nftban login status [--json]   # nftband/LoginMon state, mail sources, Configured/Active mode, configured ban rule, alert settings
 nftban login stats [--json]    # From the daemon (IPC): active mode, Suricata detected, tracked IPs,
                                #   detections, bans, escalations, permanent bans, top services
 nftban login config [--json]   # Show login monitoring configuration
@@ -260,7 +252,9 @@ nftban login enable            # LOGIN_ENABLED="true" + SSH login alerts on
 nftban login disable           # LOGIN_ENABLED="false" + login alerts off
 nftban login restart           # systemctl restart nftband (all daemon modules restart)
 nftban login test              # Send a test alert e-mail
-nftban login mode realtime|digest|both   # Alert e-mail cadence; does not change LOGIN_MODE
+nftban login alert-mode        # Show email delivery mode
+nftban login alert-mode digest # Select a daily summary
+nftban login mode              # Old name of alert-mode (email delivery only)
 nftban login digest            # Manage digest reports
 ```
 
@@ -366,10 +360,7 @@ the distro config under `/etc/nftban/distros/` matches the host.
 
 **Symptom:** SSH failures appear in `journalctl -u sshd` but LoginMon logs no
 `login_failed` events for them.
-**Cause:** `LOGIN_MODE=auto` selected `suricata` mode at daemon start, so the journal
-watcher is not running.
-**Fix:** set `LOGIN_MODE="hybrid"` (or `"classic"`) in `conf.d/login/main.conf.local`
-and restart `nftband`.
+Check `nftban login status` for daemon and module status. SSH uses the journal in every mode. Check the SSH service journal and the nftband journal for the same time period.
 
 ### Low event volume (not a failure)
 
@@ -394,10 +385,11 @@ IDLE state, not DEGRADED. Events begin accumulating as new auth failures occur.
   requires daemon journal evidence (`[EVENT] ban: loginmon`).
 - **Validator effective state is always IDLE.** Real activity is visible via
   `nftban login stats` and journal queries.
-- **`nftban login status` shows the alert configuration.** Its "Enabled",
-  "Monitoring" and "Active Mode" lines come from `login_alert.conf` and the shell
-  engine, not from the daemon. Use `nftban login stats` for the daemon's mode and
-  counters.
+- **`nftban login status` also shows alert settings.** Its "Configuration" and
+  "Monitoring" lines and the "Email alert threshold" come from `login_alert.conf`
+  (email alerts and the legacy `nftban login run` monitor), not from the daemon. As of
+  v1.239.2, "Active Mode" is nftband's answer and the "Configured ban rule" comes from
+  the files LoginMon reads.
 - **Validator config axis reads the alert switch.** As of v1.237.0 `nftban validate`
   takes LoginMon's config state from `NFTBAN_LOGIN_ALERT_ENABLED`
   (`conf.d/login_alert.conf`, default `"false"`), while the daemon runs LoginMon from
