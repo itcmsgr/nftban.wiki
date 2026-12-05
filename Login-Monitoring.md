@@ -5,7 +5,7 @@
 > Since: v1.36.0 (Go pipeline since v1.80.x)
 > Config: `conf.d/login/main.conf` + `conf.d/login/scorer.conf` (`.local` overrides, then `nftban.conf.local`)
 > Runtime: the `loginmon` module inside the Go daemon `nftband`. A shell engine (`nftban login run`) exists in-tree, runs only in the foreground, and is not started by any systemd unit.
-> Last verified: v1.237.0 (2026-11-23). Updated for v1.239.2 from source (PR #1630); the v1.239.2 package check is pending.
+> Last verified: v1.239.2 (2026-12-05): login status, alert-mode and the mode lines verified on the v1.239.2 packages (EL9 and EL10, SELinux Enforcing). Other sections: v1.237.0 (2026-11-23).
 
 ---
 
