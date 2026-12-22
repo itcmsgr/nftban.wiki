@@ -144,7 +144,9 @@ As of v1.237.0. The daemon reads, in order (last value wins):
 `conf.d/login/main.conf` → `conf.d/login/scorer.conf` → `conf.d/login/main.conf.local`
 → `conf.d/login/scorer.conf.local` → `/etc/nftban/nftban.conf.local`.
 Put changes in a `.local` file. The daemon reads these files when it starts; apply
-changes with `sudo systemctl restart nftband` (a reload does not reconfigure LoginMon).
+changes with `systemctl restart nftband` (a reload does not reconfigure LoginMon). As of
+v1.240.0 the packaged polkit rule allows this restart for members of the `nftban` group;
+editing the files under `/etc/nftban` needs root.
 
 ### Keys the daemon applies
 
@@ -170,7 +172,7 @@ Changing these has no effect on the daemon's detection or bans in v1.237.0:
 | `SCORE_DECAY_INTERVAL` | `login/scorer.conf` | Parsed, not applied. Decay runs every 5 minutes. |
 | `LOGIN_DEFAULT_BAN_DURATION` | `login/main.conf` | Parsed, not applied. Ban lengths come from the scorer table above. |
 | `LOGIN_ACTION_MODE` | `login/main.conf` | Read only by the shell engine (`nftban login run`). Setting `alert` does not stop daemon bans. |
-| `LOGIN_WHITELIST_LOCALHOST`, `LOGIN_WHITELIST_PRIVATE` | `login/main.conf` | Read only by the shell engine. Use the NFTBan whitelist (`nftban whitelist add`) to exempt addresses; the daemon checks it before every ban. |
+| `LOGIN_WHITELIST_LOCALHOST`, `LOGIN_WHITELIST_PRIVATE` | `login/main.conf` | Read only by the shell engine. Use the NFTBan whitelist (`nftban whitelist add --static <IP>`) to exempt addresses; the daemon checks it before every ban. Without `--static` the entry is lost at the next firewall rebuild, reload or sync. |
 | Other `LOGIN_*` keys in `login/main.conf` (`LOGIN_AUTO_*`, `LOGIN_SURICATA_*`, `LOGIN_EVE_FRESHNESS_THRESHOLD`, `LOGIN_BAN_COMMAND`, `LOGIN_BAN_REASON_PREFIX`, `LOGIN_LOG_FILE`) | `login/main.conf` | Read only by the shell engine. |
 | All keys in `login/classic.conf`, `login/suricata.conf`, `login/services.conf` (including `LOGIN_SERVICE_*_FAIL_THRESHOLD`, `_FAIL_WINDOW`, `_BAN_SHORT`, `_BAN_LONG`) | `conf.d/login/` | Not read by the daemon. Per-service thresholds and windows do not apply to daemon bans. |
 
@@ -262,10 +264,11 @@ nftban login digest            # Manage digest reports
 
 `nftban login enable` and `disable` write `LOGIN_ENABLED` to
 `conf.d/login/main.conf.local` and the alert keys to `conf.d/login_alert.conf.local`.
-They do not signal the daemon. Apply the change with a **restart**:
+They do not signal the daemon. Apply the change with a **restart** (allowed for the
+`nftban` group by the packaged polkit rule, as of v1.240.0):
 
 ```bash
-sudo systemctl restart nftband
+systemctl restart nftband
 ```
 
 A restart is required: as of v1.237.0 a reload (SIGHUP) refreshes the daemon's
@@ -285,15 +288,16 @@ Two cases to check after `enable`/`disable`:
   `LOGIN_ENABLED="false"` only when `conf.d/login/main.conf.local` already exists. The
   package does not ship that file, so on a fresh install the command prints
   `✅ Login monitoring disabled`, exits 0, and `LOGIN_ENABLED` stays `"true"`. To
-  disable LoginMon, create the file yourself and restart the daemon:
+  disable LoginMon, create the file yourself and restart the daemon. Run as root
+  (`/etc/nftban/conf.d` is `0750 root:nftban`):
 
 ```bash
 f=/etc/nftban/conf.d/login/main.conf.local
-sudo grep LOGIN_ENABLED "$f"
+grep LOGIN_ENABLED "$f"
 # if absent: create it with the ownership the CLI uses, then append (last value wins)
-sudo test -f "$f" || sudo install -m 0640 -o root -g nftban /dev/null "$f"
-echo 'LOGIN_ENABLED="false"' | sudo tee -a "$f" >/dev/null
-sudo systemctl restart nftband
+test -f "$f" || install -m 0640 -o root -g nftban /dev/null "$f"
+echo 'LOGIN_ENABLED="false"' >> "$f"
+systemctl restart nftband
 journalctl -u nftband --since "2 min ago" | grep "LOGINMON.*disabled in config"
 ```
 

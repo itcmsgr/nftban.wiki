@@ -210,13 +210,14 @@ All feed configuration lives in the **single file** `/etc/nftban/conf.d/feeds.co
 There is no `conf.d/feeds/` directory — nothing creates one and no package ships one.
 
 **Enabling feeds.** A feed is enforced only when the master switch is on **and** the
-feed is enabled:
+feed is enabled. Run these as root: they write `/etc/nftban/nftban.conf.local`, and
+`/etc/nftban` is `0750 root:nftban` (as of v1.240.0):
 
 ```bash
-sudo nftban feeds enable                 # master switch on (records the decision, runs a full sync)
-sudo nftban feeds enable SPAMHAUS_DROP   # one feed: sets FEED_SPAMHAUS_DROP_ENABLED="true" and downloads it
-sudo nftban feeds enable-category ssh    # every feed in a category
-sudo nftban feeds select                 # interactive picker
+nftban feeds enable                 # master switch on (records the decision, runs a full sync)
+nftban feeds enable SPAMHAUS_DROP   # one feed: sets FEED_SPAMHAUS_DROP_ENABLED="true" and downloads it
+nftban feeds enable-category ssh    # every feed in a category
+nftban feeds select                 # interactive picker
 ```
 
 `nftban feeds disable` (no name) turns the master switch off. `nftban feeds disable <name>`
@@ -430,7 +431,7 @@ the validator reports the feeds sub-state as `stale`; `nftban_feed_stale{feed}` 
 `1` after 48 hours.
 **Cause:** Network issue, upstream feed unavailable, or an upstream format the parser
 does not accept (`no valid IPs found in feed`).
-**Fix:** check connectivity to the feed URL, then `sudo nftban feeds update`. In
+**Fix:** check connectivity to the feed URL, then run `nftban feeds update` as root. In
 v1.237.0 the command exits 0 even when a download failed, so read its output.
 The last good data file stays in place and stays enforced.
 
@@ -440,16 +441,16 @@ The last good data file stays in place and stays enforced.
 `nft list set ip nftban blacklist_ipv4` has no feed ranges.
 **Cause:** the master switch is off for the daemon (see "Where the master switch is
 read"), or the daemon has not yet run a full sync with the new value.
-**Fix:** `sudo nftban feeds enable` (no name), then check the set again. See
+**Fix:** as root, `nftban feeds enable` (no name), then check the set again. See
 Limitations for the daemon's handling of the master switch.
 
 ### STALE: GeoIP database missing or outdated
 
 **Symptom:** Finding VAL-GEOBAN-001. GeoBan state = `stale`.
 **Cause:** `dbip-country-lite.mmdb` missing, empty, or older than 45 days.
-**Fix:** `sudo nftban geoip update`. (The finding's remediation text names
+**Fix:** as root, `nftban geoip update`. (The finding's remediation text names
 `nftban geoban sync`, which is not a command in v1.237.0.) Country lists are
-refreshed separately with `sudo nftban geoban refresh`.
+refreshed separately with `nftban geoban refresh`, also as root.
 
 ### Zero counter after feed load
 
@@ -507,7 +508,8 @@ the set as part of the rebuild process.
   loads `nftban.conf` once per process, and the full sync uses that value. After
   changing the master switch, verify the kernel set with
   `nft list set ip nftban blacklist_ipv4` rather than relying on CLI output; if the
-  set does not follow, `sudo systemctl restart nftband`.
+  set does not follow, `systemctl restart nftband` (allowed for the `nftban` group by
+  the packaged polkit rule, as of v1.240.0).
 - **The CLI and the daemon read the master switch from different base files** (see
   "Switch feeds with the commands").
 

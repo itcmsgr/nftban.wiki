@@ -52,20 +52,22 @@ the firewall until you rebuild.
 | `remove egress\|uplink\|publish …` | same keys as `allow` |
 | `migrate [--confirm <plan id>]` | turn unmanaged forward rules into stored allows; without `--confirm` it only prints the plan and every behaviour difference |
 
-Apply stored changes with:
+`allow`, `remove` and `migrate --confirm` write `/etc/nftban/forward.d/forward.conf`, and a
+rebuild loads the kernel ruleset; run them as root (as of v1.240.0, `/etc/nftban` is
+`0750 root:nftban`). Apply stored changes with:
 
 ```bash
-sudo nftban firewall rebuild --confirm     # rolled back unless you confirm
+nftban firewall rebuild --confirm     # as root; rolled back unless you confirm
 ```
 
 ### Example: Docker host
 
 ```bash
 nftban firewall forward status
-sudo nftban firewall forward allow egress docker0
-sudo nftban firewall forward allow uplink eth0
-sudo nftban firewall forward allow publish 443/tcp --from any --family 4
-sudo nftban firewall rebuild --confirm
+nftban firewall forward allow egress docker0                          # as root
+nftban firewall forward allow uplink eth0                             # as root
+nftban firewall forward allow publish 443/tcp --from any --family 4   # as root
+nftban firewall rebuild --confirm                                     # as root
 ```
 
 Use the interface names that `status` shows for your host.

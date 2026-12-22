@@ -71,12 +71,14 @@ As of v1.237.0 `nftban-core` reads these two keys from, in order (last value win
 | `GEOIP_DB_SOURCE` | `dbip` | `dbip` or `maxmind` |
 | `GEOIP_MAXMIND_LICENSE_KEY` | empty | MaxMind license key |
 
-Set them with the CLI, which writes `conf.d/geoip/main.conf.local`:
+Set them with the CLI, which writes `conf.d/geoip/main.conf.local`. Run the first three
+commands as root: `/etc/nftban/conf.d` is `0750 root:nftban` and `/var/lib/nftban/geoip`
+is `0750 nftban:nftban`, so members of the `nftban` group cannot write either (as of v1.240.0):
 
 ```bash
-sudo nftban geoip config set-source maxmind
-sudo nftban geoip config set-key YOUR_LICENSE_KEY   # the file is set to mode 0600
-sudo nftban geoip update
+nftban geoip config set-source maxmind
+nftban geoip config set-key YOUR_LICENSE_KEY   # the file is set to mode 0600
+nftban geoip update
 nftban geoip config show
 nftban geoip config test-download
 ```
@@ -95,13 +97,16 @@ The shipped `conf.d/geoip/main.conf` uses other names. In v1.237.0 none of these
 
 ## GeoBan country blocking
 
+`ban`, `unban`, `refresh`, `enable` and `disable` write under `/etc/nftban` (`0750 root:nftban`);
+run them as root (as of v1.240.0):
+
 ```bash
-sudo nftban geoban ban CN RU        # download the country lists and block them
-sudo nftban geoban unban RU
-nftban geoban list                  # countries configured
+nftban geoban ban CN RU        # as root: download the country lists and block them
+nftban geoban unban RU         # as root
+nftban geoban list             # countries configured
 nftban geoban status
-sudo nftban geoban refresh          # re-download the lists of configured countries
-sudo nftban geoban enable           # or: disable
+nftban geoban refresh          # as root: re-download the lists of configured countries
+nftban geoban enable           # as root (or: disable)
 ```
 
 `nftban geoban` passes `ban`, `unban`, `whitelist`, `unwhitelist`, `list`, `update`,
@@ -164,7 +169,7 @@ journalctl -u nftban-geoban-refresh.service -n 50
 
 ```bash
 ls -l /var/lib/nftban/geoip/
-sudo nftban geoip update
+nftban geoip update            # as root
 ```
 
 ### Download fails
@@ -177,7 +182,7 @@ nftban geoip config show      # for MaxMind, check that a key is set
 ### Permissions
 
 `/var/lib/nftban/geoip` is `0750 nftban:nftban`, set by systemd-tmpfiles from the
-package's FHS specification. To restore it, run `sudo systemd-tmpfiles --create`
+package's FHS specification. To restore it, run `systemd-tmpfiles --create` as root
 rather than changing ownership by hand.
 
 ### Wrong country returned
@@ -198,7 +203,7 @@ location of the VPN or proxy endpoint.
   which includes the comment header of each country file.
 - **Country whitelisting has no firewall effect.** `nftban geoban whitelist <CC>`
   reports success and writes `/etc/nftban/geoban.d/40-whitelist-<CC>.conf`, but in
-  v1.237.0 the firewall sync loads only `50-ban-*` files. Use `nftban whitelist add`
+  v1.237.0 the firewall sync loads only `50-ban-*` files. Use `nftban whitelist add --static`
   for addresses that must not be blocked.
 - **Shipped config key names differ from the ones the code reads** (see Configuration).
 

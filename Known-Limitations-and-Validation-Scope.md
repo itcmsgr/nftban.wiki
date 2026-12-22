@@ -360,7 +360,7 @@ As of v1.238.4, a whitelist entry has one of two meanings, decided by where it c
 | Origin | Cannot be banned | INPUT whitelist accept |
 |---|---|---|
 | Recorded by NFTBan because the host owns the address (interface, public IPv4/IPv6, default-route source) | yes | no |
-| Localhost, admin session, SSH client, `nftban whitelistme`, any operator file such as `99-manual.conf` | yes | yes |
+| Localhost, admin session, SSH client, `nftban whitelist whitelistme`, any operator file such as `99-manual.conf` | yes | yes |
 | Both | yes | yes, for as long as the explicit entry lasts |
 
 Traffic that arrives with one of the host's own addresses as source is handled by the
@@ -395,7 +395,7 @@ otherwise the new key can be exposed the same way.
 1. **MaxMind:** check for exposure with
    `journalctl -u nftban-core-geoip.service | grep -c license_key=` (prints a count, not
    the key). If the count is above 0, or you are unsure: create a new licence key in the
-   MaxMind account, set it with `sudo nftban geoip config set-key <new key>`, revoke the
+   MaxMind account, set it as root with `nftban geoip config set-key <new key>`, revoke the
    old key, then rotate or vacuum the journal if it is retained or shipped.
 2. **Portal API key:** if the portal was enabled on a host with other local users, issue
    a new key on the receiving portal, update `NFTBAN_PORTAL_API_KEY`, and revoke the old

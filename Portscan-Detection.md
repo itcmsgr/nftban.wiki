@@ -172,7 +172,8 @@ As of v1.237.0 these keys have no reader: `PORTSCAN_MAX_BLOCKED_IPS`,
 `_BASELINE_RATE`, `_LOG_LEVEL`, `_LOG_ALL_DETECTIONS`, `_LOG_PORT_DETAILS` keys
 (`classic.conf`); and most of `portscan/suricata.conf` (detection toggles, signature IDs,
 patterns, poll interval, alert rate). Use the central whitelist
-(`nftban whitelist add`) to exempt addresses.
+to exempt addresses: `nftban whitelist add --static <IP>`. Without `--static` the entry is
+lost at the next firewall rebuild, reload or sync.
 
 ---
 

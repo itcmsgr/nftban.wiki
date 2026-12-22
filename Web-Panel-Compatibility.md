@@ -102,7 +102,7 @@ fi
 When a panel is detected:
 
 1. The panel is marked as enabled in `/var/lib/nftban/panels/enabled.conf`
-2. Panel-specific ports are loaded during the daemon sync (`sudo nftban sync`)
+2. Panel-specific ports are loaded during the daemon sync (`nftban sync`, run as root)
 3. The panel name is shown in the installation summary
 
 ### State File
@@ -442,16 +442,17 @@ NFTBan manages panel ports separately from other firewall rules:
 
 #### Adding Custom Ports
 
-Edit the panel's main.conf file:
+Edit the panel's main.conf file as root (`/etc/nftban/conf.d` is `0750 root:nftban`, as of
+v1.240.0):
 
 ```bash
 # Example: Add MySQL and PostgreSQL
 NFTBAN_CPANEL_CUSTOM_TCP_IN="3306,5432"
 ```
 
-Then sync:
+Then sync, as root (as of v1.240.0 `nftban sync` refuses other users):
 ```bash
-sudo nftban sync
+nftban sync
 ```
 
 ### nftables Isolation
@@ -629,7 +630,7 @@ nftban panel cpanel status
 **Fix:**
 ```bash
 nftban panel cpanel enable
-sudo nftban sync
+nftban sync          # as root
 ```
 
 ### Panel Detection Failed
@@ -638,9 +639,9 @@ sudo nftban sync
 
 **Manual enable:**
 ```bash
-# Write state file manually
+# As root (/var/lib/nftban/panels is 0750 nftban:nftban; nftban sync refuses other users)
 echo "cpanel=enabled" > /var/lib/nftban/panels/enabled.conf
-sudo nftban sync
+nftban sync
 ```
 
 ### Licensing Failures
@@ -665,8 +666,8 @@ Error: unsupported xtables compat expression
 
 **Fix:**
 ```bash
-# The installer's switch phase removes stale xtables-compat rules; re-run it
-sudo /usr/lib/nftban/bin/nftban-installer --repair
+# The installer's switch phase removes stale xtables-compat rules; re-run it (as root)
+/usr/lib/nftban/bin/nftban-installer --repair
 
 # Firewall-migration backups (as of v1.237.0) are kept under
 ls -d /var/lib/nftban/backups/firewall-migration-*

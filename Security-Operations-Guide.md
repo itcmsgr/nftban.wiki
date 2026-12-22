@@ -59,7 +59,7 @@ nftban validate --json | jq '.findings[] | {code, severity, message, remediation
 | VAL-CONS-001 | Config says enabled, kernel says missing | `nftban {module} enable` or `nftban firewall rebuild` |
 | VAL-TIMER-001 | No timers active | `systemctl start nftban-maintenance.timer` |
 | VAL-ANCHOR-001 | Anchor missing | `nftban firewall rebuild` |
-| VAL-GEOBAN-001 | GeoIP database missing | `nftban geoban update` |
+| VAL-GEOBAN-001 | GeoIP lookup database missing or older than 45 days (lookups only; GeoBan blocking does not use it) | `nftban geoip update` |
 
 ### If rebuild is needed
 
@@ -242,8 +242,8 @@ nftban validate --json | jq '.status'
     │   ├── VAL-TIMER-* → timers stopped
     │   │   └── systemctl start nftban-maintenance.timer
     │   │
-    │   └── VAL-GEOBAN-001 → GeoIP database issue
-    │       └── nftban geoban update
+    │   └── VAL-GEOBAN-001 → GeoIP lookup database issue
+    │       └── nftban geoip update
     │
     └── "down" → critical failure
         └── check: nft list tables

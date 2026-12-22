@@ -294,7 +294,8 @@ Chain logs traffic; detection and banning are userspace operations.
 ### `nftban login enable` / `disable`
 
 As of v1.237.0 these write the setting files and do not apply the change; restart the
-daemon with `sudo systemctl restart nftband` (a reload does not reconfigure LoginMon).
+daemon with `systemctl restart nftband` (allowed for the `nftban` group by the packaged
+polkit rule, as of v1.240.0; a reload does not reconfigure LoginMon).
 `disable` can report success without writing `LOGIN_ENABLED` on a host without
 `conf.d/login/main.conf.local`; see [Login Monitoring](Login-Monitoring#cli-commands).
 
@@ -557,7 +558,7 @@ whole surface, so a command can be found here even when it has no detailed secti
 | `nftban search` | Search for an IP across nftables sets, threat feeds, ports and GeoIP (does not search logs) | no | no | yes |
 | `nftban unban` | Remove IP ban | yes | yes | yes |
 | `nftban unprotect` | Remove protection from a permanent ban to allow auto-eviction | yes | yes | yes |
-| `nftban whitelist` | Manage IP whitelist (never block) | yes | yes | yes |
+| `nftban whitelist` | Manage the IP whitelist (accepted before the ban check while the entry is active) | yes | yes | yes |
 | `nftban whitelist-system` | Auto-whitelist system infrastructure IPs | yes | yes | yes |
 
 ### Active protection

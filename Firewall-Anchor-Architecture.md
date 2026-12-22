@@ -60,7 +60,7 @@ Phase 6: FINAL       — Log and drop everything else (policy drop)
 **This order is not negotiable.** Specifically:
 
 - Bans (phase 2) execute **before** established (phase 3). A banned IP's existing TCP connections are immediately killed. This is deliberate — moving established before bans would let banned IPs keep open connections alive. See: `CVE-2025-NFTBAN-001 protection` comment in template.
-- Whitelist (phase 1) executes before blacklist (phase 2). A whitelisted IP can never be banned.
+- Whitelist (phase 1) executes before blacklist (phase 2). Traffic from an address in the kernel whitelist set is accepted before the ban check. A runtime or timed entry stops working when it is removed or expires.
 - Detectors (phase 4) execute after established (phase 3). Established connections bypass rate limits.
 
 ---

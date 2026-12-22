@@ -1,6 +1,7 @@
 # Binary Verification (SLSA Level 3)
 
-> Last verified: v1.218.7
+> Last verified: v1.218.7. Distribution channels and integrity mechanisms re-checked against
+> the v1.240.0 release assets and `.github/workflows/release.yml` (2026-12-15).
 
 NFTBan distributes the pre-built Go binary `nftban-core` with SLSA Level 3 provenance.
 
@@ -14,12 +15,25 @@ NFTBan distributes the pre-built Go binary `nftban-core` with **SLSA Level 3** p
 2. The binary was built in an isolated, tamper-resistant environment
 3. The binary matches the exact source code commit claimed
 
-> **Scope (be precise).** SLSA Level 3 provenance covers the standalone **`nftban-core`** binary
-> only. The `nftband` daemon and the RPM/DEB **packages** are distributed with SHA-256 checksums
-> (`SHA256SUMS`, verified in the release pipeline) but are **not cryptographically signed** today
-> (no GPG/cosign package signatures). Cryptographic package signing is planned; until it ships,
-> verify packages with the published checksums.
 4. The binary was not modified after build
+
+> **Scope (be precise).** SLSA Level 3 provenance covers the standalone release asset
+> **`nftban-core-linux-amd64`** only. The `nftban-core` inside the RPM/DEB packages is built
+> by a separate release job, so this provenance does not describe it. The `nftband` binary and
+> the RPM/DEB **packages** are covered by SHA-256 checksums (`SHA256SUMS`) only and are **not
+> cryptographically signed** (no GPG or cosign signatures).
+
+### Integrity mechanisms (as of v1.240.0)
+
+| Mechanism | What exists | What it shows |
+|---|---|---|
+| Checksums | `SHA256SUMS` in each GitHub release, covering the packages and the standalone binaries. The release pipeline checks the downloaded assets against the build checksums before publishing. | Your file equals the file listed in the same release. |
+| Signatures | None. The packages and `SHA256SUMS` are not signed. | — |
+| Provenance / attestation | SLSA Level 3 provenance (`nftban-core-linux-amd64.intoto.jsonl`), produced by the OpenSSF `slsa-github-generator` Go builder and signed through Sigstore, for `nftban-core-linux-amd64` only. | Which repository, commit and builder produced that one binary. |
+| SBOM | `sbom.spdx.json`: a component list of the packages and `nftband-linux-amd64`. Not listed in `SHA256SUMS`. | Components, not vulnerabilities. |
+| Automated verification on install | None in the packages: installing an `.rpm` or `.deb` does not check checksums or provenance. | — |
+
+Each release also ships `VERIFY.txt` with the exact verification commands for that release.
 
 ---
 
@@ -159,32 +173,19 @@ slsa-verifier verify-artifact nftban-core-linux-amd64 \
   --source-uri github.com/itcmsgr/nftban
 ```
 
-### Option 2: NFTBan Installer (Auto-Verification)
+### Option 2: Packages from GitHub Releases
 
-```bash
-# Installer automatically verifies SLSA provenance
-curl -sL https://nftban.com/install.sh | sudo bash
-```
+Download the `.rpm` or `.deb` and `SHA256SUMS` from the same release and check the package
+with `sha256sum -c SHA256SUMS --ignore-missing` before you install it (see
+[Installation Guide](Installation-Guide)). The packages carry no signature and no provenance,
+and the package install does not verify itself.
 
-The installer:
-1. Downloads binary from GitHub
-2. Downloads provenance file
-3. Verifies SLSA signature
-4. Only installs if verification passes
-
-### Option 3: Package Managers (Future)
-
-RPM/DEB packages will include embedded verification:
-
-```bash
-# RPM (Fedora/RHEL/AlmaLinux)
-dnf install nftban
-
-# DEB (Debian/Ubuntu)
-apt install nftban
-```
-
-Package post-install scripts verify binaries against provenance.
+As of v1.240.0 the supported install path is the release packages. This page no longer
+lists a `curl … | bash` installer: automatic provenance verification by such an installer
+could not be confirmed. The repository's `install.sh` is a source-checkout bootstrap. From a source checkout,
+`install/download-binaries.sh` downloads the standalone binaries and checks them with
+`slsa-verifier` or against `SHA256SUMS`. When the provenance file or the checksum entry is
+missing, it warns and skips that check rather than stopping.
 
 ---
 

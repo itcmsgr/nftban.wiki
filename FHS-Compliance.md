@@ -135,7 +135,7 @@ NFTBan is at the same starting point as modern Linux distros adopting this model
 
 | Path | Mode | Owner | Purpose |
 |------|------|-------|---------|
-| `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-readable so the `nftban` group can run it without sudo) |
+| `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-executable, so members of the `nftban` group can run it; other users, including members of `nftban-auditor` only, cannot) |
 | `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
 | `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftban-core`, `nftband`, `nftban validate`, `nftban-installer`, bundled `yq`) |
 | `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
@@ -497,7 +497,7 @@ check stays diagnostic only and now writes the status cache
 Cause: User is not in the `nftban` group.
 
 ```bash
-sudo usermod -aG nftban $USER
+usermod -aG nftban <user>      # as root
 # Log out and back in for group membership to take effect
 ```
 
@@ -509,7 +509,7 @@ Cause: `tmpfiles.d` did not run, or it ran before the `nftban` system group exis
 # Re-run tmpfiles.d explicitly. Requires the nftban group to exist (it is
 # created by the package postinst); on a freshly-imaged system you may
 # need to run the postinst-equivalent identity creation first.
-sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf
+systemd-tmpfiles --create /usr/lib/tmpfiles.d/nftban.conf     # as root
 ```
 
 `/run/nftban/` is created exclusively by `tmpfiles.d` — `nftband.socket` does not declare a `RuntimeDirectory=` directive (this was removed to prevent a previously-observed ownership race). The current `tmpfiles.d/nftban.conf` uses only `d` (create) directives, so a directory that already exists with the wrong owner will not be silently re-chowned by tmpfiles; ownership convergence on an existing tree is the responsibility of the install scriptlet's chown loop or `nftban permissions enforce`.

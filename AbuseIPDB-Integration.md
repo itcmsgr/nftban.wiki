@@ -10,6 +10,11 @@ with your own AbuseIPDB API key and adds it to NFTBan's threat-feed blocking, li
 other feed. It is **off by default** and needs a key. NFTBan protects your server without it;
 this feed is optional.
 
+**Run these commands as root** (as of v1.240.0). `nftban-core` refuses to store or remove the
+key for any other user (`storing the API key needs root`); the key file is `root:root 0600`,
+so testing the key also needs root; and enabling or disabling the feed writes under
+`/etc/nftban` (`0750 root:nftban`), which members of the `nftban` group can read but not write.
+
 **Before you start**
 - **Your own key:** create a free or paid account at abuseipdb.com and create an API key in its
   API section. NFTBan does not provide a key.
@@ -18,8 +23,8 @@ this feed is optional.
   feeds. Nothing is sent to AbuseIPDB except the download request with your key.
 
 **Did it work? Two separate checks**
-1. *The key works:* `sudo nftban feeds abuseipdb test` shows `key accepted (HTTP 200)`.
-2. *The feed is active:* `sudo nftban feeds abuseipdb status` shows a successful download and
+1. *The key works:* `nftban feeds abuseipdb test` shows `key accepted (HTTP 200)`.
+2. *The feed is active:* `nftban feeds abuseipdb status` shows a successful download and
    `Enforcement: included in the last successful full sync`.
 
 ---
@@ -36,7 +41,7 @@ and create a key. Copy it; you paste it once in step 3.
 `Master switch ON`):
 
 ```
-sudo nftban feeds enable
+nftban feeds enable
 ```
 
 **3. Run the setup.** When it asks for the key, paste it and press Enter. **Nothing appears
@@ -44,7 +49,7 @@ on screen while you paste: that is normal** (hidden input). The key is never sho
 to a config file.
 
 ```
-sudo nftban feeds abuseipdb setup
+nftban feeds abuseipdb setup
 ```
 
 ```
@@ -68,7 +73,7 @@ Answer `y` to enable. Enabling downloads the list and runs the daemon's full syn
 **4. Check the result.**
 
 ```
-sudo nftban feeds abuseipdb status
+nftban feeds abuseipdb status
 ```
 
 ```
@@ -88,14 +93,14 @@ In that run the firewall's IPv4 feed set went from 0 to 9,163 addresses within 2
 `FEED_ABUSEIPDB_MIN_INTERVAL` (6 h) has passed, so your download quota is kept. The list
 you already downloaded stays in force.
 
-**To turn it off:** `sudo nftban feeds abuseipdb disable` removes only AbuseIPDB's
-addresses; addresses banned for another reason stay. `sudo nftban feeds abuseipdb key remove`
+**To turn it off:** `nftban feeds abuseipdb disable` removes only AbuseIPDB's
+addresses; addresses banned for another reason stay. `nftban feeds abuseipdb key remove`
 deletes the key file.
 
 **Without a terminal** (automation): the key comes on standard input from a root-only
 file, never as an argument:
-`sudo nftban feeds abuseipdb key set < /root/abuseipdb.key`, then
-`sudo nftban feeds abuseipdb enable`. Commands that ask for confirmation (`setup`, `disable`)
+`nftban feeds abuseipdb key set < /root/abuseipdb.key`, then
+`nftban feeds abuseipdb enable`. Commands that ask for confirmation (`setup`, `disable`)
 need `--yes` when there is no terminal.
 
 
@@ -107,12 +112,12 @@ As of v1.238.4.
 
 | I want to… | Command | How I know it worked |
 |---|---|---|
-| Set up AbuseIPDB for the first time | `sudo nftban feeds abuseipdb setup` | The wizard tests the key and asks before enabling the feed. |
-| See whether this server has a saved key | `sudo nftban feeds abuseipdb key status` | Shows `ok` when the local key file is present (`absent` when not). The key itself is never shown. |
-| Check whether AbuseIPDB accepts my key | `sudo nftban feeds abuseipdb test` | Look for `key accepted (HTTP 200)`. Uses one check request from a separate quota, not a blacklist download. |
-| Replace an old key | `sudo nftban feeds abuseipdb key set`, then `sudo nftban feeds abuseipdb test` | Enter the new key at the hidden prompt and confirm the test passes. `key set` replaces the saved key without asking. |
-| Pause the feed and keep the key | `sudo nftban feeds abuseipdb disable` | The feed is disabled and its addresses leave the firewall. The key stays saved for later. |
-| Stop using the feed and delete its local key | `sudo nftban feeds abuseipdb disable`, then `sudo nftban feeds abuseipdb key remove`, then `sudo nftban feeds abuseipdb key status` | The local key reports `absent`. Revoking the key everywhere is a separate action in your AbuseIPDB account. |
+| Set up AbuseIPDB for the first time | `nftban feeds abuseipdb setup` | The wizard tests the key and asks before enabling the feed. |
+| See whether this server has a saved key | `nftban feeds abuseipdb key status` | Shows `ok` when the local key file is present (`absent` when not). The key itself is never shown. |
+| Check whether AbuseIPDB accepts my key | `nftban feeds abuseipdb test` | Look for `key accepted (HTTP 200)`. Uses one check request from a separate quota, not a blacklist download. |
+| Replace an old key | `nftban feeds abuseipdb key set`, then `nftban feeds abuseipdb test` | Enter the new key at the hidden prompt and confirm the test passes. `key set` replaces the saved key without asking. |
+| Pause the feed and keep the key | `nftban feeds abuseipdb disable` | The feed is disabled and its addresses leave the firewall. The key stays saved for later. |
+| Stop using the feed and delete its local key | `nftban feeds abuseipdb disable`, then `nftban feeds abuseipdb key remove`, then `nftban feeds abuseipdb key status` | The local key reports `absent`. Revoking the key everywhere is a separate action in your AbuseIPDB account. |
 
 Disable the feed **before** you remove the key. If the key is removed while the feed stays
 enabled, the list already downloaded stays in the firewall until it expires
@@ -143,7 +148,7 @@ Three things must all be true before anything is blocked:
 2. `FEED_ABUSEIPDB_ENABLED="true"` (ships `"false"`, `install/config/feeds.conf:176`);
 3. a valid key is stored.
 
-`sudo nftban feeds abuseipdb setup` walks through all three steps: store the key, test
+`nftban feeds abuseipdb setup` walks through all three steps: store the key, test
 it, then enable the feed with confirmation (`cli/lib/nftban/cli/cmd_feeds.sh:1165-1184`).
 
 ---

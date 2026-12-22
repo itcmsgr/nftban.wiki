@@ -49,7 +49,7 @@ double-rotate and mask a missing inventory entry.
 logrotate --debug /etc/logrotate.d/nftban
 
 # Force a rotation — MUTATING, controlled administrative test only
-sudo logrotate --force /etc/logrotate.d/nftban
+logrotate --force /etc/logrotate.d/nftban      # as root
 
 # journald rotation + usage
 systemctl status logrotate.timer

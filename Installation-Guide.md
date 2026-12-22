@@ -69,10 +69,12 @@ release; the full asset list and checksums are on
 
 ### Debian / Ubuntu (example: Ubuntu 24.04)
 
+Run as root:
+
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-ubuntu24.04-amd64.deb
-sudo apt update &&
-sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
+apt update &&
+apt install -y ./nftban-ubuntu24.04-amd64.deb
 ```
 
 For Debian 12 use `nftban-debian12-amd64.deb` in both lines; the same pattern applies to
@@ -80,9 +82,11 @@ the other DEB packages in the table. Run `apt update` first so the dependencies 
 
 ### Rocky / AlmaLinux / RHEL (example: EL9)
 
+Run as root:
+
 ```bash
 wget https://github.com/itcmsgr/nftban/releases/latest/download/nftban-el9-x86_64.rpm
-sudo dnf install -y ./nftban-el9-x86_64.rpm
+dnf install -y ./nftban-el9-x86_64.rpm
 ```
 
 For EL10 use `nftban-el10-x86_64.rpm`. Keep the `./`: without it, `dnf` treats the
@@ -181,11 +185,11 @@ NFTBan firewall is not active and the existing firewall is unchanged. The instal
 prints the command to continue. To approve takeover, run as root:
 
 ```bash
-sudo NFTBAN_TAKEOVER=1 /usr/lib/nftban/bin/nftban-installer --repair
+NFTBAN_TAKEOVER=1 /usr/lib/nftban/bin/nftban-installer --repair
 ```
 
-Use the single-line `sudo VAR=value command` form: a separate `export` line is dropped
-by the default sudo `env_reset`. Re-running `dpkg --configure` does not work here,
+Keep the variable on the same line as the command. If you reach root through `sudo`, a
+separate `export` line in your own shell is dropped by sudo's default `env_reset`. Re-running `dpkg --configure` does not work here,
 because dpkg already considers the package configured.
 
 ---
@@ -207,10 +211,10 @@ This is a separate safety mechanism from the main nftban table.
 
 ## Repair
 
-If a previous install failed or left the system in DEGRADED state:
+If a previous install failed or left the system in DEGRADED state, run as root:
 
 ```bash
-sudo /usr/lib/nftban/bin/nftban-installer --repair
+/usr/lib/nftban/bin/nftban-installer --repair
 ```
 
 Repair resumes from the last failed phase using the install state file
@@ -335,13 +339,15 @@ back up, apply and verify the update itself.
 
 ### Package upgrade
 
+Run as root:
+
 ```bash
 # DEB (download the new package first, as in Package Install)
-sudo apt update &&
-sudo apt install -y ./nftban-ubuntu24.04-amd64.deb
+apt update &&
+apt install -y ./nftban-ubuntu24.04-amd64.deb
 
 # RPM
-sudo dnf install -y ./nftban-el9-x86_64.rpm
+dnf install -y ./nftban-el9-x86_64.rpm
 ```
 
 Package upgrades preserve:
@@ -462,13 +468,15 @@ Your edits are kept, but they are no longer applied. Move anything you still nee
 
 ## Uninstall
 
+Run as root:
+
 ```bash
 # DEB
-sudo apt remove nftban-core
-sudo apt purge nftban-core    # also removes config
+apt remove nftban-core
+apt purge nftban-core    # also removes config
 
 # RPM
-sudo dnf remove nftban-core
+dnf remove nftban-core
 ```
 
 DEB purge copies `/etc/nftban` (and `/var/lib/nftban/state`) to
