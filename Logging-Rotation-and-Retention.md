@@ -82,3 +82,7 @@ report/log surfaces; root-owned forensic records stay root-only.
 See [Communications & Notifications](Communications-and-Notifications) for the
 delivery log and [Audit Reports & Compliance](Audit-Reports-and-Compliance) for
 report retention/integrity.
+
+---
+
+**Validation:** the edit for v1.240.0 changes only how root is stated. The rotation command: not yet verified for v1.240.0.

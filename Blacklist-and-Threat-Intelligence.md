@@ -544,3 +544,7 @@ Also merged for v1.238.4 (#1509, via #1524):
 - `nftban feeds enable|disable` reads the saved value back ("Selection saved") and
   reports "Applied" only after a full sync completed; otherwise it reports that the
   configuration was saved but enforcement has not converged.
+
+---
+
+**Validation:** the privilege of the feed, geoip and geoban commands was read in the v1.240.0 source; not run on a host for this page. Results on a host, IPv4 and IPv6: not yet verified for v1.240.0.

@@ -307,3 +307,7 @@ gh release download v1.0.0 --repo itcmsgr/nftban
 
 - [Security Architecture](Security-Architecture) - Security model
 - [Installation Guide](Installation-Guide) - Installation procedures
+
+---
+
+**Validation:** the table of integrity mechanisms was compared with the v1.240.0 release assets and `.github/workflows/release.yml`, 2026-12-15. The verification commands themselves: not yet verified for v1.240.0.

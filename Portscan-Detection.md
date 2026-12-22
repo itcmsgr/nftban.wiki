@@ -339,3 +339,7 @@ residual state — informational, not DEGRADED.
 - **Classic detector is shell-based.** The log parsing and aggregation runs
   in bash. On high-volume hosts, the input is bounded
   by the v1.82 Step 5 fix (tail -5000 input cap).
+
+---
+
+**Validation (v1.240.0 statements):** whitelist lifetimes: NFTBan v1.240.0, Debian 13, root console, IPv4 and IPv6, 2026-12-22: an entry added without `--static` was gone from the kernel set after `nftban sync`, `nftban firewall reload`, `nftban firewall rebuild` and a reboot; an entry added with `--static` stayed. Other distributions: not yet verified. Detection: the version at the top of this page applies.

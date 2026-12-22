@@ -428,3 +428,7 @@ Also as of v1.238.4 (#1500):
   when `nftband` confirms the module state.
 - With `nftband` stopped, `disable` saves the setting and `enable` fails.
 - Existing bans are not changed by either command.
+
+---
+
+**Validation (v1.240.0 statements):** the restart permission and the file modes were read in the v1.240.0 source; not run on a host for this page. Whitelist lifetimes: NFTBan v1.240.0, Debian 13, root console, IPv4 and IPv6, 2026-12-22: an entry added without `--static` was gone from the kernel set after `nftban sync`, `nftban firewall reload`, `nftban firewall rebuild` and a reboot; an entry added with `--static` stayed. Other distributions: not yet verified.

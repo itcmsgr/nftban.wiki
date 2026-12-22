@@ -232,3 +232,7 @@ As of v1.238.4 (#1502).
 - [Blacklist & Threat Intelligence](Blacklist-and-Threat-Intelligence) — shared blacklist set and counter
 - [CLI Commands Reference](CLI-Commands-Reference)
 - [Configuration Reference](Configuration-Reference)
+
+---
+
+**Validation:** the privilege of the geoip and geoban commands was read in the v1.240.0 source; not run on a host for this page. Downloads and country blocking: not yet verified for v1.240.0. Whitelist lifetimes: NFTBan v1.240.0, Debian 13, root console, IPv4 and IPv6, 2026-12-22: an entry added without `--static` was gone from the kernel set after `nftban sync`, `nftban firewall reload`, `nftban firewall rebuild` and a reboot; an entry added with `--static` stayed. Other distributions: not yet verified.

@@ -4,8 +4,8 @@
 > Terminology: [Glossary & Vocabulary](Glossary-and-Vocabulary) · Access model: [Security Architecture](Security-Architecture)
 
 NFTBan produces operator- and auditor-facing reports. This page inventories them,
-documents the **auditor access model** (the `nftban-auditor` group and its Polkit rule)
-and what it allows today, and states what each report does and does **not** prove.
+documents the **auditor access model (group + Polkit, not sudo)**, and states
+what each report does and does **not** prove.
 
 ## Report inventory
 
@@ -26,38 +26,64 @@ and what it allows today, and states what each report does and does **not** prov
 > binary (`/usr/lib/nftban/bin/nftban-validate`) is shown only as the
 > implementation, never as the normal command.
 
-## Auditor workflow (as of v1.240.0)
+## Auditor workflow (group + Polkit — not sudo)
 
-**An account that is only in `nftban-auditor` cannot run the `nftban` CLI.**
-`/usr/sbin/nftban` is `0750 root:nftban`, so the shell refuses to execute it
-(`Permission denied`) before any NFTBan or Polkit check runs. A read-only CLI path for
-auditors is not provided yet.
+An auditor uses NFTBan **directly from their own login session**. The account
+must belong to the `nftban-auditor` group.
 
-What the `nftban-auditor` group gives today:
-- `systemctl` queries on NFTBan units (`status`, `show`, `is-active`, `is-enabled`,
-  `is-failed`, `list-units`, `list-unit-files`), allowed by `20-nftban-auditor.rules`;
-- read access to `/etc/nftban`, `/var/log/nftban` and `/var/lib/nftban` through ACLs,
-  **only after** root has run `nftban health fix permissions`, which sets them. Without
-  them, `nftban health` warns `missing auditor ACL`.
+```bash
+id
+groups                       # expect: nftban-auditor
 
-Until a read-only CLI path exists, an operator (`nftban` group) or root runs the reports
-in the table above and hands the output to the auditor.
+nftban status
+nftban health
+nftban validate
+nftban report
+```
+
+NFTBan's authorization layer recognizes the `nftban-auditor` group and limits the
+account to approved read-only operations. Where an approved command requires a
+privileged backend action, **Polkit** mediates that specific action. **Auditors
+do not require blanket sudo access.**
 
 **Role model:**
-- `nftban` → operator role (runs the CLI; Polkit allows start/stop/restart/reload of
-  allowlisted NFTBan units)
-- `nftban-auditor` → read-only role (the access listed above)
+- `nftban` → operator/admin role
+- `nftban-auditor` → read-only role
+- **Polkit** authorizes specific privileged backend operations; `sudo` is **not**
+  the normal NFTBan authorization path.
+
+Administrators may **simulate** the auditor identity during validation — this is a
+root-run role-simulation test, **not** the normal auditor workflow:
+
+```bash
+# Administrative role-simulation test (run by root)
+runuser -u <auditor-user> -- nftban status      # preferred (no sudo implication)
+sudo -u <auditor-user> -- nftban health         # equivalent
+```
 
 ## Negative tests (validate the boundary)
 
-Run these as the auditor identity (login session, or `runuser -u <auditor-user> --` from
-root). Do not test as root and infer that the auditor role works.
+Confirm the real auditor account **can** read:
 
 ```bash
-nftban version                    # expected as of v1.240.0: Permission denied (no CLI access)
-systemctl is-active nftband       # expected: active (query allowed)
-systemctl start nftband.service   # expected: Access denied (explicit NO in 20-nftban-auditor.rules)
+nftban status
+nftban health
+nftban validate
 ```
+
+and **cannot** mutate — each must produce a clean authorization denial through
+**NFTBan/Polkit policy** (not merely because the user lacks sudo):
+
+```bash
+nftban ban 192.0.2.10
+nftban unban 192.0.2.10
+nftban firewall rebuild
+nftban config set ...
+nftban health fix
+```
+
+Do not test auditor access **as root** and infer that the auditor role works —
+validate as the auditor identity (login session or `runuser`).
 
 ## Report evidence boundaries (what each proves / does not prove)
 

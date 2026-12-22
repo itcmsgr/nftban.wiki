@@ -560,3 +560,7 @@ loaded + validator reports PROTECTED." Everything after that is runtime.
   file at `/var/lib/nftban/state/install_state` requires reading Go source
   to interpret.
 - **DEB purge creates a backup copy; RPM removal keeps `/etc/nftban` in place.**
+
+---
+
+**Validation:** the edit for v1.240.0 changes only how root is stated. The install, repair and remove commands: not yet verified again for v1.240.0; the versions at the top of this page apply.

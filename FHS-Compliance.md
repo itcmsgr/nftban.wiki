@@ -135,7 +135,7 @@ NFTBan is at the same starting point as modern Linux distros adopting this model
 
 | Path | Mode | Owner | Purpose |
 |------|------|-------|---------|
-| `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-executable, so members of the `nftban` group can run it; other users, including members of `nftban-auditor` only, cannot) |
+| `/usr/sbin/nftban` | 0750 | root:nftban | Main CLI entry point (RPM `%attr(0750,root,nftban)`; DEB equivalent — group-executable, so members of the `nftban` group can run it) |
 | `/usr/lib/nftban/` | 0755 | root:root | Application libraries and modules |
 | `/usr/lib/nftban/bin/` | 0755 | root:root | Go binaries (`nftban-core`, `nftband`, `nftban validate`, `nftban-installer`, bundled `yq`) |
 | `/usr/lib/nftban/core/` | 0755 | root:root | Core modules |
@@ -539,3 +539,7 @@ The periodic `nftban-health.service` does not repair (as of v1.237.0); run the f
 - [Health Model](Health-Model)
 
 > See also: [Logging, Rotation & Retention](Logging-Rotation-and-Retention) and [Audit Reports & Compliance](Audit-Reports-and-Compliance) for path-specific operational detail.
+
+---
+
+**Validation:** mode and owner of `/usr/sbin/nftban` were read in the v1.240.0 source; not run on a host for this page. The other rows keep the version named at the top of this page.

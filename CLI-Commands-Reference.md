@@ -741,3 +741,7 @@ nftban ddos status
 - **Schema version guard (since v1.83.0, PR #391).** The CLI warns if the
   validator binary's schema version does not match the expected version.
   This prevents silent breakage when the binary is from a different release.
+
+---
+
+**Validation:** the command names, first subcommands and long options on this page were compared with the v1.240.0 command registry and source, 2026-12-22. Values and deeper subcommands were not compared. Output and exit codes on a host: not yet verified for v1.240.0.

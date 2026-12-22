@@ -724,3 +724,6 @@ Tests verify:
 - [Configuration Reference](Configuration-Reference) - All configuration options
 - [Security Architecture](Security-Architecture) - Security model
 
+---
+
+**Validation:** the privilege of `nftban sync` and the directory modes were read in the v1.240.0 source; not run on a host for this page. Panel hosts: not yet verified for v1.240.0.

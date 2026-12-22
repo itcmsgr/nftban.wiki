@@ -435,3 +435,7 @@ need the authoritative behavior:
   — what a healthy host looks like: version, health, validate, expected tables/sets, defaults.
 - [Metrics truth](https://github.com/itcmsgr/nftban/blob/main/docs/operator/METRICS_TRUTH.md)
   — `stats.json`, the single `nftban.prom`, the `:9580` loopback bind rule, and the CLI-is-a-report caveat.
+
+---
+
+**Validation (finding VAL-GEOBAN-001):** the meaning of the finding and its repair command were read in the v1.240.0 source; not run on a host for this page. The SSH recovery section has its own validation note.

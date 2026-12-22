@@ -104,3 +104,7 @@ Expect `policy drop`, the `nftban:fwd:` rules above, and your allowed interfaces
 
 - [Security Architecture](Security-Architecture)
 - [Firewall Anchor Architecture](Firewall-Anchor-Architecture)
+
+---
+
+**Validation:** the privilege of the forward and rebuild commands was read in the v1.240.0 source; not run on a host for this page. Forwarded traffic, IPv4 and IPv6: not yet verified for v1.240.0.

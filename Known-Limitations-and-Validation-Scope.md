@@ -474,3 +474,7 @@ nft list set ip nftban http_bot_ban
 nftban login stats           # Daemon detection and ban counters the validator cannot see
 nftban portscan history      # Shows detection events validator cannot see
 ```
+
+---
+
+**Validation:** the command names `whitelist whitelistme` and `geoip config set-key` were compared with the v1.240.0 source, 2026-12-22. Both commands on a host: not yet verified for v1.240.0.

@@ -285,3 +285,7 @@ a Free key. The terms can change; read the current version.
 - [Blacklist & Threat Feeds](Blacklist-and-Threat-Intelligence): master switch, feed
   authority, full sync, the other feeds.
 - [Configuration Reference](Configuration-Reference): `.conf` and `.local` rules.
+
+---
+
+**Validation:** the privilege of each command was read in the v1.240.0 source; not run on a host for this page. The commands need a real provider key and are not yet verified for v1.240.0.
