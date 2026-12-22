@@ -192,19 +192,58 @@ recovery steps below. (See [[Portscan-Detection]].)
 
 ## If you get locked out
 
-Run these from the server **console / IPMI / KVM** (not over SSH):
+> **WARNING: risk of losing remote access**
+>
+> Do not run `nft flush table` on the NFTBan tables to regain access. It removes
+> the accept rules but keeps the default drop policy, so new SSH connections are
+> blocked, including on a server that was reachable.
+>
+> Do not add your address with `nft add element` and then rebuild. The rebuild
+> removes that entry, and a ban on your address applies again.
+
+Use the server console (IPMI, KVM or the provider's console) with a root shell.
+Keep the console open until a new SSH connection works.
+
+**Your address is banned:**
 
 ```bash
-# Open everything temporarily:
-sudo nft flush table ip nftban
-sudo nft flush table ip6 nftban
-
-# Or just whitelist your IP:
-sudo nft add element ip nftban whitelist_ipv4 { YOUR_IP }
-
-# Then rebuild the firewall properly:
-sudo nftban firewall rebuild
+nftban search YOUR_IP
+nftban unban YOUR_IP
 ```
+
+Repeat for your IPv6 address if you connect over IPv6. A rebuild does not remove
+a ban. `nftban unban` removes the ban on that address only: if a banned range (a
+threat feed, a country or a CIDR ban) also covers it, the address stays blocked,
+even if the command says it is unbanned. Always test a new connection.
+
+**The SSH port changed and NFTBan does not allow the new one yet:**
+
+First check that sshd really listens on the new port. On SELinux systems the port
+must also be allowed for sshd (see the `semanage` lines under Quick reference).
+Then rebuild and check that the port is allowed:
+
+```bash
+ss -tlnp | grep sshd
+nftban firewall rebuild
+nftban port status
+```
+
+**The NFTBan tables were flushed:**
+
+```bash
+nftban firewall rebuild
+```
+
+A rebuild is not a general fix for SSH problems: it helps in these two cases only.
+Turning NFTBan off is not a fix for a ban either: the ban applies again when you
+turn it on.
+
+Then open a new SSH connection and run `nftban status` before you close the
+console.
+
+**Validation:** NFTBan v1.240.0, Debian 13, root console, IPv4 and IPv6, checked with
+new SSH connections. Last verified 2026-12-22. Access after a reboot: pending
+verification. Other distributions: not yet verified.
 
 Full recovery and prevention steps: [[Security-Operations-Guide]] → "Emergency:
 Locked Out of SSH".
@@ -217,7 +256,7 @@ sudo nftban firewall rebuild                 # re-detect + apply SSH port
 sudo nftban port status                      # show what ports are exposed/allowed
 sudo nft list set ip nftban tcp_ports_in     # confirm the SSH port is allowed
 sudo nft list set ip nftban whitelist_ipv4   # confirm your admin IP is whitelisted
-sudo nftban whitelist add <your-admin-ip>    # anti-lockout
+sudo nftban whitelist add <your-admin-ip>    # temporary: lost on the next rebuild, reload or restart
 sudo nftban port help                        # full port command reference
 
 # EL / RHEL only (SELinux) — authorize the port for sshd, then verify:

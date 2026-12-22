@@ -204,7 +204,7 @@ nftban search 192.0.2.10
 # Remove ban
 nftban unban 192.0.2.10
 
-# Add to whitelist (permanent protection)
+# Add to the runtime whitelist (temporary: lost on the next firewall rebuild, reload or restart)
 nftban whitelist add 192.0.2.10
 
 # Verify
@@ -213,11 +213,9 @@ nftban check 192.0.2.10
 
 ### Prevent recurrence
 
-```bash
-# Add to whitelist file (survives rebuild)
-echo "192.0.2.10" >> /etc/nftban/whitelist.d/custom.list
-nftban firewall rebuild
-```
+Do not write addresses to `/etc/nftban/whitelist.d/custom.list`: NFTBan reads only
+`*.conf` files in that directory, so the entry has no effect. See
+`nftban whitelist --help` for the whitelist types and how long each one lasts.
 
 ---
 
@@ -300,19 +298,58 @@ new bans (LoginMon, BotGuard) require daemon.
 
 If NFTBan blocks your SSH access:
 
-### From console/IPMI/KVM
+> **WARNING: risk of losing remote access**
+>
+> Do not run `nft flush table` on the NFTBan tables to regain access. It removes
+> the accept rules but keeps the default drop policy, so new SSH connections are
+> blocked, including on a server that was reachable.
+>
+> Do not add your address with `nft add element` and then rebuild. The rebuild
+> removes that entry, and a ban on your address applies again.
+
+Use the server console (IPMI, KVM or the provider's console) with a root shell.
+Keep the console open until a new SSH connection works.
+
+**Your address is banned:**
 
 ```bash
-# Flush all nftban rules (allows all traffic)
-nft flush table ip nftban
-nft flush table ip6 nftban
+nftban search YOUR_IP
+nftban unban YOUR_IP
+```
 
-# Or: add your IP to whitelist
-nft add element ip nftban whitelist_ipv4 { YOUR_IP }
+Repeat for your IPv6 address if you connect over IPv6. A rebuild does not remove
+a ban. `nftban unban` removes the ban on that address only: if a banned range (a
+threat feed, a country or a CIDR ban) also covers it, the address stays blocked,
+even if the command says it is unbanned. Always test a new connection.
 
-# Then rebuild properly
+**The SSH port changed and NFTBan does not allow the new one yet:**
+
+First check that sshd really listens on the new port. On SELinux systems the port
+must also be allowed for sshd ([[Changing-the-SSH-Port-Safely]]). Then rebuild and
+check that the port is allowed:
+
+```bash
+ss -tlnp | grep sshd
+nftban firewall rebuild
+nftban port status
+```
+
+**The NFTBan tables were flushed:**
+
+```bash
 nftban firewall rebuild
 ```
+
+A rebuild is not a general fix for SSH problems: it helps in these two cases only.
+Turning NFTBan off is not a fix for a ban either: the ban applies again when you
+turn it on.
+
+Then open a new SSH connection and run `nftban status` before you close the
+console.
+
+**Validation:** NFTBan v1.240.0, Debian 13, root console, IPv4 and IPv6, checked with
+new SSH connections. Last verified 2026-12-22. Access after a reboot: pending
+verification. Other distributions: not yet verified.
 
 ### Prevention
 
